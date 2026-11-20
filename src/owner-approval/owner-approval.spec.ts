@@ -49,8 +49,10 @@ describe('M9.1: plantilla para el propietario', () => {
       'Mesa junto a la ventana',
       'WhatsApp',
     ]);
+    // The approved text in Meta, with its blank lines.
     expect(content.split('\n')).toEqual([
       'Nueva solicitud de reserva RES-2026-000010',
+      '',
       'Cliente: Lucía Rojas (+51 987 654 321)',
       'Fecha: viernes 20/11/2026',
       'Hora: 19:30',
@@ -58,6 +60,7 @@ describe('M9.1: plantilla para el propietario', () => {
       'Servicio: Menú degustación',
       'Observaciones: Mesa junto a la ventana',
       'Origen: WhatsApp',
+      '',
       'Elige una opción. Con «Proponer cambio», escribe luego la nueva fecha, hora o personas.',
     ]);
   });

@@ -18,6 +18,7 @@ import { PrismaService } from '../database/prisma.service';
 import { MessagingTransactionService } from '../messaging/messaging-transaction.service';
 import { OutboundMessagesService } from '../messaging/outbound-messages.service';
 import { recordRequestStatusChange } from '../reservations/reservation-request-history';
+import { renderApprovedTemplate } from '../whatsapp/approved-templates';
 import { OwnerApprovalConfig } from './owner-approval.config';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -104,19 +105,8 @@ export function ownerTemplate(request: OwnerTemplateSource, timeZone: string) {
       ? `${CHANNEL[request.sourceChannel]} (${request.externalReference})`
       : CHANNEL[request.sourceChannel],
   ];
-  const [code, client, date, time, people, service, observations, origin] =
-    parameters;
-  const content = [
-    `Nueva solicitud de reserva ${code}`,
-    `Cliente: ${client}`,
-    `Fecha: ${date}`,
-    `Hora: ${time}`,
-    `Personas: ${people}`,
-    `Servicio: ${service}`,
-    `Observaciones: ${observations}`,
-    `Origen: ${origin}`,
-    'Elige una opción. Con «Proponer cambio», escribe luego la nueva fecha, hora o personas.',
-  ].join('\n');
+  // What the owner reads: the approved template with these values.
+  const content = renderApprovedTemplate('ownerApproval', parameters);
   return { parameters, content };
 }
 

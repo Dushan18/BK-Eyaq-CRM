@@ -12,6 +12,7 @@ import { safeName } from '../email/web-reservation.service';
 import { OutboundMessagesService } from '../messaging/outbound-messages.service';
 import { handOff } from '../samanta/samanta-drafts';
 import { readProposal } from '../samanta/samanta-reservations';
+import { renderApprovedTemplate } from '../whatsapp/approved-templates';
 import {
   OwnerApprovalConfig,
   type CustomerDecision,
@@ -19,26 +20,29 @@ import {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 type Language = 'es' | 'en';
-interface Details {
+export interface DecisionDetails {
   name: string;
   business: string;
   code: string;
   reservation: string | null;
   date: string | null;
   time: string | null;
+  // "4 personas" for the free texts; "4" for the template, which already says "Personas:".
   people: string | null;
+  peopleCount: string | null;
 }
 // What the customer reads. Never "confirmed" unless the reservation exists: ACCEPTED is
 // queued in the transaction that created it, so it can only be sent after the commit.
-// The WhatsApp templates (closed window) have the same text with the details as
-// {{1}}..{{n}}, in the order of `parameters` below. Keep both in line with Meta.
-const at = (d: Details, language: Language) =>
+// These are the free texts (24 h window open). With the window closed, the WhatsApp
+// templates approved in Meta are sent instead (whatsapp/approved-templates.ts), with the
+// details in the order of `decisionTemplate` below.
+const at = (d: DecisionDetails, language: Language) =>
   language === 'en'
     ? `${d.date ? ` for ${d.date}` : ''}${d.time ? ` at ${d.time}` : ''}`
     : `${d.date ? ` para el ${d.date}` : ''}${d.time ? ` a las ${d.time}` : ''}`;
 const texts: Record<
   Language,
-  Record<CustomerDecision, (d: Details) => string>
+  Record<CustomerDecision, (d: DecisionDetails) => string>
 > = {
   es: {
     ACCEPTED: (d) =>
@@ -57,20 +61,37 @@ const texts: Record<
       `Hi ${d.name}, ${d.business} reviewed your reservation request ${d.code}${at(d, 'en')} and proposes a change. A member of our team will write to you here to arrange it; the reservation is not confirmed yet.`,
   },
 };
-const parameters: Record<CustomerDecision, (d: Details) => (string | null)[]> =
-  {
-    ACCEPTED: (d) => [
-      d.name,
-      d.business,
-      d.code,
-      d.reservation,
-      d.date,
-      d.time,
-      d.people,
-    ],
-    REJECTED: (d) => [d.name, d.business, d.code, d.date, d.time],
-    MODIFICATION_REQUESTED: (d) => [d.name, d.business, d.code, d.date, d.time],
+const parameters: Record<
+  CustomerDecision,
+  (d: DecisionDetails) => (string | null)[]
+> = {
+  ACCEPTED: (d) => [
+    d.name,
+    d.business,
+    d.code,
+    d.reservation,
+    d.date,
+    d.time,
+    d.peopleCount,
+  ],
+  REJECTED: (d) => [d.name, d.business, d.code, d.date, d.time],
+  MODIFICATION_REQUESTED: (d) => [d.name, d.business, d.code, d.date, d.time],
+};
+// The template for a decision (reserva_aprobada, reserva_no_aprobada,
+// reserva_cambio_propuesto): its parameters in Meta's order and the approved text filled
+// with them, or null when a value is missing.
+export function decisionTemplate(
+  decision: CustomerDecision,
+  d: DecisionDetails,
+) {
+  const values = parameters[decision](d);
+  if (values.some((value) => !value)) return null;
+  const filled = values as string[];
+  return {
+    parameters: filled,
+    content: renderApprovedTemplate(decision, filled),
   };
+}
 
 // Why the customer was not told, for the team (CRM note) and the owner's answer.
 export const NOT_NOTIFIED: Record<string, string> = {
@@ -234,8 +255,8 @@ export class CustomerNoticeService {
           contactError: string | null;
         }[];
       };
-      details: Details;
-      templateDetails: Details;
+      details: DecisionDetails;
+      templateDetails: DecisionDetails;
       language: Language;
       ownerNumber: string | null;
     },
@@ -342,9 +363,8 @@ export class CustomerNoticeService {
       return { error: 'NO_CONSENT' };
     if (!this.config.decisionTemplatesEnabled)
       return { error: 'TEMPLATES_OFF' };
-    const values = parameters[decision](templateDetails);
-    if (values.some((value) => !value))
-      return { error: 'INCOMPLETE_FOR_TEMPLATE' };
+    const template = decisionTemplate(decision, templateDetails);
+    if (!template) return { error: 'INCOMPLETE_FOR_TEMPLATE' };
     if (!this.outbound.canSendTemplates('WHATSAPP'))
       return { error: 'CHANNEL_DISABLED' };
     const conversation =
@@ -370,8 +390,8 @@ export class CustomerNoticeService {
         {
           name: this.config.decisionTemplates[decision],
           language: this.config.decisionTemplateLanguage,
-          parameters: values as string[],
-          content: texts.es[decision](templateDetails),
+          parameters: template.parameters,
+          content: template.content,
         },
         tx,
       );
@@ -397,7 +417,7 @@ export class CustomerNoticeService {
     reservationAt: Date | null,
     numberOfPeople: number | null,
     language: Language,
-  ): Details {
+  ): DecisionDetails {
     const english = language === 'en';
     return {
       name: safeName(firstName) ?? (english ? 'there' : 'cliente'),
@@ -426,6 +446,7 @@ export class CustomerNoticeService {
           : english
             ? `${numberOfPeople} ${numberOfPeople === 1 ? 'person' : 'people'}`
             : `${numberOfPeople} ${numberOfPeople === 1 ? 'persona' : 'personas'}`,
+      peopleCount: numberOfPeople === null ? null : String(numberOfPeople),
     };
   }
 }

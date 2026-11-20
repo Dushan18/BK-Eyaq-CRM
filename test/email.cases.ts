@@ -270,6 +270,10 @@ export function registerEmailTests(c: Context) {
         where: { id: email.whatsappMessageId! },
         include: { conversation: true, outbox: true },
       });
+      const { businessName: business } =
+        await db().restaurantConfig.findUniqueOrThrow({
+          where: { scope: 'GLOBAL' },
+        });
       expect(message).toMatchObject({
         direction: 'OUTBOUND',
         status: 'QUEUED',
@@ -278,17 +282,21 @@ export function registerEmailTests(c: Context) {
         recipientPhone: web.phone,
         templateName: 'solicitud_reserva_web',
         templateLanguage: 'es',
+        // Order of the template approved in Meta: name, restaurant, code, date, time.
         templateParameters: [
           'Ana Prueba',
+          business,
           web.code,
           web.date.text,
           '19:30',
-          '3',
         ],
         outbox: { status: 'PENDING' },
       });
       expect(message.conversation.customerId).toBe(request.customerId);
       expect(message.content).toContain(web.code);
+      expect(message.content).toContain(
+        `hemos recibido tu solicitud de reserva en ${business}.`,
+      );
       expect(
         (
           await db().mailboxCursor.findUniqueOrThrow({
@@ -788,7 +796,17 @@ export function registerEmailTests(c: Context) {
         {
           name: 'solicitud_reserva_web',
           language: 'es',
-          parameters: ['Ana Prueba', web.code, web.date.text, '19:30', '3'],
+          parameters: [
+            'Ana Prueba',
+            (
+              await db().restaurantConfig.findUniqueOrThrow({
+                where: { scope: 'GLOBAL' },
+              })
+            ).businessName,
+            web.code,
+            web.date.text,
+            '19:30',
+          ],
         },
       );
       expect(sendMessage).not.toHaveBeenCalled();

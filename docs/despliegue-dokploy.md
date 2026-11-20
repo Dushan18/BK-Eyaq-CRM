@@ -103,10 +103,14 @@ secretos no se comparten ni se suben a git.
   |---|---|---|
   | `SAMANTA_AUTO_SEND` | `false` (modo sombra) | `true` cuando las pruebas reales salgan bien: con `true`, Samanta responde sola a **todos** los clientes |
   | `OWNER_APPROVAL_ENABLED` | `true` | — |
-  | `OWNER_APPROVAL_TEXT_FALLBACK_ENABLED` | `true` (temporal) | `false` cuando Meta apruebe `aprobacion_reserva_propietario` |
+  | `OWNER_APPROVAL_TEXT_FALLBACK_ENABLED` | `true` (temporal) | `false` en la prueba de la sección 10, paso 1 |
   | `OWNER_APPROVAL_MAX_AGE_HOURS` | `24` | — |
-  | `CUSTOMER_DECISION_TEMPLATES_ENABLED` | `false` | `true` con `reserva_aprobada`, `reserva_no_aprobada` y `reserva_cambio_propuesto` aprobadas |
-  | `WEB_RESERVATION_WHATSAPP` | `false` | `true` con `solicitud_reserva_web` aprobada |
+  | `CUSTOMER_DECISION_TEMPLATES_ENABLED` | `false` | `true` en la sección 10, paso 2 |
+  | `WEB_RESERVATION_WHATSAPP` | `false` | `true` en la sección 10, paso 3, **solo con la versión que corrige el orden de `solicitud_reserva_web`** |
+
+  Las 5 plantillas están aprobadas en Meta (idioma `es`, categoría Utilidad). Su texto exacto, tal como
+  lo aprobó Meta, está en `src/whatsapp/approved-templates.ts`: si se edita una plantilla en Meta,
+  hay que actualizarlo ahí.
 
 ## 5. HTTPS y webhooks de Meta
 
@@ -157,10 +161,47 @@ secretos no se comparten ni se suben a git.
 - Verificación de Meta (sección 5) en los tres canales.
 - Un mensaje de prueba por WhatsApp, Messenger e Instagram; en modo sombra, el borrador de Samanta
   aparece en la Bandeja.
-- Aprobación del propietario (modo temporal): el propietario escribe «Hola» al número del negocio, se
-  crea una solicitud de prueba, le llega el texto y responde con «Responder» + `ACEPTO`.
-- En el log del backend: `OWNER_APPROVAL_MODE` con `TEXT_FALLBACK`, `EMAIL_WEB_RESERVATION` cuando llegue
-  una reserva, y ningún `EMAIL_AUTH_FAILED`.
+- Aprobación del propietario: con plantillas, la prueba de la sección 10. En modo temporal, el
+  propietario escribe «Hola» al número del negocio, se crea una solicitud de prueba, le llega el texto
+  y responde con «Responder» + `ACEPTO`.
+- En el log del backend: `OWNER_APPROVAL_MODE` (`TEMPLATE` o `TEXT_FALLBACK`), `EMAIL_WEB_RESERVATION`
+  cuando llegue una reserva, y ningún `EMAIL_AUTH_FAILED`.
+
+## 10. Activar las plantillas de WhatsApp (prueba real)
+
+Cada plantilla la cobra Meta: haz **un envío por plantilla**, con el WhatsApp del propietario y un
+número de prueba tuyo como cliente. Cada paso: cambia la variable en *Environment*, **Save → Deploy**.
+Ninguno necesita migraciones.
+
+1. **`aprobacion_reserva_propietario`** — `OWNER_APPROVAL_TEXT_FALLBACK_ENABLED=false`.
+   - Al arrancar, el log muestra `OWNER_APPROVAL_MODE` con `"mode":"TEMPLATE"`.
+   - Crea una solicitud de prueba (Samanta, o una reserva de la web). Ya **no** hace falta que el
+     propietario haya escrito en las últimas 24 h.
+   - Log: `OWNER_APPROVAL_QUEUED` con `"mode":"TEMPLATE"`. En *Solicitudes*, la solicitud pasa a
+     «Enviada al propietario» y luego a «Esperando respuesta» (`WAITING_RESPONSE`) cuando Meta acepta el
+     envío. Si el mensaje queda `FAILED`, el error de Meta está en la Bandeja (conversación «Propietario»).
+   - El propietario pulsa **Aceptar**. Log: `OWNER_REPLY` con `"outcome":"ACCEPTED"`. La reserva aparece
+     en el *Calendario* una sola vez, y el propietario recibe la confirmación.
+   - También valen «Responder» + `ACEPTO`/`RECHAZO`/`CAMBIO`, y `ACEPTAR RES-…` escrito.
+2. **`reserva_aprobada` / `reserva_no_aprobada` / `reserva_cambio_propuesto`** —
+   `CUSTOMER_DECISION_TEMPLATES_ENABLED=true`.
+   - Solo se usan cuando la ventana de 24 h del cliente está **cerrada** (con la ventana abierta va
+     texto libre) y el cliente nos escribió por WhatsApp o dio su WhatsApp en el formulario.
+   - Para probarla: una solicitud de un cliente que escribió hace más de 24 h (o una de la web), y el
+     propietario decide. Log: `CUSTOMER_DECISION_NOTICE` con `"template":true`. Si no se avisó, el
+     motivo queda en la nota de la solicitud (`customerNoticeError`).
+   - Aprobar o rechazar desde el CRM **no** avisa al cliente (decisión de diseño).
+3. **`solicitud_reserva_web`** — `WEB_RESERVATION_WHATSAPP=true`, solo después de desplegar la
+   versión que envía las variables en el orden de Meta (nombre, restaurante, código, fecha, hora).
+   - Envía una reserva desde la página web con tu número de prueba. Log: `EMAIL_WEB_RESERVATION` sin
+     `contactError`. Al cliente le llega «Hola …, hemos recibido tu solicitud de reserva en …».
+   - Hay un tope diario (`WEB_RESERVATION_DAILY_LIMIT`, 50) y nunca dos plantillas al mismo cliente
+     en 24 h.
+
+**Volver atrás** (sin redeploy de código, solo variables): `OWNER_APPROVAL_TEXT_FALLBACK_ENABLED=true`,
+`CUSTOMER_DECISION_TEMPLATES_ENABLED=false`, `WEB_RESERVATION_WHATSAPP=false`, y **Deploy**. Las
+solicitudes ya enviadas siguen esperando la respuesta del propietario; las que fallaron se pueden
+aprobar o rechazar desde *Solicitudes*.
 
 ## Los datos de tu base local
 

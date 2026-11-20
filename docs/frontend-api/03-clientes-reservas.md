@@ -2683,7 +2683,19 @@ No hay rutas nuevas: el backend lee el buzón del restaurante y crea las solicit
 - **Sin duplicados:** el mismo código de la web nunca crea dos solicitudes, aunque el correo llegue dos veces. Las reservas con fecha pasada no crean cliente ni solicitud.
 - **Contacto por WhatsApp:** con `WEB_RESERVATION_WHATSAPP=true`, el backend le escribe al WhatsApp del formulario como Samanta (`authorUserId` = `SAMANTA_USER_ID`), con el código, la fecha, la hora y las personas:
   - si el cliente escribió en las últimas 24 h, es un mensaje normal;
-  - si no, es la plantilla aprobada en Meta (`WEB_RESERVATION_TEMPLATE`, por defecto `solicitud_reserva_web`), que llega con `Message.templateName`. Si el cliente no tenía conversación de WhatsApp, se crea en ese momento y aparece en la Bandeja con ese saliente. La plantilla recomendada trae los botones «Sí, continuar» y «Cambiar datos».
+  - si no, es la plantilla aprobada en Meta (`WEB_RESERVATION_TEMPLATE`, por defecto `solicitud_reserva_web`), que llega con `Message.templateName`. Si el cliente no tenía conversación de WhatsApp, se crea en ese momento y aparece en la Bandeja con ese saliente. La plantilla no tiene botones. Desde el 19/11, `Message.content` es el texto aprobado con sus datos (nombre, restaurante, código, fecha y hora; las personas no van en la plantilla):
+
+    ```text
+    Hola Ana, hemos recibido tu solicitud de reserva en Sabor Mágico Grill.
+
+    Código de solicitud: SM-20261110-9E49B1
+    Fecha solicitada: 20/11/2026
+    Hora solicitada: 19:30
+
+    Tu solicitud está pendiente de aprobación. Te informaremos cuando tengamos una respuesta.
+
+    Gracias por elegirnos.
+    ```
   - Si la plantilla pasa más de 6 h en cola (WhatsApp o Redis caídos), termina `FAILED` con `WHATSAPP_TEMPLATE_EXPIRED` y no se envía.
 
   En estos casos no se le escribe, y la solicitud lleva la nota `CRM: no se le escribió por WhatsApp: <motivo>.`:
@@ -2721,6 +2733,7 @@ Además, el servidor necesita `OWNER_APPROVAL_ENABLED=true`, WhatsApp activo y, 
 
 ```text
 Nueva solicitud de reserva RES-2026-000043
+
 Cliente: Lucía Rojas (+51 987 654 321)
 Fecha: viernes 20/11/2026
 Hora: 19:30
@@ -2728,6 +2741,7 @@ Personas: 4
 Servicio: Menú degustación
 Observaciones: Mesa junto a la ventana · Es un cumpleaños
 Origen: Página web (SM-20261110-9E49B1)
+
 Elige una opción. Con «Proponer cambio», escribe luego la nueva fecha, hora o personas.
 ```
 
@@ -2818,6 +2832,8 @@ Desde el 10/11 (M9.3). Cuando el propietario **acepta, rechaza o propone un camb
 | Aceptar | «… aprobó tu solicitud RES-…. Tu reserva R-… está confirmada para el dd/mm/aaaa a las hh:mm, N personas.» Los datos salen de la reserva creada |
 | Rechazar | «… no pudo aprobar tu solicitud de reserva RES-…. No se registró ninguna reserva…». Nunca dice «confirmada» |
 | Proponer cambio | «… revisó tu solicitud RES-… y propone un cambio. Una persona del equipo te escribirá…; por ahora la reserva no está confirmada.» No cambia la solicitud, y la conversación del cliente queda en pausa `SAMANTA_HANDOFF` para que la atienda una persona |
+
+Esos son los textos de la ventana abierta. Con la ventana cerrada, `Message.content` es el texto aprobado en Meta con sus datos (desde el 19/11): `reserva_aprobada` («Hola …, tu reserva en … ha sido confirmada.» con código de solicitud, código de reserva, fecha, hora y `Personas: 4`), `reserva_no_aprobada` («… no ha sido aprobada.» con código, fecha y hora) y `reserva_cambio_propuesto` («… requiere una coordinación adicional. … Tu reserva aún no está confirmada.»).
 
 **Un solo aviso.** Cada solicitud tiene como mucho un aviso (`customerNoticeMessageId` único y clave de idempotencia `decision-<solicitud>-<estado>`). Los webhooks repetidos, el segundo toque y las respuestas simultáneas del propietario no lo duplican. Los reintentos son los del outbox, y el mensaje registra `SENT`, `DELIVERED`, `READ` o `FAILED` como cualquier otro. Un aviso fallido **no** deshace la decisión.
 

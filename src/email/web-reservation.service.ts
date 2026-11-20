@@ -14,6 +14,7 @@ import { zonedTimeToUtc } from '../common/zoned-time';
 import { OutboundMessagesService } from '../messaging/outbound-messages.service';
 import { ReservationSupportService } from '../reservations/reservation-support.service';
 import { requestCompleteness } from '../reservations/reservation-rules';
+import { renderApprovedTemplate } from '../whatsapp/approved-templates';
 import { EmailConfig } from './email.config';
 import type {
   WebReservation,
@@ -102,8 +103,7 @@ function countryCode(country: string | null) {
   }
   return countryCodes.get(fold(country)) ?? null;
 }
-// The CRM's rendering of the template for the history (and the text sent when the
-// window is already open). Keep it in line with the template approved in Meta.
+// The text sent when the customer's 24 h window is already open (free text).
 const render: Record<'es' | 'en', (d: Details) => string> = {
   es: (d) =>
     `Hola ${d.name}, recibimos tu solicitud de reserva ${d.code} en ${d.business}` +
@@ -118,6 +118,21 @@ const render: Record<'es' | 'en', (d: Details) => string> = {
     (d.people ? `, ${d.people} people` : '') +
     '. Shall we continue here to confirm it?',
 };
+// With the window closed: the template solicitud_reserva_web as approved in Meta
+// (name, restaurant, code, date, time) and the CRM's copy of what the customer reads.
+// Meta approved it only in Spanish ("es").
+export function webRequestTemplate(
+  d: Pick<Details, 'name' | 'business' | 'code'> & {
+    date: string;
+    time: string;
+  },
+) {
+  const parameters = [d.name, d.business, d.code, d.date, d.time];
+  return {
+    parameters,
+    content: renderApprovedTemplate('webRequest', parameters),
+  };
+}
 // Why the customer got no WhatsApp, for staff: written into the request's comments.
 const NOT_CONTACTED: Record<string, string> = {
   NO_WHATSAPP_NUMBER: 'el formulario no trae un WhatsApp válido',
@@ -502,7 +517,8 @@ export class WebReservationService {
       )
         return { error: 'TEMPLATE_RECENTLY_SENT' };
     }
-    if (!details.date || !details.time || !details.people)
+    const { date, time } = details;
+    if (!date || !time || !details.people)
       return { error: 'INCOMPLETE_FOR_TEMPLATE' };
     if (!this.outbound.canSendTemplates('WHATSAPP'))
       return { error: 'WHATSAPP_DISABLED' };
@@ -533,14 +549,7 @@ export class WebReservationService {
         {
           name: this.config.template,
           language,
-          parameters: [
-            details.name,
-            details.code,
-            details.date,
-            details.time,
-            details.people,
-          ],
-          content,
+          ...webRequestTemplate({ ...details, date, time }),
         },
         tx,
       );

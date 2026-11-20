@@ -1605,7 +1605,8 @@ export function registerOwnerApprovalTests(c: Context) {
             row.reservation!.code,
             date,
             time,
-            '4 personas',
+            // The template already says "Personas:".
+            '4',
           ];
           expect(row.customerNoticeMessage).toMatchObject({
             channel: 'WHATSAPP',
