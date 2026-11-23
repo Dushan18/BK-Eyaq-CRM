@@ -40,6 +40,8 @@ import {
   registerEmailTests,
 } from './email.cases';
 import { registerOwnerApprovalTests } from './owner-approval.cases';
+import { registerSamantaMenuTests } from './samanta-menu.cases';
+import { registerContactPhotoTests } from './contact-photos.cases';
 
 interface BookingResponse {
   assignedUserId?: string | null;
@@ -1962,7 +1964,14 @@ integration('Reservas: PostgreSQL aislado, JWT y módulos reales', () => {
     prisma: () => prisma,
   });
   registerEmailTests({ app: () => app, prisma: () => prisma });
+  registerSamantaMenuTests({ app: () => app, prisma: () => prisma });
   registerOwnerApprovalTests({
+    app: () => app,
+    prisma: () => prisma,
+    server: () => server,
+    auth,
+  });
+  registerContactPhotoTests({
     app: () => app,
     prisma: () => prisma,
     server: () => server,

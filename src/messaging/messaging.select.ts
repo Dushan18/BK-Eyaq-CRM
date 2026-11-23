@@ -1,4 +1,5 @@
 import type { Prisma } from '../../generated/prisma/client';
+import { profilePhotoSelect } from '../contact-photos/contact-photo.select';
 import { RoleCode } from '../../generated/prisma/enums';
 
 export const conversationSelect = {
@@ -21,6 +22,7 @@ export const conversationSelect = {
       email: true,
       whatsappUsername: true,
       whatsappProfileName: true,
+      profilePhoto: profilePhotoSelect,
     },
   },
   assignedUser: {

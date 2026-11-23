@@ -707,6 +707,7 @@ model Customer {
   reservationRequests ReservationRequest[]
   reservations        Reservation[]
   inboundEmails       InboundEmail[]
+  profilePhoto        ContactProfilePhoto?
   id                  String               @id @default(uuid())
   firstName           String?              @db.VarChar(100)
   lastName            String?              @db.VarChar(100)
@@ -730,6 +731,42 @@ model Customer {
   @@index([lastContactAt, id])
   @@index([createdAt])
   @@map("customers")
+}
+
+enum ContactPhotoStatus {
+  PENDING
+  AVAILABLE
+  NO_PHOTO
+  EXPIRED
+  UNAVAILABLE
+  FAILED
+}
+
+// Profile photo of an Instagram or Messenger identity, read from Meta's User Profile API.
+// Keyed by the customer, but it also stores the identity it was read for: a photo is only
+// written while the customer still has that identity, so two people never share one. Only
+// Meta's signed CDN URL is kept (never the image), and it is cleared when it expires.
+model ContactProfilePhoto {
+  customerId        String             @id
+  channel           ContactChannel
+  providerAccountId String             @db.VarChar(80)
+  externalContactId String             @db.VarChar(80)
+  url               String?            @db.VarChar(2048)
+  expiresAt         DateTime?          @db.Timestamptz(3)
+  status            ContactPhotoStatus @default(PENDING)
+  // Why the last lookup gave no photo (e.g. META_100_33), never Meta's message.
+  errorCode         String?            @db.VarChar(40)
+  attempts          Int                @default(0)
+  fetchedAt         DateTime?          @db.Timestamptz(3)
+  nextSyncAt        DateTime           @default(now()) @db.Timestamptz(3)
+  leaseUntil        DateTime?          @db.Timestamptz(3)
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
+  customer          Customer           @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@unique([channel, providerAccountId, externalContactId])
+  @@index([nextSyncAt])
+  @@map("contact_profile_photos")
 }
 
 model CustomerInterest {

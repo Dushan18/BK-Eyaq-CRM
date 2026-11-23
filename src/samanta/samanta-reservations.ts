@@ -4,6 +4,7 @@ import { CRM_NOTE } from '../common/crm-note';
 import { zonedTimeToUtc } from '../common/zoned-time';
 import { requestCompleteness } from '../reservations/reservation-rules';
 import { ReservationSupportService } from '../reservations/reservation-support.service';
+import { visibleItemWhere } from './samanta-catalog';
 import type { ReservationAction } from './samanta.provider';
 
 // How long a summary sent to the customer can still be confirmed with a plain "yes".
@@ -498,12 +499,11 @@ export class SamantaReservationService {
     } | null = null;
     if (commercialItemId || input.service?.trim()) {
       const name = input.service?.trim() ?? '';
-      // Same catalogue Samanta sees: active, approved, in an active category.
+      // Same catalogue Samanta sees: active, approved, in an active category, and no
+      // expired promotion or past event.
       item = await tx.commercialItem.findFirst({
         where: {
-          isActive: true,
-          approvalStatus: 'APPROVED',
-          category: { isActive: true },
+          ...visibleItemWhere(new Date()),
           ...(commercialItemId
             ? { id: commercialItemId }
             : {

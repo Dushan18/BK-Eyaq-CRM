@@ -9,6 +9,7 @@ import type { Prisma } from '../../generated/prisma/client';
 import type { ContactChannel } from '../../generated/prisma/enums';
 import { PrismaService } from '../database/prisma.service';
 import { normalizeContact } from '../common/contact-normalization';
+import { profilePhotoSelect } from '../contact-photos/contact-photo.select';
 import {
   CreateCustomerDto,
   CreateCustomerInterestDto,
@@ -33,6 +34,7 @@ const customerSelect = {
   notes: true,
   createdAt: true,
   updatedAt: true,
+  profilePhoto: profilePhotoSelect,
 } satisfies Prisma.CustomerSelect;
 
 export interface WhatsAppContact {

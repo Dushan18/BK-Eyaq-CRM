@@ -829,6 +829,52 @@ Variables, en orden: nombre, restaurante, código de la solicitud, (código de l
 fecha `dd/mm/aaaa`, hora `hh:mm` y (personas, p. ej. «4 personas»). Requiere la
 migración `20261114000000_customer_decision_notice`, que es aditiva.
 
+## Fotos de perfil de Instagram y Messenger
+
+Un proceso en segundo plano (`src/contact-photos/`) consulta la foto de perfil de los
+clientes de Instagram y Messenger con el User Profile API oficial de Meta, y la API la
+devuelve en `Customer.profilePhoto` y `Conversation.customer.profilePhoto`
+(`{ url, expiresAt }`). Corre aparte de los webhooks, los workers de mensajes, Samanta y
+las reservas: un fallo de Meta nunca retrasa un mensaje.
+
+```env
+CONTACT_PHOTOS_ENABLED=false        # apagado por defecto
+CONTACT_PHOTOS_CHANNELS=INSTAGRAM   # FACEBOOK solo cuando la app tenga el permiso (ver abajo)
+CONTACT_PHOTOS_ACTIVE_DAYS=30       # solo clientes que escribieron en estos días
+CONTACT_PHOTOS_PER_MINUTE=20        # consultas a Meta por minuto, como máximo
+```
+
+Usa los tokens que ya están configurados para responder (`INSTAGRAM_ACCESS_TOKEN`,
+`MESSENGER_PAGE_ACCESS_TOKEN`), siempre en la cabecera y nunca hacia el frontend.
+
+**Qué da Meta (verificado el 11/11/2026, Graph v26.0):**
+
+| Canal | Resultado | Motivo |
+|---|---|---|
+| Instagram | Foto, nombre y usuario | `GET /<IGSID>?fields=profile_pic` con el token de la cuenta (`instagram_manage_messages`). La URL es del CDN de Instagram y caduca en unos 5 días (`oe`) |
+| Messenger | Error `100/33` en todos los PSID | El User Profile API exige «Business Asset User Profile Access», que pasa por App Review. Hasta entonces, iniciales (el nombre sigue llegando desde el mensaje) |
+| WhatsApp | No existe | La Cloud API no da fotos de perfil. Solo nombre y usuario, que ya se guardan |
+
+**Ciclo de cada identidad** (tabla `contact_profile_photos`, una fila por cliente de
+Instagram o Messenger):
+- Se registra cuando el cliente escribe y se consulta en segundos, con un bloqueo por
+  fila: dos pasadas o dos instancias nunca preguntan dos veces por la misma identidad.
+- Con foto (`AVAILABLE`), se renueva 12 h antes de que caduque, solo si el cliente sigue
+  activo. Al caducar, la URL se borra (`EXPIRED`) y la API devuelve `url: null`.
+- Sin foto (`NO_PHOTO`) o sin permiso (`UNAVAILABLE`, p. ej. `META_100_33`): no se vuelve a
+  preguntar hasta dentro de 7 días.
+- 429 o límite de Graph: el canal se pausa durante `Retry-After` (15 min por defecto).
+- 5xx, timeout o red: reintenta a 1, 4, 16 y 64 minutos; tras 5 fallos, `FAILED` por un día.
+- La foto solo se escribe si el cliente sigue teniendo la identidad consultada, y Meta tiene
+  que responder por ese mismo ID: nunca se mezclan fotos de personas distintas.
+- Solo se guarda la URL firmada de Meta, nunca la imagen. Borrar el cliente borra su fila
+  (`ON DELETE CASCADE`).
+- El log `CONTACT_PHOTOS_SYNC` solo trae conteos; `CONTACT_PHOTO_LOOKUP_FAILED`, el canal y
+  el código. Nunca IDs, nombres, URLs ni tokens.
+
+Requiere la migración `20261115000000_contact_profile_photos`, que es aditiva (tabla y
+enum nuevos).
+
 ## Redis local con Docker
 
 El archivo `compose.yaml` levanta únicamente Redis para las colas de mensajería, con persistencia y puerto limitado a localhost. NestJS sigue ejecutándose con `npm run start:dev`. Consulta la [guía de instalación y verificación en Windows](docs/redis-docker.md).

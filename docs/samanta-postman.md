@@ -7,10 +7,11 @@ Messenger, Instagram ni la interfaz del mockup.
 ## Qué hace
 
 Un ADMIN u OPERATOR solicita un borrador para el último mensaje entrante de texto.
-Samanta usa un máximo de 10 mensajes de esa conversación, configuración pública
-del restaurante y hasta 30 elementos activos/aprobados de categorías activas.
-Variantes y FAQ están limitadas a 10 por elemento. El catálogo se identifica como
-parcial y no representa disponibilidad de mesas. No se incluyen el perfil del
+Samanta usa los últimos mensajes de esa conversación y la configuración pública
+del restaurante. La carta la consulta con herramientas de solo lectura (desde el
+23/11, `SAMANTA_MENU_TOOLS=true`, ver [samanta-carta.md](samanta-carta.md)); con
+`SAMANTA_MENU_TOOLS=false` recibe, como antes, hasta 30 elementos activos/aprobados.
+Nada de esto representa disponibilidad de mesas. No se incluyen el perfil del
 cliente, teléfonos de contacto, notas internas ni datos de otras conversaciones.
 El texto libre del historial **puede contener datos personales escritos por el
 cliente**: revisar la política de privacidad antes de activar la API.
@@ -21,8 +22,8 @@ El operador puede editar, rechazar o aprobar. **Solo aprobar encola un mensaje**
 en el flujo WhatsApp existente. `APPROVED` no significa `DELIVERED`: consultar el
 mensaje `outboundMessageId` para ver el estado de entrega.
 
-La integración usa Responses con salida JSON estricta, `store:false`, sin
-herramientas y sin reintentos de red automáticos. La salida estructurada no
+La integración usa Responses con salida JSON estricta, `store:false`, solo las
+herramientas de consulta de la carta y sin reintentos de red automáticos. La salida estructurada no
 garantiza exactitud comercial: la revisión humana sigue siendo obligatoria.
 `store:false` no debe interpretarse como garantía de retención cero de todos los
 datos por el proveedor.

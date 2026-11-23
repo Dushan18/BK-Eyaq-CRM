@@ -2084,6 +2084,7 @@ No se exponen `externalConversationId` ni `lastSequence`.
 | `lastName` | string | Sí | Apellido. Messenger e Instagram nunca lo completan solos. |
 | `phone` | string | Sí | Teléfono tal como se guardó (WhatsApp: `+51987654321`). Messenger e Instagram: `null`, salvo que alguien lo agregue en Clientes. No hace falta para responder en esos canales. |
 | `email` | string | Sí | Correo. `null` en los clientes creados por WhatsApp, Messenger o Instagram, salvo que alguien lo agregue. |
+| `profilePhoto` | `ProfilePhoto` | Sí | Desde el 11/11. Foto de perfil de Instagram (y de Messenger con permiso), con su caducidad; `null` en WhatsApp. Ver [03 › `ProfilePhoto`](03-clientes-reservas.md#profilephoto). |
 
 No incluye el canal de origen, el estado ni las notas (están en `GET /customers/:id`). Los identificadores de Messenger (PSID) e Instagram (IGSID), que son el destinatario de las respuestas, no se exponen en ninguna ruta.
 
@@ -2582,7 +2583,10 @@ export interface Message {
  * -------------------------------------------------------------------------- */
 
 /** Cliente de la conversación. En Messenger e Instagram no hay phone ni email (no hacen falta para responder); el nombre puede faltar. */
-export interface ConversationCustomer extends CustomerSummary {}
+export interface ConversationCustomer extends CustomerSummary {
+  /** Desde el 11/11. Foto de Meta con caducidad (ProfilePhoto, en 03); null en WhatsApp. */
+  profilePhoto: ProfilePhoto | null;
+}
 
 /** Responsable de la conversación. */
 export interface ConversationAssignedUser {

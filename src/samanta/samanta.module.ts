@@ -8,6 +8,7 @@ import { SamantaContextService } from './samanta-context.service';
 import { SamantaService } from './samanta.service';
 import { SamantaController } from './samanta.controller';
 import { SamantaAutoService } from './samanta-auto.service';
+import { SamantaCatalogService } from './samanta-catalog';
 
 @Module({
   imports: [MessagingModule, ReservationSupportModule],
@@ -19,6 +20,7 @@ import { SamantaAutoService } from './samanta-auto.service';
     SamantaService,
     SamantaAutoService,
     SamantaReservationService,
+    SamantaCatalogService,
   ],
 })
 export class SamantaModule {}

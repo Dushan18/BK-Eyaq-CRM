@@ -21,6 +21,8 @@ import { MessengerModule } from './messenger/messenger.module';
 import { InstagramModule } from './instagram/instagram.module';
 import { EmailModule } from './email/email.module';
 import { OwnerApprovalModule } from './owner-approval/owner-approval.module';
+import { ContactPhotosModule } from './contact-photos/contact-photos.module';
+import { StatisticsModule } from './statistics/statistics.module';
 
 @Module({
   imports: [
@@ -47,6 +49,8 @@ import { OwnerApprovalModule } from './owner-approval/owner-approval.module';
     SamantaModule,
     EmailModule,
     OwnerApprovalModule,
+    ContactPhotosModule,
+    StatisticsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -2880,8 +2880,23 @@ Respuesta de `POST /customers`, `GET /customers`, `PATCH /customers/:id` y `PATC
 | `notes` | string | Sí | Notas internas (1–5000). |
 | `createdAt` | `IsoDateTime` | No | Alta del registro. |
 | `updatedAt` | `IsoDateTime` | No | Última modificación. |
+| `profilePhoto` | `ProfilePhoto` | Sí | Desde el 11/11. Foto de perfil que da Meta, solo de clientes de Instagram (y de Messenger cuando la app tenga el permiso). `null` en WhatsApp, en la web y mientras no se haya consultado. Ver [`ProfilePhoto`](#profilephoto). |
 
 La API no expone `normalizedPhone`, `normalizedEmail`, `providerAccountId` ni `externalContactId` (identidad de Messenger o Instagram: el PSID o el IGSID, que es el destinatario de las respuestas).
+
+### `ProfilePhoto`
+
+Desde el 11/11. En `Customer.profilePhoto` y en `Conversation.customer.profilePhoto` (Bandeja). El backend la consulta solo, en segundo plano, con `CONTACT_PHOTOS_ENABLED=true`; no hay rutas para pedirla ni para cambiarla.
+
+| Campo | Tipo | Null | Significado |
+|---|---|---|---|
+| `url` | string | Sí | URL firmada del CDN de Meta (`https://…cdninstagram.com/…` o `…fbcdn.net/…`). `null` si el cliente no tiene foto, si Meta no la da (permiso) o si caducó. |
+| `expiresAt` | `IsoDateTime` | Sí | Hasta cuándo funciona la URL (unos días). Pasada esa hora, el backend la borra y la vuelve a pedir si el cliente sigue escribiendo. |
+
+**Cómo mostrarla:**
+- Usa la foto solo si `url` no es `null` y `expiresAt` es futura. En los demás casos, y si la imagen no carga (`onError`), muestra las iniciales.
+- Cárgala directamente desde Meta (`<img>` con `referrerPolicy="no-referrer"`), sin guardarla ni pasarla por un optimizador: es un dato personal con caducidad.
+- WhatsApp nunca trae foto: la Cloud API no la da.
 
 ### `CustomerDetail`
 
@@ -3287,6 +3302,14 @@ export interface Customer {
   notes: string | null;
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
+  /** Desde el 11/11. Foto de Meta (Instagram; Messenger con permiso). null en WhatsApp y web. */
+  profilePhoto: ProfilePhoto | null;
+}
+
+/** Foto de perfil de Meta: URL firmada con caducidad. Iniciales si url es null o expiresAt ya pasó. */
+export interface ProfilePhoto {
+  url: string | null;
+  expiresAt: IsoDateTime | null;
 }
 
 export interface CustomerInterest {

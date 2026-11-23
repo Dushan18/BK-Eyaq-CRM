@@ -20,6 +20,7 @@
 | [03-clientes-reservas.md](03-clientes-reservas.md) | Clientes e intereses, solicitudes de reserva y reservas (calendario) |
 | [04-bandeja-samanta.md](04-bandeja-samanta.md) | Conversaciones y mensajes de WhatsApp, Messenger e Instagram, borradores de Samanta y webhooks de Meta |
 | [05-implementacion-ft-crm.md](05-implementacion-ft-crm.md) | Plan para pasar ft-crm a modo live: orden de trabajo, `endpoints.ts`, `types.ts` y `query-keys.ts` propuestos, guía por pantalla, manejo de errores, reglas transversales, diferencias del mock y cómo probar contra el backend real |
+| [06-estadisticas.md](06-estadisticas.md) | Estadísticas (M12): agregados de reservas, solicitudes y Samanta por periodo (hoy, semana o mes en la zona del restaurante) |
 
 Cada ruta de los módulos 01 a 04 documenta:
 - roles y código de éxito;
@@ -685,6 +686,15 @@ Hoy funcionan, pero hacen varias llamadas por fila o calculan en el navegador. S
 - Estadísticas (hasta 20 páginas de 100 por fuente);
 - pestaña Esperando (una lectura por estado, de hasta 5 páginas cada una, porque `status` acepta un solo valor);
 - etiqueta «Samanta» de los mensajes salientes (cruzar con los borradores aprobados, porque el mensaje no dice que salió de un borrador).
+
+## Cambios del backend del 11/11/2026: fotos de perfil de Instagram y Messenger
+
+Todavía sin commit. Requiere la migración `20261115000000_contact_profile_photos` (aditiva). Sin rutas nuevas; el campo nuevo es compatible.
+
+1. **Campo nuevo `profilePhoto`** (`{ url, expiresAt } | null`) en `Customer` (`GET /customers`, `GET /customers/:id` y las escrituras) y en `Conversation.customer` (lista y detalle de conversaciones). Detalle en [03 › `ProfilePhoto`](03-clientes-reservas.md#profilephoto).
+2. **Qué canales la traen.** Instagram, sí: Meta da la foto del perfil. Messenger, todavía no: con la app actual Meta responde «sin permiso» (error 100/33); llegará sola cuando la app obtenga el acceso al perfil del usuario y se active `FACEBOOK` en el servidor. WhatsApp, nunca: la API oficial no da fotos.
+3. **Cómo mostrarla.** La URL es de Meta y caduca en unos días: úsala solo con `url` no nula y `expiresAt` futura, con `<img>` y `referrerPolicy="no-referrer"`, y vuelve a las iniciales si no carga. No la guardes ni la pases por el optimizador de imágenes.
+4. **Actualización.** Llega con el polling que ya existe. El backend la busca en segundo plano después del primer mensaje (puede tardar unos segundos) y la renueva antes de que caduque mientras el cliente siga activo.
 
 ## Cambios del backend del 10/11/2026 (M9.3): aviso al cliente de la decisión del propietario
 

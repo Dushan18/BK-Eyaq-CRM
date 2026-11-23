@@ -491,11 +491,26 @@ export function registerSamantaTests(c: Context) {
         });
       try {
         await ready(row);
+        // With menu tools (the default) the context has the categories and the menu index
+        // (names and prices of what can be offered); details come from the tools.
         const context = samantaTestProvider.generate.mock.calls[0][0];
-        expect(context).toContain('VISIBLE_SAMANTA');
-        expect(context).not.toContain('DRAFT_SAMANTA_SECRET');
-        expect(context).not.toContain('INACTIVE_SAMANTA_SECRET');
-        expect(context).not.toContain('DO_NOT_DISCLOSE_INTERNAL_NOTES');
+        expect(context).toContain('Samanta catálogo');
+        expect(context).toContain('VISIBLE_SAMANTA · Samanta catálogo');
+        for (const hidden of [
+          'DRAFT_SAMANTA_SECRET',
+          'INACTIVE_SAMANTA_SECRET',
+          'DO_NOT_DISCLOSE_INTERNAL_NOTES',
+        ])
+          expect(context).not.toContain(hidden);
+        // SAMANTA_MENU_TOOLS=false: the first items go in the context, as before.
+        jest.replaceProperty(samantaTestConfig, 'menuTools', false);
+        await ready(await incoming());
+        const calls = samantaTestProvider.generate.mock.calls;
+        const legacy = calls[calls.length - 1][0];
+        expect(legacy).toContain('VISIBLE_SAMANTA');
+        expect(legacy).not.toContain('DRAFT_SAMANTA_SECRET');
+        expect(legacy).not.toContain('INACTIVE_SAMANTA_SECRET');
+        expect(legacy).not.toContain('DO_NOT_DISCLOSE_INTERNAL_NOTES');
       } finally {
         await db().commercialItem.deleteMany({
           where: { categoryId: category.id },

@@ -3,11 +3,17 @@ import { createHash } from 'node:crypto';
 import type { Prisma } from '../../generated/prisma/client';
 import { CRM_NOTE } from '../common/crm-note';
 import { awaitingProposal } from './samanta-reservations';
+import { catalogueVersion, visibleItemWhere } from './samanta-catalog';
+import { SamantaConfig } from './samanta.config';
 
 const KNOWLEDGE_LIMIT = 32000;
 const CONTEXT_LIMIT = 48000;
 const CATALOGUE_SIZE = 30;
 const HISTORY_SIZE = 20;
+// The menu index (name, category and price of every visible item) answers simple price
+// questions without a lookup round; bounded so a large catalogue stays cheap.
+const MENU_INDEX_LIMIT = 12000;
+const MENU_INDEX_SIZE = 300;
 const bytes = (value: unknown) =>
   Buffer.byteLength(JSON.stringify(value), 'utf8');
 // An open request without a date stops being "pending" after this.
@@ -55,6 +61,7 @@ export function localTime(date: Date, timeZone: string) {
 
 @Injectable()
 export class SamantaContextService {
+  constructor(private readonly config: SamantaConfig) {}
   async knowledge(tx: Prisma.TransactionClient) {
     const restaurant = await tx.restaurantConfig.findUnique({
       where: { scope: 'GLOBAL' },
@@ -88,87 +95,119 @@ export class SamantaContextService {
         'Configura el restaurante antes de usar Samanta',
       );
     const now = new Date();
-    const items = await tx.commercialItem.findMany({
-      where: {
-        isActive: true,
-        approvalStatus: 'APPROVED',
-        category: { isActive: true },
-        // Expired promotions and past events must not be offered.
-        AND: [
-          {
-            OR: [
-              { promotionDetail: { is: null } },
-              {
-                promotionDetail: {
-                  is: {
-                    OR: [{ validUntil: null }, { validUntil: { gte: now } }],
-                  },
-                },
-              },
-            ],
+    // With menu tools Samanta asks for what she needs; the context only names the
+    // categories. Without them, the first items go in the context as before.
+    const categories = this.config.menuTools
+      ? await tx.commercialCategory.findMany({
+          where: { isActive: true, items: { some: visibleItemWhere(now) } },
+          orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
+          take: 50,
+          select: { nameEs: true, nameEn: true },
+        })
+      : [];
+    const indexRows = this.config.menuTools
+      ? await tx.commercialItem.findMany({
+          where: visibleItemWhere(now),
+          orderBy: [
+            { category: { displayOrder: 'asc' } },
+            { displayOrder: 'asc' },
+            { id: 'asc' },
+          ],
+          take: MENU_INDEX_SIZE + 1,
+          select: {
+            nameEs: true,
+            nameEn: true,
+            type: true,
+            basePrice: true,
+            category: { select: { nameEs: true, nameEn: true } },
+            variants: {
+              where: { isActive: true },
+              take: 4,
+              orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
+              select: { nameEs: true, nameEn: true, price: true },
+            },
+            promotionDetail: { select: { promotionalPrice: true } },
           },
-          {
-            OR: [
-              { eventDetail: { is: null } },
-              {
-                eventDetail: {
-                  is: { OR: [{ endAt: null }, { endAt: { gte: now } }] },
-                },
-              },
-            ],
-          },
-        ],
-      },
-      take: CATALOGUE_SIZE + 1,
-      orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
-      select: {
-        nameEs: true,
-        nameEn: true,
-        type: true,
-        descriptionEs: true,
-        descriptionEn: true,
-        basePrice: true,
-        conditions: true,
-        availabilityNote: true,
-        category: { select: { nameEs: true, nameEn: true } },
-        variants: {
-          where: { isActive: true },
-          take: 10,
+        })
+      : [];
+    // "Pollo a la brasa · Pollos · 45.00 (1/4: 25.00)": names and prices only; details,
+    // conditions and promotion validity still come from the tools.
+    const index = indexRows.slice(0, MENU_INDEX_SIZE).map((row) => {
+      const price = row.basePrice?.toFixed(2) ?? 'sin precio';
+      const variants = row.variants
+        .map((v) => `${v.nameEs ?? v.nameEn}: ${v.price.toFixed(2)}`)
+        .join('; ');
+      const promo = row.promotionDetail?.promotionalPrice
+        ? ` [promoción ${row.promotionDetail.promotionalPrice.toFixed(2)}]`
+        : row.type === 'EVENT'
+          ? ' [evento]'
+          : '';
+      return `${row.nameEs ?? row.nameEn} · ${row.category.nameEs ?? row.category.nameEn} · ${price}${variants ? ` (${variants})` : ''}${promo}`;
+    });
+    let indexComplete = indexRows.length <= MENU_INDEX_SIZE;
+    while (bytes(index) > MENU_INDEX_LIMIT) {
+      index.pop();
+      indexComplete = false;
+    }
+    const items = this.config.menuTools
+      ? []
+      : await tx.commercialItem.findMany({
+          where: visibleItemWhere(now),
+          take: CATALOGUE_SIZE + 1,
           orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
           select: {
             nameEs: true,
             nameEn: true,
+            type: true,
             descriptionEs: true,
             descriptionEn: true,
-            price: true,
+            basePrice: true,
+            conditions: true,
+            availabilityNote: true,
+            category: { select: { nameEs: true, nameEn: true } },
+            variants: {
+              where: { isActive: true },
+              take: 10,
+              orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
+              select: {
+                nameEs: true,
+                nameEn: true,
+                descriptionEs: true,
+                descriptionEn: true,
+                price: true,
+              },
+            },
+            faqs: {
+              take: 10,
+              orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
+              select: {
+                questionEs: true,
+                questionEn: true,
+                answerEs: true,
+                answerEn: true,
+              },
+            },
+            schedules: {
+              orderBy: { dayOfWeek: 'asc' },
+              select: {
+                dayOfWeek: true,
+                isAvailable: true,
+                startTime: true,
+                endTime: true,
+              },
+            },
+            promotionDetail: {
+              select: {
+                validFrom: true,
+                validUntil: true,
+                promotionalPrice: true,
+              },
+            },
+            eventDetail: { select: { startAt: true, endAt: true } },
           },
-        },
-        faqs: {
-          take: 10,
-          orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
-          select: {
-            questionEs: true,
-            questionEn: true,
-            answerEs: true,
-            answerEn: true,
-          },
-        },
-        schedules: {
-          orderBy: { dayOfWeek: 'asc' },
-          select: {
-            dayOfWeek: true,
-            isAvailable: true,
-            startTime: true,
-            endTime: true,
-          },
-        },
-        promotionDetail: {
-          select: { validFrom: true, validUntil: true, promotionalPrice: true },
-        },
-        eventDetail: { select: { startAt: true, endAt: true } },
-      },
-    });
+        });
     const { latitude, longitude, ...business } = restaurant;
+    const catalogue = items.slice(0, CATALOGUE_SIZE);
     const data = {
       restaurant: {
         ...business,
@@ -177,13 +216,28 @@ export class SamantaContextService {
             ? `https://www.google.com/maps?q=${latitude.toString()},${longitude.toString()}`
             : null,
       },
-      catalogue: items.slice(0, CATALOGUE_SIZE),
-      catalogueHasMore: items.length > CATALOGUE_SIZE,
-      catalogueIsComplete: false,
+      ...(this.config.menuTools
+        ? {
+            menu: {
+              categories: categories.map((c) => c.nameEs ?? c.nameEn),
+              index,
+              indexComplete,
+              lookup: 'tools',
+            },
+          }
+        : {
+            catalogue,
+            catalogueHasMore: items.length > CATALOGUE_SIZE,
+            catalogueIsComplete: false,
+          }),
       liveAvailabilityKnown: false,
     };
     // A large catalogue must not block Samanta everywhere: send what fits.
-    while (bytes(data) > KNOWLEDGE_LIMIT && data.catalogue.length) {
+    while (
+      bytes(data) > KNOWLEDGE_LIMIT &&
+      'catalogue' in data &&
+      data.catalogue.length
+    ) {
       data.catalogue = data.catalogue.slice(0, -1);
       data.catalogueHasMore = true;
     }
@@ -192,7 +246,13 @@ export class SamantaContextService {
       throw new ConflictException(
         'Contexto comercial demasiado extenso; requiere revisión manual',
       );
-    return { data, hash: createHash('sha256').update(json).digest('hex') };
+    // The hash covers the whole visible catalogue, not just what is in the context:
+    // a draft written before a price change goes STALE.
+    const version = await catalogueVersion(tx);
+    return {
+      data,
+      hash: createHash('sha256').update(json).update(version).digest('hex'),
+    };
   }
   async build(
     tx: Prisma.TransactionClient,

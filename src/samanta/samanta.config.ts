@@ -25,6 +25,15 @@ export class SamantaConfig {
   // Waits for the customer to finish typing before answering several messages at once.
   readonly autoDelayMs: number;
   readonly autoMaxPerHour: number;
+  // Samanta looks up the menu with read-only tools instead of receiving a fixed part of
+  // it in every request. false = the previous behaviour (first items in the context).
+  readonly menuTools: boolean;
+  // Tool rounds per reply: each one is another OpenAI request.
+  readonly maxToolRounds: number;
+  // How often the automatic mode looks for replies that are due.
+  readonly autoPollMs: number;
+  // OpenAI reasoning effort: lower answers faster, higher reasons more.
+  readonly reasoningEffort: 'minimal' | 'low' | 'medium';
   constructor(private readonly config: ConfigService) {
     this.enabled = this.flag('SAMANTA_ENABLED', false);
     this.autoEnabled = this.flag('SAMANTA_AUTO_ENABLED', false);
@@ -46,6 +55,17 @@ export class SamantaConfig {
     );
     this.autoDelayMs = this.integer('SAMANTA_AUTO_DELAY_MS', 8000, 0, 60000);
     this.autoMaxPerHour = this.integer('SAMANTA_AUTO_MAX_PER_HOUR', 12, 1, 100);
+    this.menuTools = this.flag('SAMANTA_MENU_TOOLS', true);
+    this.maxToolRounds = this.integer('SAMANTA_MAX_TOOL_ROUNDS', 3, 1, 5);
+    this.autoPollMs = this.integer('SAMANTA_AUTO_POLL_MS', 250, 100, 5000);
+    const effort = this.value('SAMANTA_REASONING_EFFORT') ?? 'low';
+    if (this.enabled && !['minimal', 'low', 'medium'].includes(effort))
+      throw new Error(
+        'SAMANTA_REASONING_EFFORT debe ser minimal, low o medium',
+      );
+    this.reasoningEffort = (
+      ['minimal', 'low', 'medium'].includes(effort) ? effort : 'low'
+    ) as SamantaConfig['reasoningEffort'];
     this.autoChannels = this.channels();
     if (this.enabled && !this.apiKey)
       throw new Error('Falta OPENAI_API_KEY para Samanta');

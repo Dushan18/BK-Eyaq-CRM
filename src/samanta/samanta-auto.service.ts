@@ -81,7 +81,7 @@ export class SamantaAutoService
       );
       return;
     }
-    this.timer = setInterval(() => this.tick(), 1000);
+    this.timer = setInterval(() => this.tick(), this.config.autoPollMs);
     this.timer.unref();
   }
   async onModuleDestroy() {
@@ -361,6 +361,8 @@ export class SamantaAutoService
           requiresHuman: draft.requiresHuman,
           inputTokens: draft.inputTokens,
           outputTokens: draft.outputTokens,
+          // From the customer's message being scheduled to this reply (wait included).
+          sinceMessageMs: Date.now() - draft.createdAt.getTime(),
         }),
       );
     } catch {
