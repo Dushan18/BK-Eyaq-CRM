@@ -23,6 +23,7 @@ Bandeja omnicanal del CRM. Cubre las conversaciones de WhatsApp, Messenger (cana
 - [Aprobar un borrador y encolar el envío](#aprobar-un-borrador-y-encolar-el-envío) — `POST /conversations/:id/assistant-drafts/:draftId/approve`
 - [Rechazar un borrador](#rechazar-un-borrador) — `POST /conversations/:id/assistant-drafts/:draftId/reject`
 - [Samanta automática](#samanta-automática) — sin rutas nuevas: qué cambia en la Bandeja cuando Samanta responde sola
+- [Fotos en los borradores de Samanta](#fotos-en-los-borradores-de-samanta) — sin rutas nuevas: campo `images` del borrador y mensajes `IMAGE` salientes (15/12/2026)
 - [Webhooks de Meta (no usar desde el frontend)](#webhooks-de-meta-no-usar-desde-el-frontend) — `GET /webhooks/whatsapp` · `POST /webhooks/whatsapp` · `GET /webhooks/messenger` · `POST /webhooks/messenger` · `GET /webhooks/instagram` · `POST /webhooks/instagram`
 - [Modelos](#modelos)
 - [Estados y transiciones](#estados-y-transiciones)
@@ -482,8 +483,10 @@ Ninguno (solo lectura). Ver el historial no marca nada como leído: para eso est
   - `TEXT`: el texto va en `content`. Los entrantes pueden tener hasta 16 000 caracteres. Desde el 9/11, el toque del cliente en un botón de WhatsApp (de una plantilla o de un mensaje interactivo) también llega como `TEXT`, con el texto del botón en `content` (p. ej. «Sí, continuar»).
   - `IMAGE` y `FILE`: solo llegan por WhatsApp (foto o documento). La metadata va en `attachments` y el pie de foto en `content` (`null` si no hay).
   - `OTHER`: contenido que el canal aún no soporta, sin `attachments`. `content` trae `[Mensaje de WhatsApp no compatible todavía]` (audio, video, sticker…), `[Adjunto de Messenger no compatible todavía]` o `[Adjunto de Instagram no compatible todavía]` (adjunto sin texto).
-  - Los salientes siempre son `TEXT`. Los que salieron como plantilla de WhatsApp traen su nombre en `templateName` ([Message](#message)).
-- **Adjuntos:** solo hay metadata (`externalMediaId`, `mimeType`, `fileName`). Desde WhatsApp, `url` y `sizeBytes` llegan `null`, y no hay endpoint para descargar el archivo. Muestra «[Imagen]» o «[Archivo: nombre]», como ya hace `messageText`.
+  - Los salientes son `TEXT` y, desde el 15/12/2026, también `IMAGE`: las fotos del catálogo que envía Samanta ([Fotos en los borradores](#fotos-en-los-borradores-de-samanta)). En un `IMAGE` saliente, `content` es el pie de foto (el nombre del plato) o `null`, y `attachments[0]` trae `type: "IMAGE"`, `url` (pública, se carga sin sesión) y `mimeType`. Los que salieron como plantilla de WhatsApp traen su nombre en `templateName` ([Message](#message)).
+- **Adjuntos:**
+  - Entrantes: solo hay metadata (`externalMediaId`, `mimeType`, `fileName`). Desde WhatsApp, `url` y `sizeBytes` llegan `null`, y no hay endpoint para descargar el archivo. Muestra «[Imagen]» o «[Archivo: nombre]», como ya hace `messageText`.
+  - Salientes `IMAGE`: `url` viene siempre. Muestra la miniatura (`<img src={url}>`) con el pie de foto debajo; si no carga, «[Imagen]». En Messenger e Instagram el cliente recibe la foto sin pie (esos canales no lo admiten).
 - **Qué mostrar según el estado** (el detalle, en [Estados y transiciones](#estados-y-transiciones)):
 
   | `status` | Dirección | Qué mostrar |
@@ -1532,7 +1535,8 @@ Content-Type: application/json
 
 - En una sola transacción:
   - crea un mensaje `OUTBOUND` `TEXT` en `QUEUED` con el `content` actual del borrador (el editado, si se editó), con quien aprueba como autor y la clave interna `samanta-<draftId>`;
-  - pasa el borrador a `APPROVED` con `reviewedById`, `reviewedAt` y `outboundMessageId`.
+  - pasa el borrador a `APPROVED` con `reviewedById`, `reviewedAt` y `outboundMessageId`;
+  - desde el 15/12/2026, si el borrador trae `images`, encola después del texto un mensaje `IMAGE` por foto (claves `samanta-<draftId>-img1`…`img3`, mismo autor). `outboundMessageId` sigue siendo el del texto. Una foto que el canal rechaza al encolar se omite sin anular la aprobación.
 - El mensaje nuevo suma 1 a la secuencia de la conversación: los demás borradores `READY` pasan a `STALE` al consultarlos, y la conversación sube en la bandeja (`lastMessageAt`).
 - Si el encolado falla (clave usada, canal apagado, texto más largo que el tope del canal, sin destinatario o ventana cerrada), no se crea nada y el borrador sigue `READY`.
 
@@ -1674,6 +1678,8 @@ No hay rutas nuevas. Con `SAMANTA_AUTO_ENABLED=true` en el servidor, Samanta res
 
 Una conversación pausada no se reanuda sola. Al reanudarla (`{ "paused": false }`), Samanta responde desde el siguiente mensaje del cliente; los que llegaron durante la pausa los atiende la persona.
 
+**Aviso al propietario (desde el 21/12, con `HANDOFF_NOTIFY_ENABLED=true`).** Cuando Samanta pausa una conversación con `SAMANTA_HANDOFF` (solo en ese momento: una vez por pausa), el backend escribe al WhatsApp personal del propietario por su conversación «Propietario». Con la ventana de 24 h del propietario abierta va un texto que termina en `Abrir conversación: https://panel.perucheck.cloud/bandeja?c=<conversationId>`; cerrada, la plantilla `aviso_atencion_personal` (`templateName`), con el motivo, el último mensaje del cliente y el botón «Abrir conversación» hacia esa misma URL. En la Bandeja son mensajes salientes normales de la conversación «Propietario», firmados por Samanta. El contrato no cambia: `?c=<id>` ya abre la conversación y el login conserva la dirección. Las pausas `OPERATOR_REPLIED` y `MANUAL` no avisan, ni la que provoca la decisión «Proponer cambio» del propietario.
+
 Desde el 10/11, que el cliente confirme los datos de una reserva **ya no** pausa la conversación: Samanta registra la solicitud y sigue atendiendo (ver abajo).
 
 **`errorCode` de las respuestas automáticas**
@@ -1690,7 +1696,7 @@ Desde el 10/11, que el cliente confirme los datos de una reserva **ya no** pausa
 
 **Notas para el frontend**
 
-- **Mensajes de Samanta:** `authorUserId === SAMANTA_USER_ID`. Muéstralos como «Samanta», no como «Equipo».
+- **Mensajes de Samanta:** `authorUserId === SAMANTA_USER_ID`. Muéstralos como «Samanta», no como «Equipo». Desde el 15/12/2026 incluyen las fotos del catálogo que envía tras su texto (mensajes `IMAGE`, ver [Fotos en los borradores](#fotos-en-los-borradores-de-samanta)).
 - **Panel de Samanta:**
   - Un borrador `AUTO` en `SCHEDULED` o `GENERATING` es «Samanta está respondiendo».
   - En `APPROVED` ya se envió: no ofrezcas aprobarlo.
@@ -1756,6 +1762,26 @@ Los textos fijos existen en español y en inglés, según el idioma de la conver
 | Modo sombra o borrador manual | «Gracias. Estoy revisando los datos de tu solicitud de reserva y te escribo en breve.» |
 
 Sin una acción de resumen o confirmación, un texto vacío sigue siendo `AI_INVALID_RESPONSE`.
+
+## Fotos en los borradores de Samanta
+
+Desde el 15/12/2026, sin rutas nuevas. Cuando el cliente pide ver fotos, la carta o un plato concreto, Samanta puede proponer hasta **3 fotos** de elementos del catálogo; el backend comprueba cada una (elemento visible para el cliente y con foto) y descarta el resto. Las fotos se suben en el catálogo ([02 › Fotos del catálogo](02-configuracion-catalogo.md#fotos-del-catálogo)).
+
+**Borradores** (todas las rutas de `/conversations/:id/assistant-drafts`)
+
+- Cada borrador trae `imageItemIds` (`Uuid[]`) e `images` (`{ itemId: string; name: string; url: string }[]`, vacío si no hay fotos). `url` es la foto principal del elemento (o la primera), pública: muéstrala como miniatura debajo del texto del borrador.
+- Editar un borrador cambia solo el texto: las fotos no se editan. Si no deben salir, rechaza el borrador y responde a mano.
+- Al **aprobar** (modo sombra o borrador manual) se encolan el texto y luego cada foto como mensaje `IMAGE` ([Aprobar › Efectos](#aprobar-un-borrador-y-encolar-el-envío)). Con envío automático (`SAMANTA_AUTO_SEND=true`) ocurre lo mismo sin revisión, con `SAMANTA_USER_ID` como autor y claves `samanta-auto-<draftId>-img1`…
+- Una respuesta automática con resumen o confirmación de reserva (`reservationOutcome` con valor) no envía fotos.
+- Subir o borrar una foto deja `STALE` los borradores `READY` (la información comercial cambió), como cualquier cambio del catálogo. Cambiar la principal no: el borrador muestra y envía la principal del momento.
+
+**Mensajes `IMAGE` salientes**
+
+- Aparecen en `GET /conversations/:id/messages` como cualquier saliente: `type: "IMAGE"`, `content` = pie de foto (nombre del plato) o `null`, `attachments: [{ type: "IMAGE", url, mimeType, … }]`. Siguen los mismos estados (`QUEUED` → `SENT` → `DELIVERED`/`READ`), códigos de error, reintentos y regla de `UNKNOWN` que el texto.
+- Salen unos 2 s después del texto para que, normalmente, lleguen detrás de él; Meta no garantiza el orden.
+- Ventana de 24 h: igual que el texto. En Messenger e Instagram la foto llega sin pie de foto.
+- Si Meta no puede descargar la foto (URL no pública), el envío se rechaza (`<CANAL>_SEND_REJECTED`) o falla después en la entrega.
+- No hay ruta para que un operador envíe una foto a mano: `POST /conversations/:id/messages` sigue aceptando solo `TEXT`.
 
 ## Webhooks de Meta (no usar desde el frontend)
 `GET /webhooks/whatsapp` · `POST /webhooks/whatsapp` · `GET /webhooks/messenger` · `POST /webhooks/messenger` · `GET /webhooks/instagram` · `POST /webhooks/instagram`
@@ -2111,8 +2137,8 @@ Respuesta de cada fila de `GET /conversations/:id/messages` y de `POST /conversa
 | `externalMessageId` | string | Sí | wamid (WhatsApp) o mid (Messenger e Instagram). `INBOUND`: siempre viene. `OUTBOUND`: desde `SENT`. |
 | `direction` | `MessageDirection` | No | `INBOUND` (cliente → CRM) u `OUTBOUND` (CRM → cliente). |
 | `status` | `MessageStatus` | No | Ver [Estados y transiciones](#estados-y-transiciones). |
-| `type` | `MessageType` | No | `TEXT`, `IMAGE`, `FILE` u `OTHER`. Los salientes siempre son `TEXT`. Un toque del cliente en un botón (de una plantilla o un mensaje interactivo) llega como `INBOUND` `TEXT` con el texto del botón, p. ej. «Sí, continuar». |
-| `content` | string | Sí | Texto. `null` solo en `IMAGE` o `FILE` sin pie de foto. En una plantilla, es la versión del CRM del texto enviado. |
+| `type` | `MessageType` | No | `TEXT`, `IMAGE`, `FILE` u `OTHER`. Los salientes son `TEXT` o, desde el 15/12/2026, `IMAGE` (fotos del catálogo). Un toque del cliente en un botón (de una plantilla o un mensaje interactivo) llega como `INBOUND` `TEXT` con el texto del botón, p. ej. «Sí, continuar». |
+| `content` | string | Sí | Texto. `null` solo en `IMAGE` o `FILE` sin pie de foto. En un `IMAGE` saliente es el pie de foto. En una plantilla, es la versión del CRM del texto enviado. |
 | `templateName` | string | Sí | Solo `OUTBOUND` de WhatsApp: nombre de la plantilla aprobada en Meta con que se envió (p. ej. `solicitud_reserva_web`), el único tipo de mensaje que puede escribir primero o con la ventana de 24 h cerrada. `null` en los demás. Desde el 9/11. |
 | `authorUserId` | `Uuid` | Sí | `INBOUND`: `null`. `OUTBOUND`: quien envió o aprobó el borrador, o `SAMANTA_USER_ID` si Samanta respondió sola o avisó al cliente de una reserva de la web; nunca `null`. |
 | `occurredAt` | `IsoDateTime` | Sí | `INBOUND`: hora que informa Meta. `OUTBOUND`: `null`. |
@@ -2126,7 +2152,7 @@ Respuesta de cada fila de `GET /conversations/:id/messages` y de `POST /conversa
 | `errorCode` | `MessageErrorCode` | Sí | Motivo del estado. Ver [Estados y transiciones](#estados-y-transiciones). |
 | `createdAt` | `IsoDateTime` | No | Creación del registro. |
 | `updatedAt` | `IsoDateTime` | No | Cambia con cada cambio de estado, de `errorCode` o de `readAt`. |
-| `attachments` | `MessageAttachment[]` | No | Metadata de adjuntos, por `id` ascendente. Vacío salvo en `IMAGE` y `FILE`. |
+| `attachments` | `MessageAttachment[]` | No | Metadata de adjuntos, por `id` ascendente. Vacío salvo en `IMAGE` y `FILE`. Un `IMAGE` saliente tiene exactamente uno. |
 
 No se exponen la clave de idempotencia, el destinatario, la cuenta del negocio, los intentos de envío ni el motivo interno del error.
 
@@ -2135,12 +2161,12 @@ No se exponen la clave de idempotencia, el destinatario, la cuenta del negocio, 
 | Campo | Tipo | Null | Significado |
 |---|---|---|---|
 | `id` | `Uuid` | No | Id del adjunto. |
-| `type` | `"IMAGE" \| "FILE" \| "OTHER"` | No | Hoy solo llegan `IMAGE` (foto) y `FILE` (documento), por WhatsApp. |
+| `type` | `"IMAGE" \| "FILE" \| "OTHER"` | No | Entrantes: `IMAGE` (foto) y `FILE` (documento), por WhatsApp. Salientes: `IMAGE` (foto del catálogo). |
 | `fileName` | string | Sí | Nombre del documento, si Meta lo da. |
-| `mimeType` | string | Sí | Tipo MIME, si Meta lo da. |
+| `mimeType` | string | Sí | Tipo MIME, si Meta lo da. En las fotos del catálogo, `image/jpeg` o `image/png`. |
 | `sizeBytes` | number | Sí | Tamaño. WhatsApp no lo envía: `null`. |
 | `externalMediaId` | string | Sí | Id del archivo en Meta. En WhatsApp siempre viene. |
-| `url` | string | Sí | URL del archivo. WhatsApp no la envía: `null`. |
+| `url` | string | Sí | URL del archivo. En los entrantes de WhatsApp, `null` (Meta no la envía). En un `IMAGE` saliente, la URL pública de la foto que se envió. |
 | `createdAt` | `IsoDateTime` | No | Creación. |
 
 ### MarkConversationReadResponse
@@ -2168,7 +2194,7 @@ Respuesta de todas las rutas de borradores: la fila completa del borrador.
 | `mode` | `SamantaDraftMode` | No | `MANUAL`: lo pidió una persona con [Generar](#generar-un-borrador-con-samanta). `AUTO`: lo creó Samanta al llegar un mensaje ([Samanta automática](#samanta-automática)). |
 | `revision` | number | No | Empieza en 1 y suma 1 con cada edición. |
 | `model` | string | No | Modelo de IA (`SAMANTA_MODEL`; por defecto, `gpt-6-luna`). |
-| `promptVersion` | string | No | Versión del prompt: `samanta-v4` desde el 10/11 (acción de reserva y resumen que espera confirmación). Los anteriores traen `samanta-v3` (9/11, solicitudes y reservas del cliente en el contexto), `samanta-v2` (8/11) o `samanta-drafts-v1`. |
+| `promptVersion` | string | No | Versión del prompt: `samanta-v6` desde el 15/12/2026 (fotos del catálogo); `samanta-v5` (carta con herramientas); `samanta-v4` desde el 10/11 (acción de reserva y resumen que espera confirmación). Los anteriores traen `samanta-v3` (9/11, solicitudes y reservas del cliente en el contexto), `samanta-v2` (8/11) o `samanta-drafts-v1`. |
 | `knowledgeHash` | string | No | SHA-256 (hex) de la configuración y el catálogo usados. Si cambian, el borrador queda `STALE` al editar o aprobar. `""` mientras un automático espera en `SCHEDULED`. |
 | `originalContent` | string | Sí | Texto que dio la IA. `null` mientras está `GENERATING`, si falló, o si quedó `STALE` durante la generación por un mensaje nuevo, una pausa o el vencimiento. Desde el 10/11 puede ser `""` en una respuesta con resumen o confirmación: entonces `content` trae el texto fijo o uno de respaldo ([Solicitudes que registra Samanta](#solicitudes-que-registra-samanta)). |
 | `content` | string | Sí | Texto actual (el editado, si se editó). Mismos casos de `null`. Nunca es `null` en `READY` ni en `APPROVED`. |
@@ -2187,6 +2213,8 @@ Respuesta de todas las rutas de borradores: la fila completa del borrador.
 | `reservationProposal` | `SamantaReservationProposal` | Sí | Desde el 10/11, solo en automáticos con `reservationOutcome: "PROPOSED"`: los datos validados del resumen enviado (`date` `AAAA-MM-DD` y `time` `HH:MM` locales, `people`, `commercialItemId`, `service`, `specialRequirements`, `language`). `null` en los demás. |
 | `reservationRequestId` | `Uuid` | Sí | Desde el 10/11, en el borrador del resumen: la solicitud que se creó cuando el cliente lo confirmó. Única: un resumen produce como mucho una solicitud. |
 | `reservationOutcome` | `SamantaReservationOutcome` | Sí | Desde el 10/11, solo en automáticos: qué hizo la acción de reserva de esa respuesta (`PROPOSED`, `CREATED`, `ALREADY_REGISTERED`, `ALREADY_DECIDED` (M9.3), `MISSING_DATA`, `INVALID_DATE`, `PAST_DATE`, `INVALID_PEOPLE`, `UNKNOWN_SERVICE`, `NO_PROPOSAL`). Con un valor, `content` es el texto fijo del backend y `originalContent` el de la IA. `null` si no hubo acción. |
+| `imageItemIds` | `Uuid[]` | No | Desde el 15/12/2026: ids de los elementos del catálogo cuya foto envía la respuesta (máx. 3, ya validados). `[]` si no hay fotos. |
+| `images` | `SamantaDraftImage[]` | No | Desde el 15/12/2026: las fotos de `imageItemIds` resueltas ahora: `{ itemId, name, url }` (nombre en español y la foto principal). Si un elemento dejó de estar visible o se quedó sin foto, no aparece (y no se enviará). `[]` si no hay. |
 | `createdAt` | `IsoDateTime` | No | Creación. |
 | `updatedAt` | `IsoDateTime` | No | Último cambio. |
 
@@ -2519,7 +2547,7 @@ export type OutboundMessageErrorCode =
 
 export type MessageErrorCode = InboundMessageErrorCode | OutboundMessageErrorCode;
 
-/** Metadata de un adjunto entrante. No hay endpoint para descargar el archivo. */
+/** Adjunto: metadata de uno entrante (no hay endpoint para descargarlo) o la foto de un IMAGE saliente (url pública). */
 export interface MessageAttachment {
   id: Uuid;
   type: "IMAGE" | "FILE" | "OTHER";
@@ -2529,7 +2557,7 @@ export interface MessageAttachment {
   sizeBytes: number | null;
   /** Id del archivo en Meta. */
   externalMediaId: string | null;
-  /** null en los adjuntos de WhatsApp. */
+  /** null en los adjuntos entrantes de WhatsApp; la URL pública de la foto en un IMAGE saliente. */
   url: string | null;
   createdAt: IsoDateTime;
 }
@@ -2812,7 +2840,7 @@ export interface SamantaDraft {
   revision: number;
   /** Modelo de IA (SAMANTA_MODEL). */
   model: string;
-  /** Versión del prompt: "samanta-v4" desde el 10/11; antes, "samanta-v3" (9/11), "samanta-v2" (8/11) o "samanta-drafts-v1". */
+  /** Versión del prompt: "samanta-v6" desde el 15/12/2026 (fotos); "samanta-v5" (carta con herramientas); "samanta-v4" desde el 10/11; antes, "samanta-v3" (9/11), "samanta-v2" (8/11) o "samanta-drafts-v1". */
   promptVersion: string;
   /** SHA-256 (hex) de la información comercial usada. */
   knowledgeHash: string;
@@ -2850,8 +2878,21 @@ export interface SamantaDraft {
   reservationRequestId: Uuid | null;
   /** Solo en automáticos con acción de reserva; entonces content es el texto fijo del backend. */
   reservationOutcome: SamantaReservationOutcome | null;
+  /** Desde el 15/12/2026: elementos del catálogo cuya foto envía la respuesta (máx. 3). */
+  imageItemIds: Uuid[];
+  /** Desde el 15/12/2026: esas fotos resueltas ahora; [] si no hay. */
+  images: SamantaDraftImage[];
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
+}
+
+/** Foto del catálogo que envía un borrador (después de su texto). */
+export interface SamantaDraftImage {
+  itemId: Uuid;
+  /** Nombre del elemento (en español): también es el pie de foto en WhatsApp. */
+  name: string;
+  /** URL pública de la foto principal del elemento. */
+  url: string;
 }
 
 /** Respuesta de GET /conversations/:id/assistant-drafts: hasta 50, los más recientes primero. */

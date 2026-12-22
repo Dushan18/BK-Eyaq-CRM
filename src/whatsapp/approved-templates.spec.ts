@@ -8,6 +8,8 @@ import {
 } from '../owner-approval/customer-notice.service';
 import { OwnerApprovalConfig } from '../owner-approval/owner-approval.config';
 import { ownerTemplate } from '../owner-approval/owner-approval.service';
+import { HandoffNoticeConfig } from '../owner-approval/handoff-notice.config';
+import { handoffNoticeParameters } from '../owner-approval/handoff-notice.service';
 import {
   APPROVED_TEMPLATES,
   placeholderCount,
@@ -41,6 +43,7 @@ describe('Plantillas de WhatsApp aprobadas en Meta', () => {
     ['REJECTED', 5],
     ['MODIFICATION_REQUESTED', 5],
     ['webRequest', 5],
+    ['handoffNotice', 4],
   ] as const)('%s tiene {{1}}..{{%i}}, sin huecos', (template, count) => {
     const body = APPROVED_TEMPLATES[template];
     expect(placeholderCount(body)).toBe(count);
@@ -185,5 +188,26 @@ describe('Plantillas de WhatsApp aprobadas en Meta', () => {
       content:
         'Hola Ana Prueba, hemos recibido tu solicitud de reserva en Sabor Mágico Grill.\n\nCódigo de solicitud: RES-2026-000011\nFecha solicitada: 20/11/2026\nHora solicitada: 19:30\n\nTu solicitud está pendiente de aprobación. Te informaremos cuando tengamos una respuesta.\n\nGracias por elegirnos.',
     });
+  });
+
+  it('aviso_atencion_personal: 4 parámetros en orden y el texto aprobado', () => {
+    const parameters = handoffNoticeParameters({
+      customerName: 'Rosa Quispe',
+      channel: 'WhatsApp',
+      reason: 'CUSTOMER_ASKED_PERSON',
+      lastMessage: { type: 'TEXT', content: 'Quiero hablar con alguien' },
+    });
+    expect(parameters).toEqual([
+      'Rosa Quispe',
+      'WhatsApp',
+      'El cliente pidió hablar con una persona',
+      'Quiero hablar con alguien',
+    ]);
+    expect(renderApprovedTemplate('handoffNotice', parameters)).toBe(
+      'Hola, el cliente Rosa Quispe necesita que una persona lo atienda por WhatsApp. Samanta dejó de responder en esa conversación.\n\nMotivo: El cliente pidió hablar con una persona\nÚltimo mensaje del cliente: "Quiero hablar con alguien"\n\nPor favor, revisa la Bandeja del CRM para atenderlo.',
+    );
+    const notice = new HandoffNoticeConfig(config());
+    expect(notice.template).toBe('aviso_atencion_personal');
+    expect(notice.language).toBe('es');
   });
 });

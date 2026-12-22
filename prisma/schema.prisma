@@ -73,6 +73,9 @@ model SamantaDraft {
   reservationRequestId String? @unique
   // What the reservation action of this reply did (PROPOSED, CREATED, PAST_DATE...).
   reservationOutcome   String? @db.VarChar(40)
+  // Catalogue items whose photo this reply sends (validated ids, at most 3). Shadow mode
+  // sends them when the draft is approved, after the text.
+  imageItemIds         String[] @default([])
   createdAt           DateTime @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime @updatedAt @db.Timestamptz(3)
   conversation        Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)

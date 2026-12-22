@@ -10,6 +10,7 @@ import {
   type ChannelAddress,
   type ChannelRecipientSource,
   type ChannelTransport,
+  type OutboundImage,
 } from '../messaging/channel-transport';
 import { readSendDiagnostic } from '../messaging/send-diagnostic';
 import { fingerprint } from '../messaging/meta-webhook';
@@ -72,6 +73,25 @@ export class InstagramAdapter
       Buffer.byteLength(content, 'utf8') > this.maxTextBytes
     )
       throw new ChannelSendError('failed');
+    return await this.post(to, { text: content });
+  }
+  // By link, reusable. Instagram image attachments carry no caption: it is left out.
+  async sendImage(address: ChannelAddress, image: OutboundImage) {
+    this.config.assertCanSend();
+    const to = address.recipientExternalId;
+    if (!to || !/^\d{1,80}$/.test(to) || !/^https?:\/\//i.test(image.url))
+      throw new ChannelSendError('failed');
+    return await this.post(to, {
+      attachment: {
+        type: 'image',
+        payload: { url: image.url, is_reusable: true },
+      },
+    });
+  }
+  private async post(
+    to: string,
+    message: Record<string, unknown>,
+  ): Promise<string> {
     let response: Response;
     try {
       response = await fetch(
@@ -86,7 +106,7 @@ export class InstagramAdapter
           },
           body: JSON.stringify({
             recipient: { id: to },
-            message: { text: content },
+            message,
           }),
         },
       );

@@ -42,6 +42,12 @@ import {
 import { registerOwnerApprovalTests } from './owner-approval.cases';
 import { registerSamantaMenuTests } from './samanta-menu.cases';
 import { registerContactPhotoTests } from './contact-photos.cases';
+import {
+  mediaTestConfig,
+  registerCatalogPhotoTests,
+} from './catalog-photos.cases';
+import { MediaConfig } from '../src/media/media.config';
+import { registerHandoffNoticeTests } from './handoff-notice.cases';
 
 interface BookingResponse {
   assignedUserId?: string | null;
@@ -186,6 +192,8 @@ integration('Reservas: PostgreSQL aislado, JWT y módulos reales', () => {
       .useValue(samantaTestProvider)
       .overrideProvider(EmailConfig)
       .useValue(emailTestConfig)
+      .overrideProvider(MediaConfig)
+      .useValue(mediaTestConfig)
       .overrideProvider(MailboxReader)
       .useValue(emailTestReader)
       .compile();
@@ -1977,4 +1985,11 @@ integration('Reservas: PostgreSQL aislado, JWT y módulos reales', () => {
     server: () => server,
     auth,
   });
+  registerCatalogPhotoTests({
+    app: () => app,
+    prisma: () => prisma,
+    server: () => server,
+    auth,
+  });
+  registerHandoffNoticeTests({ app: () => app, prisma: () => prisma });
 });

@@ -51,6 +51,13 @@ const ITEM_TYPES: readonly CommercialItemType[] = [
   'EVENT',
 ];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// A photo Meta can download: stored by URL (validated http/https) or uploaded to /media.
+const sendableImageWhere = {
+  OR: [
+    { url: { startsWith: 'https://', mode: 'insensitive' } },
+    { url: { startsWith: 'http://', mode: 'insensitive' } },
+  ],
+} satisfies Prisma.CommercialItemImageWhereInput;
 const PAGE_SIZE = 15;
 const SEARCH_LIMIT = 8;
 const SEARCH_POOL = 40;
@@ -129,7 +136,7 @@ export const MENU_TOOLS = [
   ),
   fn(
     'get_menu_item_details',
-    'Detalle de un elemento de la carta: descripción, precio, variantes, condiciones, horarios, preguntas frecuentes e imagen.',
+    'Detalle de un elemento de la carta: descripción, precio, variantes, condiciones, horarios, preguntas frecuentes y si tiene foto (hasImage).',
     {
       language,
       itemId: {
@@ -190,10 +197,58 @@ const summarySelect = {
   promotionDetail: {
     select: { validFrom: true, validUntil: true, promotionalPrice: true },
   },
+  // Only whether a photo exists (hasImage): URLs never go to the model; it names the item
+  // in `images` and the backend sends the photo.
+  images: { where: sendableImageWhere, take: 1, select: { id: true } },
 } satisfies Prisma.CommercialItemSelect;
 type SummaryRow = Prisma.CommercialItemGetPayload<{
   select: typeof summarySelect;
 }>;
+
+export interface CatalogImage {
+  itemId: string;
+  name: string;
+  url: string;
+}
+// The photos of these items that can be sent to a customer, in the order asked: only items
+// visible now (visibleItemWhere), each with its primary photo or else its first one with
+// an http(s) URL. Anything else (made-up ids, hidden items, no photo) is left out.
+export async function catalogImages(
+  client: Prisma.TransactionClient,
+  ids: readonly string[],
+  now = new Date(),
+  lang: Language = 'es',
+): Promise<CatalogImage[]> {
+  const wanted = [...new Set(ids)].filter((id) => UUID.test(id));
+  if (!wanted.length) return [];
+  const rows = await client.commercialItem.findMany({
+    where: { AND: [visibleItemWhere(now), { id: { in: wanted } }] },
+    select: {
+      id: true,
+      nameEs: true,
+      nameEn: true,
+      images: {
+        where: sendableImageWhere,
+        orderBy: [
+          { isPrimary: 'desc' },
+          { displayOrder: 'asc' },
+          { createdAt: 'asc' },
+          { id: 'asc' },
+        ],
+        take: 1,
+        select: { url: true },
+      },
+    },
+  });
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return wanted.flatMap((id) => {
+    const row = byId.get(id);
+    const url = row?.images[0]?.url;
+    return row && url
+      ? [{ itemId: id, name: pick(lang, row.nameEs, row.nameEn) ?? '', url }]
+      : [];
+  });
+}
 
 @Injectable()
 export class SamantaCatalogService {
@@ -308,6 +363,7 @@ export class SamantaCatalogService {
         name: pick(lang, variant.nameEs, variant.nameEn),
         price: money(variant.price),
       })),
+      hasImage: row.images.length > 0,
     };
   }
 
@@ -535,11 +591,6 @@ export class SamantaCatalogService {
               endTime: true,
             },
           },
-          images: {
-            orderBy: [{ isPrimary: 'desc' }, { displayOrder: 'asc' }],
-            take: 1,
-            select: { url: true },
-          },
           eventDetail: { select: { startAt: true, endAt: true } },
         },
       }),
@@ -553,7 +604,6 @@ export class SamantaCatalogService {
         ambiguous: rows.map((row) => this.summary(lang, row)),
       };
     const row = rows[0];
-    const image = row.images[0]?.url;
     return bounded(
       {
         currency,
@@ -566,7 +616,6 @@ export class SamantaCatalogService {
           ),
           conditions: clip(row.conditions, 400),
           availabilityNote: clip(row.availabilityNote, 300),
-          imageUrl: image && /^https:\/\//i.test(image) ? image : null,
           promotion: row.promotionDetail
             ? {
                 validFrom: row.promotionDetail.validFrom?.toISOString() ?? null,

@@ -30,7 +30,7 @@ Samanta: «El pollo a la brasa cuesta S/ 45.00; el cuarto de pollo, S/ 25.00. ¿
 | `get_menu_categories` | Categorías con algo que ofrecer y cuántos elementos tienen | 50 |
 | `get_restaurant_menu` | La carta de una categoría o completa, por páginas | 15 por página, 20 páginas |
 | `search_menu_items` | Buscar por nombre, descripción o categoría, también con palabras parciales; primero lo que tiene todas las palabras | 8 resultados |
-| `get_menu_item_details` | Descripción, variantes, condiciones, horarios, preguntas frecuentes e imagen de un elemento (por id o nombre exacto; si hay varios, pide aclarar) | 1 elemento |
+| `get_menu_item_details` | Descripción, variantes, condiciones, horarios, preguntas frecuentes y si tiene foto (`hasImage`) de un elemento (por id o nombre exacto; si hay varios, pide aclarar) | 1 elemento |
 | `get_active_promotions` | Promociones vigentes ahora (fechas) y si aplican hoy según su horario, en la zona horaria del restaurante | 20 |
 
 Código: `src/samanta/samanta-catalog.ts` (herramientas) y `src/samanta/samanta.provider.ts` (ciclo
@@ -66,8 +66,8 @@ subirlo a `45000` (el BFF espera hasta `CRM_BACKEND_TIMEOUT_MS=65000`).
 
 | Paso | Variable | Recomendado |
 |---|---|---|
-| Espera a que el cliente termine de escribir | `SAMANTA_AUTO_DELAY_MS` | `2000` (antes 8000 por defecto) |
-| Búsqueda de respuestas pendientes | `SAMANTA_AUTO_POLL_MS` | `250` (antes 1000) |
+| Espera a que el cliente termine de escribir | `SAMANTA_AUTO_DELAY_MS` | `2000` (`.env.example`; si no se define, el código usa 8000) |
+| Búsqueda de respuestas pendientes | `SAMANTA_AUTO_POLL_MS` | `250` (valor por defecto) |
 | Razonamiento de OpenAI | `SAMANTA_REASONING_EFFORT` | `low`; probar `minimal` si el modelo lo admite |
 
 Con esos valores, un saludo o una pregunta de precio tardan unos **4–6 s** (espera + una llamada a
@@ -77,8 +77,14 @@ respuesta) y `SAMANTA_PROVIDER_TIMING` / `SAMANTA_MENU_TOOLS` traen `elapsedMs` 
 
 ## Limitaciones
 
-- **Imágenes:** los adaptadores de WhatsApp, Messenger e Instagram solo envían texto. Samanta comparte
-  `imageUrl` como enlace cuando el cliente pide fotos; no envía la imagen como adjunto.
+- **Fotos (desde el 15/12/2026, `samanta-v6`):** los resúmenes de las herramientas traen `hasImage`
+  (nunca la URL). Cuando el cliente pide ver fotos, la carta o un plato concreto, Samanta pone en
+  `images` hasta 3 ids de elementos; el backend se queda con los visibles que tienen foto (la
+  principal o la primera con URL http(s)) y los envía como imagen después del texto: en modo
+  automático al responder, en modo sombra al aprobar el borrador. WhatsApp lleva el nombre del plato
+  como pie de foto; Messenger e Instagram, solo la imagen. Las fotos se suben en el catálogo
+  (`POST /commercial-items/:id/images`) y Meta las descarga de `MEDIA_PUBLIC_BASE_URL`, que debe ser
+  pública: en local (`http://localhost:3000/media`) el envío real de fotos falla.
 - **Porciones, ingredientes y alérgenos:** solo lo que esté en la descripción, las condiciones o las
   preguntas frecuentes del elemento. Si el catálogo no lo dice, Samanta no lo afirma.
 - **Promociones:** `availableToday` es `null` cuando el elemento no tiene horario: Samanta no afirma

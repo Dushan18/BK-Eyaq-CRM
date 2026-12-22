@@ -23,6 +23,7 @@ import { EmailModule } from './email/email.module';
 import { OwnerApprovalModule } from './owner-approval/owner-approval.module';
 import { ContactPhotosModule } from './contact-photos/contact-photos.module';
 import { StatisticsModule } from './statistics/statistics.module';
+import { MediaModule } from './media/media.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { StatisticsModule } from './statistics/statistics.module';
     OwnerApprovalModule,
     ContactPhotosModule,
     StatisticsModule,
+    MediaModule,
   ],
   controllers: [AppController],
   providers: [AppService],

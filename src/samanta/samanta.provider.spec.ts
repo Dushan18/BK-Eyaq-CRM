@@ -127,9 +127,40 @@ describe('Samanta: proveedor y configuración sin llamadas reales', () => {
   it('interpreta salida estructurada y uso', () => {
     expect(parseDraftResponse(response())).toEqual({
       ...draft,
+      // Missing in older responses and test doubles: no photos.
+      images: [],
       inputTokens: 120,
       outputTokens: 30,
     });
+  });
+  it('fotos: conserva hasta 3 ids, sin repetir, y descarta lo que no es un id', () => {
+    const a = '11111111-1111-4111-8111-111111111111';
+    const b = '22222222-2222-4222-8222-222222222222';
+    const c = '33333333-3333-4333-8333-333333333333';
+    const d = '44444444-4444-4444-8444-444444444444';
+    expect(
+      parseDraftResponse(
+        response({
+          ...draft,
+          images: [a, 'pollo a la brasa', a.toUpperCase(), b, '', c, d],
+        }),
+      ).images,
+    ).toEqual([a, b, c]);
+    expect(
+      parseDraftResponse(response({ ...draft, images: [] })).images,
+    ).toEqual([]);
+  });
+  it.each([
+    { ...draft, images: 'abc' },
+    { ...draft, images: [42] },
+    { ...draft, images: [null] },
+    { ...draft, images: ['a'.repeat(81)] },
+    { ...draft, images: Array(21).fill('x') },
+    { ...draft, images: ['11111111-1111-4111-8111-11111111111\u0007'] },
+  ])('fotos: rechaza una lista de ids mal formada %#', (body) => {
+    expect(() => parseDraftResponse(response(body))).toThrow(
+      'AI_INVALID_RESPONSE',
+    );
   });
   it.each([
     { ...draft, content: '' },
@@ -257,6 +288,7 @@ describe('Samanta: proveedor y configuración sin llamadas reales', () => {
                     required: string[];
                     additionalProperties: boolean;
                   };
+                  images: unknown;
                 };
               };
             };
@@ -277,6 +309,20 @@ describe('Samanta: proveedor y configuración sin llamadas reales', () => {
     );
     const { schema } = autoBody.text.format;
     expect(schema.required).toContain('reservation');
+    // Photos: catalogue item ids, required by the strict schema (empty when none).
+    expect(schema.required).toContain('images');
+    expect(schema.properties.images).toEqual({
+      type: 'array',
+      items: { type: 'string' },
+    });
+    for (const body of [draftBody, autoBody]) {
+      expect(body.instructions).toContain('máximo 3');
+      expect(body.instructions).toContain('Nunca inventes un id');
+      expect(body.instructions).toContain(
+        'solo cuando el cliente pide ver fotos, la carta o un plato concreto',
+      );
+      expect(body.instructions).not.toContain('imageUrl');
+    }
     expect(schema.properties.reservation).toMatchObject({
       additionalProperties: false,
       required: [

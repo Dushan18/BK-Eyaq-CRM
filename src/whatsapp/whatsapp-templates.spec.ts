@@ -113,6 +113,58 @@ describe('WhatsApp: plantillas y respuestas con botones', () => {
       { type: 'text', text: '-' },
     ]);
   });
+  it('un botón URL dinámico va como componente button/url con índice 0', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ messages: [{ id: 'wamid.tpl' }] })),
+    );
+    const conversationId = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    await adapter().sendTemplate(
+      { recipientPhone: '+51987654321', recipientExternalId: null },
+      {
+        name: 'aviso_atencion_personal',
+        language: 'es',
+        parameters: ['Rosa', 'WhatsApp', 'Motivo', 'Hola'],
+        urlButtonParameter: conversationId,
+      },
+    );
+    const body = JSON.parse(
+      (fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string,
+    ) as { template: Record<string, unknown> };
+    expect(body.template).toEqual({
+      name: 'aviso_atencion_personal',
+      language: { code: 'es' },
+      components: [
+        {
+          type: 'body',
+          parameters: [
+            { type: 'text', text: 'Rosa' },
+            { type: 'text', text: 'WhatsApp' },
+            { type: 'text', text: 'Motivo' },
+            { type: 'text', text: 'Hola' },
+          ],
+        },
+        {
+          type: 'button',
+          sub_type: 'url',
+          index: '0',
+          parameters: [{ type: 'text', text: conversationId }],
+        },
+      ],
+    });
+  });
+  it('sin parámetros ni botón no envía components', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ messages: [{ id: 'wamid.tpl' }] })),
+    );
+    await adapter().sendTemplate(
+      { recipientPhone: '+51987654321', recipientExternalId: null },
+      { name: 'x', language: 'es', parameters: [], urlButtonParameter: null },
+    );
+    const body = JSON.parse(
+      (fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string,
+    ) as { template: Record<string, unknown> };
+    expect(body.template).toEqual({ name: 'x', language: { code: 'es' } });
+  });
   it('un rechazo de Meta (plantilla no aprobada) es definitivo', async () => {
     fetchMock.mockResolvedValue(
       new Response(

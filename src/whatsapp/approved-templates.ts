@@ -17,6 +17,13 @@ export const APPROVED_TEMPLATES = {
   // To the customer of a website request, by the phone given in the form.
   webRequest:
     'Hola {{1}}, hemos recibido tu solicitud de reserva en {{2}}.\n\nCódigo de solicitud: {{3}}\nFecha solicitada: {{4}}\nHora solicitada: {{5}}\n\nTu solicitud está pendiente de aprobación. Te informaremos cuando tengamos una respuesta.\n\nGracias por elegirnos.',
+  // To the owner when Samanta hands a conversation to a person: aviso_atencion_personal.
+  // Header (fixed text) «Cliente necesita atención», footer «CRM Sabor Mágico Grill» and a
+  // «Visitar sitio web» button «Abrir conversación» whose dynamic URL is
+  // https://panel.perucheck.cloud/bandeja?c={{1}}, {{1}} being the customer's conversation
+  // id (OutboundTemplate.urlButtonParameter). Only the body is stored as the content.
+  handoffNotice:
+    'Hola, el cliente {{1}} necesita que una persona lo atienda por {{2}}. Samanta dejó de responder en esa conversación.\n\nMotivo: {{3}}\nÚltimo mensaje del cliente: "{{4}}"\n\nPor favor, revisa la Bandeja del CRM para atenderlo.',
 } as const;
 
 export type ApprovedTemplate = keyof typeof APPROVED_TEMPLATES;

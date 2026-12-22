@@ -57,3 +57,6 @@ pids
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 /generated/prisma
+
+# Fotos subidas en desarrollo (MEDIA_DIR); en producción viven en el volumen /app/uploads.
+/uploads

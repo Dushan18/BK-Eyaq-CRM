@@ -11,6 +11,7 @@ import {
   type ChannelDeliveryStatus,
   type ChannelRecipientSource,
   type ChannelTransport,
+  type OutboundImage,
 } from '../messaging/channel-transport';
 import { readSendDiagnostic } from '../messaging/send-diagnostic';
 import { fingerprint } from '../messaging/meta-webhook';
@@ -222,6 +223,24 @@ export class MessengerAdapter
     this.config.assertEnabled();
     const to = id(address.recipientExternalId);
     text(content, this.maxTextLength);
+    return await this.post(to, { text: content });
+  }
+  // By link, reusable. Messenger image attachments carry no caption: it is left out.
+  async sendImage(address: ChannelAddress, image: OutboundImage) {
+    this.config.assertEnabled();
+    const to = id(address.recipientExternalId);
+    if (!/^https?:\/\//i.test(image.url)) throw new ChannelSendError('failed');
+    return await this.post(to, {
+      attachment: {
+        type: 'image',
+        payload: { url: image.url, is_reusable: true },
+      },
+    });
+  }
+  private async post(
+    to: string,
+    message: Record<string, unknown>,
+  ): Promise<string> {
     let response: Response;
     try {
       response = await fetch(
@@ -237,7 +256,7 @@ export class MessengerAdapter
           body: JSON.stringify({
             recipient: { id: to },
             messaging_type: 'RESPONSE',
-            message: { text: content },
+            message,
           }),
         },
       );

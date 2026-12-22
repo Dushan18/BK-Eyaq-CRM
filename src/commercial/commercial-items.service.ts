@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
 import type { Prisma } from '../../generated/prisma/client';
@@ -11,6 +12,7 @@ import {
   CommercialItemType,
 } from '../../generated/prisma/enums';
 import { PrismaService } from '../database/prisma.service';
+import { MediaStorageService } from '../media/media-storage.service';
 import {
   CommercialItemQueryDto,
   CreateCommercialItemDto,
@@ -160,7 +162,11 @@ const MAX_TRANSACTION_ATTEMPTS = 3;
 
 @Injectable()
 export class CommercialItemsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    // Optional so the service still builds on its own (unit tests).
+    @Optional() private readonly storage?: MediaStorageService,
+  ) {}
 
   async create(dto: CreateCommercialItemDto) {
     const prepared = this.prepareCreate(dto);
@@ -258,6 +264,8 @@ export class CommercialItemsService {
       );
     }
 
+    // URLs of the photos this PATCH replaces: uploaded files nobody uses afterwards go.
+    let replacedUrls: string[] = [];
     const item = await this.runSerializableTransaction(async (tx) => {
       const current = await tx.commercialItem.findUnique({
         where: { id },
@@ -269,6 +277,7 @@ export class CommercialItemsService {
           basePrice: true,
           approvalStatus: true,
           variants: { select: { isActive: true } },
+          images: { select: { url: true } },
         },
       });
 
@@ -367,6 +376,7 @@ export class CommercialItemsService {
       }
 
       if (preparedImages !== undefined) {
+        replacedUrls = current.images.map((image) => image.url);
         await tx.commercialItemImage.deleteMany({
           where: { commercialItemId: id },
         });
@@ -417,9 +427,24 @@ export class CommercialItemsService {
       });
     });
 
+    await this.removeUnusedUploads(replacedUrls);
     // Los cambios de contenido requieren una nueva aprobación.
     // TODO: integrar auditoría de COMMERCIAL_ITEM_UPDATED.
     return this.serializeItem(item);
+  }
+
+  // Uploaded photos (files under MEDIA_DIR) that no row references any more. Best effort:
+  // a file left behind only wastes space; external URLs are never touched.
+  private async removeUnusedUploads(urls: string[]) {
+    if (!this.storage || !urls.length) return;
+    for (const url of new Set(urls)) {
+      const file = this.storage.localCatalogFile(url);
+      if (!file) continue;
+      const used = await this.prisma.commercialItemImage
+        .count({ where: { url } })
+        .catch(() => 1);
+      if (!used) await this.storage.removeCatalogFile(file);
+    }
   }
 
   async updateStatus(id: string, dto: UpdateCommercialItemStatusDto) {

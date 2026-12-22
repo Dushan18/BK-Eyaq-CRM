@@ -15,6 +15,7 @@ docs
 .claude
 *.log
 compose.yaml
+uploads
 
 # Secretos: solo entra la plantilla sin valores.
 .env

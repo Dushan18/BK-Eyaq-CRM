@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MessagingModule } from '../messaging/messaging.module';
+import { OwnerApprovalModule } from '../owner-approval/owner-approval.module';
 import { ReservationSupportModule } from '../reservations/reservation-support.module';
 import { SamantaConfig } from './samanta.config';
 import { SamantaReservationService } from './samanta-reservations';
@@ -11,7 +12,7 @@ import { SamantaAutoService } from './samanta-auto.service';
 import { SamantaCatalogService } from './samanta-catalog';
 
 @Module({
-  imports: [MessagingModule, ReservationSupportModule],
+  imports: [MessagingModule, ReservationSupportModule, OwnerApprovalModule],
   controllers: [SamantaController],
   providers: [
     SamantaConfig,

@@ -50,6 +50,42 @@ export function assertProductionEnv(env: NodeJS.ProcessEnv): void {
     );
   }
 
+  // Opcional para arrancar, pero si está definida Meta debe poder descargar de ahí
+  // cada foto del catálogo que envía el CRM: https y no local.
+  const media = env.MEDIA_PUBLIC_BASE_URL?.trim();
+  if (media) {
+    const mediaUrl = parseUrl(media);
+    if (
+      !mediaUrl ||
+      mediaUrl.protocol !== 'https:' ||
+      LOCAL_HOSTS.has(mediaUrl.hostname) ||
+      mediaUrl.search ||
+      mediaUrl.hash
+    ) {
+      problems.push(
+        'MEDIA_PUBLIC_BASE_URL debe ser la URL https pública de /media (p. ej. https://api.dominio/media)',
+      );
+    }
+  }
+
+  // The owner opens the conversation from the handoff notice: the panel's public https
+  // address (the template's button has its own URL, fixed in Meta).
+  const panel = env.HANDOFF_NOTIFY_PANEL_URL?.trim();
+  if (env.HANDOFF_NOTIFY_ENABLED?.trim() === 'true' && panel) {
+    const panelUrl = parseUrl(panel);
+    if (
+      !panelUrl ||
+      panelUrl.protocol !== 'https:' ||
+      LOCAL_HOSTS.has(panelUrl.hostname) ||
+      panelUrl.search ||
+      panelUrl.hash
+    ) {
+      problems.push(
+        'HANDOFF_NOTIFY_PANEL_URL debe ser la URL https pública del panel (p. ej. https://panel.dominio)',
+      );
+    }
+  }
+
   if (problems.length > 0) {
     throw new Error(
       `Configuración de producción inválida:\n- ${problems.join('\n- ')}`,

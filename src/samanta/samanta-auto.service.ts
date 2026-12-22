@@ -21,6 +21,8 @@ import {
   OutboundMessagesService,
   SERVICE_WINDOW_MS,
 } from '../messaging/outbound-messages.service';
+import { HandoffNoticeService } from '../owner-approval/handoff-notice.service';
+import { failureHandoffReason, replyHandoffReason } from './handoff-reasons';
 import { SamantaConfig } from './samanta.config';
 import { SamantaContextService } from './samanta-context.service';
 import {
@@ -32,10 +34,11 @@ import {
 import {
   activeGeneration,
   draftFields,
-  handOff,
   latestActivity,
+  queueReplyImages,
   utcDayStart,
 } from './samanta-drafts';
+import { catalogImages } from './samanta-catalog';
 import {
   SamantaReservationService,
   type ReservationOutcome,
@@ -67,6 +70,8 @@ export class SamantaAutoService
     private readonly bridge: AssistantBridge,
     private readonly env: ConfigService,
     private readonly reservations: SamantaReservationService,
+    // Pauses Samanta and, when the pause is new, tells the owner (HANDOFF_NOTIFY_*).
+    private readonly handoff: HandoffNoticeService,
   ) {}
   get autoReplies() {
     return this.config.autoEnabled;
@@ -239,7 +244,11 @@ export class SamantaAutoService
         where: { id },
         data: { status: 'FAILED', errorCode },
       });
-      await handOff(tx, draft.conversationId);
+      await this.handoff.handOff(
+        tx,
+        draft.conversationId,
+        failureHandoffReason(errorCode),
+      );
     });
   }
 
@@ -255,11 +264,16 @@ export class SamantaAutoService
       });
       const now = new Date();
       const close = async (
-        data: Prisma.SamantaDraftUncheckedUpdateInput,
+        data: Prisma.SamantaDraftUncheckedUpdateInput & { errorCode?: string },
         transfer = false,
       ) => {
         await tx.samantaDraft.update({ where: { id }, data });
-        if (transfer) await handOff(tx, conversationId);
+        if (transfer)
+          await this.handoff.handOff(
+            tx,
+            conversationId,
+            failureHandoffReason(data.errorCode ?? ''),
+          );
         return null;
       };
       // Paused, channel turned off, or a person already answered after the message.
@@ -395,11 +409,13 @@ export class SamantaAutoService
     // Already closed (expired while waiting): only record what was charged.
     if (draft.status !== 'GENERATING') return update({});
     if (!output) {
-      await handOff(tx, conversationId);
-      return update({
-        status: 'FAILED',
-        errorCode: failure?.code ?? 'AI_UNAVAILABLE',
-      });
+      const errorCode = failure?.code ?? 'AI_UNAVAILABLE';
+      await this.handoff.handOff(
+        tx,
+        conversationId,
+        failureHandoffReason(errorCode),
+      );
+      return update({ status: 'FAILED', errorCode });
     }
     // The customer wrote again, or a person stepped in: the newer message gets
     // its own reply; this one is discarded.
@@ -408,8 +424,16 @@ export class SamantaAutoService
       (await latestActivity(tx, conversationId)) > draft.baselineSequence
     )
       return update({ status: 'STALE' });
+    // Only ids of visible items with a photo are kept: the model never decides alone.
+    const images = await catalogImages(
+      tx,
+      output.images ?? [],
+      new Date(),
+      output.reservation?.language ?? 'es',
+    );
     const content = {
       ...draftFields(output),
+      imageItemIds: images.map((image) => image.itemId),
       originalContent: output.content,
     };
     // Shadow mode: nothing reaches the customer and no request is registered; the team
@@ -441,6 +465,8 @@ export class SamantaAutoService
           content: outcome.content,
           requiresHuman: outcome.handOff,
           reservationOutcome: outcome.code,
+          // The backend's fixed reservation text goes alone, without photos.
+          imageItemIds: [],
           ...(outcome.proposal
             ? {
                 reservationProposal:
@@ -457,7 +483,21 @@ export class SamantaAutoService
         { type: 'TEXT', content: reply.content },
         tx,
       );
-      if (reply.requiresHuman) await handOff(tx, conversationId);
+      // The photos follow the text; one the channel refuses is skipped.
+      await queueReplyImages(
+        tx,
+        this.outbound,
+        conversationId,
+        SAMANTA_USER_ID,
+        `samanta-auto-${id}`,
+        outcome ? [] : images,
+      );
+      if (reply.requiresHuman)
+        await this.handoff.handOff(
+          tx,
+          conversationId,
+          replyHandoffReason(output, outcome),
+        );
       return update({
         ...reply,
         status: 'APPROVED',
@@ -468,7 +508,11 @@ export class SamantaAutoService
     } catch (error) {
       // Channel limits or a window that closed meanwhile: a person answers instead.
       if (!(error instanceof HttpException)) throw error;
-      await handOff(tx, conversationId);
+      await this.handoff.handOff(
+        tx,
+        conversationId,
+        failureHandoffReason('AUTO_SEND_REJECTED'),
+      );
       return update({
         ...reply,
         status: 'FAILED',

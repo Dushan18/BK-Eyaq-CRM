@@ -11,7 +11,6 @@ import type {
   ContactChannel,
   MessageStatus,
 } from '../../generated/prisma/enums';
-import { normalizeContact } from '../common/contact-normalization';
 import { CRM_NOTE } from '../common/crm-note';
 import { SAMANTA_USER_ID } from '../common/constants/system-users.constants';
 import { PrismaService } from '../database/prisma.service';
@@ -20,6 +19,7 @@ import { OutboundMessagesService } from '../messaging/outbound-messages.service'
 import { recordRequestStatusChange } from '../reservations/reservation-request-history';
 import { renderApprovedTemplate } from '../whatsapp/approved-templates';
 import { OwnerApprovalConfig } from './owner-approval.config';
+import { ownerConversation } from './owner-conversation';
 
 const HOUR_MS = 60 * 60 * 1000;
 const BATCH = 20;
@@ -29,7 +29,7 @@ const RETRY_MS = 10 * 60 * 1000;
 const SENT: MessageStatus[] = ['SENT', 'DELIVERED', 'READ'];
 // The template did not reach the owner, or nobody knows whether it did.
 const NOT_SENT: MessageStatus[] = ['FAILED', 'UNKNOWN'];
-const CHANNEL: Record<ContactChannel, string> = {
+export const CHANNEL: Record<ContactChannel, string> = {
   WHATSAPP: 'WhatsApp',
   FACEBOOK: 'Messenger',
   INSTAGRAM: 'Instagram',
@@ -311,7 +311,7 @@ export class OwnerApprovalService implements OnModuleInit, OnModuleDestroy {
         select: { ownerWhatsappNumber: true, timeZone: true },
       });
       if (!restaurant?.ownerWhatsappNumber) return 'SKIPPED';
-      const conversationId = await this.ownerConversation(
+      const conversationId = await ownerConversation(
         tx,
         restaurant.ownerWhatsappNumber,
       );
@@ -384,56 +384,6 @@ export class OwnerApprovalService implements OnModuleInit, OnModuleDestroy {
       );
       return 'SENT';
     }, true);
-  }
-
-  // The owner's WhatsApp conversation. The owner is not a customer, but every message
-  // belongs to a conversation of a contact: one contact for the owner's number, with
-  // Samanta paused so that she never answers the owner.
-  private async ownerConversation(
-    tx: Prisma.TransactionClient,
-    ownerNumber: string,
-  ) {
-    const contact = normalizeContact({ phone: ownerNumber });
-    const customer =
-      (await tx.customer.findUnique({
-        where: { normalizedPhone: contact.normalizedPhone! },
-        select: { id: true },
-      })) ??
-      (await tx.customer.create({
-        data: {
-          firstName: 'Propietario',
-          phone: contact.phone,
-          phoneCountry: contact.phoneCountry,
-          normalizedPhone: contact.normalizedPhone,
-          sourceChannel: 'WHATSAPP',
-          notes: `${CRM_NOTE}número del propietario para aprobar reservas por WhatsApp; no es un cliente.`,
-        },
-        select: { id: true },
-      }));
-    const conversation = await tx.conversation.upsert({
-      where: {
-        customerId_channel: { customerId: customer.id, channel: 'WHATSAPP' },
-      },
-      create: {
-        customerId: customer.id,
-        channel: 'WHATSAPP',
-        isAssistantPaused: true,
-        assistantPauseReason: 'MANUAL',
-        assistantPausedAt: new Date(),
-      },
-      update: {},
-      select: { id: true, isAssistantPaused: true },
-    });
-    if (!conversation.isAssistantPaused)
-      await tx.conversation.update({
-        where: { id: conversation.id },
-        data: {
-          isAssistantPaused: true,
-          assistantPauseReason: 'MANUAL',
-          assistantPausedAt: new Date(),
-        },
-      });
-    return conversation.id;
   }
 
   // WAITING_RESPONSE only with evidence that WhatsApp took the template (SENT, then

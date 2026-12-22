@@ -133,7 +133,12 @@ export class CommercialItemVariantDto {
 
 export class CommercialItemImageDto {
   @Transform(trimString)
-  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  // require_tld false: uploaded photos in development live at http://localhost:3000/media.
+  @IsUrl({
+    protocols: ['http', 'https'],
+    require_protocol: true,
+    require_tld: false,
+  })
   @MaxLength(2048)
   url!: string;
 

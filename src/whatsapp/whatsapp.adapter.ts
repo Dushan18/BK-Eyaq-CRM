@@ -12,6 +12,7 @@ import {
   type ChannelDeliveryStatus,
   type ChannelRecipientSource,
   type ChannelTransport,
+  type OutboundImage,
   type OutboundTemplate,
 } from '../messaging/channel-transport';
 import { readSendDiagnostic } from '../messaging/send-diagnostic';
@@ -298,27 +299,49 @@ export class WhatsAppAdapter
   sendMessage(address: ChannelAddress, content: string): Promise<string> {
     return this.post(address, { type: 'text', text: { body: content } });
   }
+  // By link: Meta downloads the JPEG/PNG (5 MB at most) from the public URL.
+  async sendImage(address: ChannelAddress, image: OutboundImage) {
+    if (!/^https?:\/\//i.test(image.url)) throw new ChannelSendError('failed');
+    const caption = image.caption?.trim();
+    return await this.post(address, {
+      type: 'image',
+      image: { link: image.url, ...(caption ? { caption } : {}) },
+    });
+  }
   // Template parameters cannot contain line breaks, tabs or more than four consecutive
-  // spaces; Meta rejects the whole message otherwise.
+  // spaces; Meta rejects the whole message otherwise. A URL button's parameter is the
+  // dynamic end of its link: no spaces at all.
   sendTemplate(address: ChannelAddress, template: OutboundTemplate) {
+    const button = template.urlButtonParameter?.replace(/\s+/g, '');
+    const components = [
+      ...(template.parameters.length
+        ? [
+            {
+              type: 'body',
+              parameters: template.parameters.map((value) => ({
+                type: 'text',
+                text: value.replace(/\s+/g, ' ').trim() || '-',
+              })),
+            },
+          ]
+        : []),
+      ...(button
+        ? [
+            {
+              type: 'button',
+              sub_type: 'url',
+              index: '0',
+              parameters: [{ type: 'text', text: button }],
+            },
+          ]
+        : []),
+    ];
     return this.post(address, {
       type: 'template',
       template: {
         name: template.name,
         language: { code: template.language },
-        ...(template.parameters.length
-          ? {
-              components: [
-                {
-                  type: 'body',
-                  parameters: template.parameters.map((value) => ({
-                    type: 'text',
-                    text: value.replace(/\s+/g, ' ').trim() || '-',
-                  })),
-                },
-              ],
-            }
-          : {}),
+        ...(components.length ? { components } : {}),
       },
     });
   }

@@ -5,12 +5,14 @@ construye cada repositorio con su `Dockerfile` y Traefik pone el HTTPS (Let's En
 
 ```text
 Internet ──HTTPS──► Traefik ─┬─► panel.perucheck.cloud            ──► ft-crm :5173 ──(red interna)──► bk-crm :3000
-                             └─► api.perucheck.cloud/webhooks/*   ──► bk-crm :3000   (solo Meta)
+                             ├─► api.perucheck.cloud/webhooks/*   ──► bk-crm :3000   (solo Meta)
+                             └─► api.perucheck.cloud/media/*      ──► bk-crm :3000   (fotos del catálogo, solo lectura)
                                                                        bk-crm ──► PostgreSQL 18, Redis 7 (red interna)
 ```
 
-El navegador nunca llama al backend: el frontend (BFF) lo hace por la red interna. Desde Internet, el
-backend solo expone los webhooks de Meta.
+El navegador nunca llama al API del backend: el frontend (BFF) lo hace por la red interna. Desde
+Internet, el backend solo expone los webhooks de Meta y las fotos del catálogo (`GET /media/catalog/*`,
+públicas y de solo lectura: Meta las descarga cuando Samanta envía una foto y el panel las muestra).
 
 ## 0. Antes de empezar
 
@@ -41,15 +43,23 @@ backend solo expone los webhooks de Meta.
 1. *Create Service → Application* `bk-crm`. *Provider*: GitHub, repositorio `BK-Eyaq-CRM`, la rama.
    *Build Type*: **Dockerfile** (`Dockerfile`, contexto `.`).
 2. *Environment*: copia `.env.example` del repositorio y completa los valores (sección 4).
-3. *Domains*: host `api.perucheck.cloud`, **path `/webhooks`**, puerto `3000`, HTTPS con Let's Encrypt.
-   Con el path, solo los webhooks quedan públicos; el resto del API solo se alcanza por la red interna.
-4. *Advanced → Replicas*: **1**. La lectura del correo, el envío al propietario, Samanta automática y
+3. *Domains*: dos entradas con el host `api.perucheck.cloud`, puerto `3000` y HTTPS con Let's Encrypt:
+   **path `/webhooks`** y **path `/media`**, ambas **sin** *Strip Path* (el backend espera la ruta
+   completa). Con los paths, solo los webhooks y las fotos quedan públicos; el resto del API solo se
+   alcanza por la red interna. Sin `/media`, Meta no puede descargar las fotos y su envío falla
+   (`WHATSAPP_SEND_REJECTED` o similar en el mensaje).
+4. *Advanced → Volumes* (*Mounts*): un **Volume Mount** (volumen de Docker) llamado, por ejemplo,
+   `bk-crm-uploads`, con *Mount Path* **`/app/uploads`**. Ahí viven las fotos subidas desde el panel
+   (`MEDIA_DIR`, ya fijado en la imagen); sin el volumen se pierden en cada despliegue. Un volumen nuevo
+   toma el dueño `node` de la imagen. Si usas un *Bind Mount* a una carpeta del VPS, dale antes el
+   dueño del usuario del contenedor: `chown -R 1000:1000 <carpeta>`.
+5. *Advanced → Replicas*: **1**. La lectura del correo, el envío al propietario, Samanta automática y
    las fotos de perfil corren con temporizadores dentro del proceso (protegidos con bloqueos, pero una
    réplica es lo previsto para la V1).
-5. *Deploy*. En los logs deben aparecer `22 migrations found`, las migraciones aplicadas (o `No pending
+6. *Deploy*. En los logs deben aparecer `24 migrations found`, las migraciones aplicadas (o `No pending
    migrations`) y `Nest application successfully started`. El contenedor aplica las migraciones
    pendientes cada vez que arranca (`RUN_MIGRATIONS=false` lo desactiva) y su healthcheck usa `/health`.
-6. **Solo la primera vez**, desde la terminal del contenedor del backend en Dokploy:
+7. **Solo la primera vez**, desde la terminal del contenedor del backend en Dokploy:
 
    ```sh
    node dist/prisma/seed.js
@@ -96,6 +106,11 @@ secretos no se comparten ni se suben a git.
   `RESEND_FROM_EMAIL` usa `resend.dev`.
 - **URLs:** `FRONTEND_RESET_PASSWORD_URL=https://panel.perucheck.cloud/reset-password`,
   `TRUST_PROXY=1`.
+- **Fotos del catálogo:** `MEDIA_PUBLIC_BASE_URL=https://api.perucheck.cloud/media` (la URL pública del
+  path `/media` de la sección 2). Es opcional para arrancar, pero si está definida debe ser https y
+  pública; si falta, las fotos se guardan con `http://localhost:3000/media` y Meta no puede
+  descargarlas. `MEDIA_DIR` ya viene en la imagen (`/app/uploads`, el volumen de la sección 2). Si
+  cambias `MEDIA_PUBLIC_BASE_URL` después de subir fotos, las ya guardadas conservan la URL anterior.
 - **Meta:** tokens permanentes de un usuario del sistema (Business Manager), no los temporales.
 - **Valores recomendados para el primer despliegue:**
 
@@ -107,8 +122,20 @@ secretos no se comparten ni se suben a git.
   | `OWNER_APPROVAL_MAX_AGE_HOURS` | `24` | — |
   | `CUSTOMER_DECISION_TEMPLATES_ENABLED` | `false` | `true` en la sección 10, paso 2 |
   | `WEB_RESERVATION_WHATSAPP` | `false` | `true` en la sección 10, paso 3, **solo con la versión que corrige el orden de `solicitud_reserva_web`** |
+  | `HANDOFF_NOTIFY_ENABLED` | `false` | `true` en la sección 10, paso 4 |
 
-  Las 5 plantillas están aprobadas en Meta (idioma `es`, categoría Utilidad). Su texto exacto, tal como
+- **Aviso al propietario cuando Samanta pasa una conversación a una persona** (opcionales salvo el
+  interruptor):
+
+  | Variable | Por defecto | Uso |
+  |---|---|---|
+  | `HANDOFF_NOTIFY_ENABLED` | `false` | Activa el aviso |
+  | `HANDOFF_NOTIFY_TEMPLATE` | `aviso_atencion_personal` | Plantilla aprobada (ventana del propietario cerrada) |
+  | `HANDOFF_NOTIFY_TEMPLATE_LANGUAGE` | `es` | Idioma de la plantilla |
+  | `HANDOFF_NOTIFY_DAILY_LIMIT` | `30` | Avisos por día UTC como máximo (1-1000) |
+  | `HANDOFF_NOTIFY_PANEL_URL` | `https://panel.perucheck.cloud` | Enlace del texto libre (ventana abierta). Con el aviso activado y `NODE_ENV=production`, si está definida debe ser https pública |
+
+  Las 6 plantillas están aprobadas en Meta (idioma `es`, categoría Utilidad). Su texto exacto, tal como
   lo aprobó Meta, está en `src/whatsapp/approved-templates.ts`: si se edita una plantilla en Meta,
   hay que actualizarlo ahí.
 
@@ -150,6 +177,8 @@ secretos no se comparten ni se suben a git.
 
 - Cada push a la rama vuelve a desplegar si activas *Auto Deploy* en cada aplicación. Si no, usa
   *Deploy*.
+- Las fotos del catálogo están en el volumen `/app/uploads`, no en PostgreSQL: el respaldo de la base
+  no las incluye. Respalda también el volumen (o vuelve a subir las fotos).
 - Las migraciones se aplican solas al arrancar. **Antes de desplegar una versión con migraciones nuevas,
   haz un respaldo manual** (*PostgreSQL → Backups → Run manual backup*).
 - **Volver atrás:** *Deployments → Rollback* a la imagen anterior. Si la versión nueva traía
@@ -161,6 +190,9 @@ secretos no se comparten ni se suben a git.
 - Verificación de Meta (sección 5) en los tres canales.
 - Un mensaje de prueba por WhatsApp, Messenger e Instagram; en modo sombra, el borrador de Samanta
   aparece en la Bandeja.
+- Fotos: sube una foto a un plato en *Catálogo*; su URL (`https://api.perucheck.cloud/media/catalog/…`)
+  abre la imagen en un navegador sin sesión. Pide «¿me muestras el <plato>?» por WhatsApp: el borrador
+  trae la foto y, al aprobarlo, llegan el texto y la foto.
 - Aprobación del propietario: con plantillas, la prueba de la sección 10. En modo temporal, el
   propietario escribe «Hola» al número del negocio, se crea una solicitud de prueba, le llega el texto
   y responde con «Responder» + `ACEPTO`.
@@ -197,9 +229,23 @@ Ninguno necesita migraciones.
      `contactError`. Al cliente le llega «Hola …, hemos recibido tu solicitud de reserva en …».
    - Hay un tope diario (`WEB_RESERVATION_DAILY_LIMIT`, 50) y nunca dos plantillas al mismo cliente
      en 24 h.
+4. **`aviso_atencion_personal`** — `HANDOFF_NOTIFY_ENABLED=true` (necesita `ownerWhatsappNumber` en
+   la configuración del restaurante y `SAMANTA_AUTO_SEND=true`: en modo sombra Samanta no pausa
+   conversaciones y no hay nada que avisar).
+   - Desde tu número de prueba, escribe «Quiero hablar con una persona». Samanta responde, la
+     conversación queda pausada (`SAMANTA_HANDOFF`) y al propietario le llega el aviso en su
+     conversación «Propietario». Log: `HANDOFF_NOTIFY_QUEUED` con `"mode":"TEMPLATE"` (ventana del
+     propietario cerrada) o `"mode":"TEXT"` (el propietario escribió en las últimas 24 h; gratis).
+   - El botón **Abrir conversación** abre `https://panel.perucheck.cloud/bandeja?c=<conversación>`;
+     si el propietario no ha iniciado sesión, el login lo devuelve ahí.
+   - Mientras la conversación siga pausada no hay más avisos. Al devolverla a Samanta (Bandeja) y
+     volver a pausarse, llega uno nuevo. Si no se avisó, el log dice por qué:
+     `HANDOFF_NOTIFY_SKIPPED` con `reason` (`OWNER_NOT_CONFIGURED`, `DAILY_LIMIT`,
+     `WHATSAPP_DISABLED`, ...). El traspaso ocurre siempre.
 
 **Volver atrás** (sin redeploy de código, solo variables): `OWNER_APPROVAL_TEXT_FALLBACK_ENABLED=true`,
-`CUSTOMER_DECISION_TEMPLATES_ENABLED=false`, `WEB_RESERVATION_WHATSAPP=false`, y **Deploy**. Las
+`CUSTOMER_DECISION_TEMPLATES_ENABLED=false`, `WEB_RESERVATION_WHATSAPP=false`,
+`HANDOFF_NOTIFY_ENABLED=false`, y **Deploy**. Las
 solicitudes ya enviadas siguen esperando la respuesta del propietario; las que fallaron se pueden
 aprobar o rechazar desde *Solicitudes*.
 

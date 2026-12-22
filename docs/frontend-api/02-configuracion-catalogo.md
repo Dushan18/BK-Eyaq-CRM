@@ -8,7 +8,9 @@ Este módulo gestiona la ficha global del restaurante (contacto, políticas, idi
 
 En ft-crm lo usan las pestañas de Ajustes (Empresa, Horarios, Políticas, Samanta y Servicios) y `useRestaurant()`, que da la zona horaria y la moneda a toda la app. El catálogo también alimenta a Samanta y a los elementos que se eligen en solicitudes, reservas e intereses de clientes.
 
-**Reglas comunes a las 13 rutas**
+**Reglas comunes a las 13 rutas JSON**
+
+> Las fotos del catálogo (15/12/2026) añaden tres rutas de escritura con `multipart/form-data` y una ruta pública de lectura. Sus reglas propias están en [Fotos del catálogo](#fotos-del-catálogo); lo que sigue vale para el resto.
 
 - Todas exigen sesión. Leer: ADMIN, OWNER y OPERATOR. Escribir: solo ADMIN. SUPPORT recibe 403 en todas (ver [Roles](README.md#roles)).
 - No usan cabeceras propias. El BFF añade `Authorization: Bearer` y `apiFetch` añade `Content-Type: application/json` cuando hay body. Sin ese `Content-Type`, el body no se interpreta y la respuesta es 400 como si faltaran todos los campos.
@@ -41,6 +43,11 @@ En ft-crm lo usan las pestañas de Ajustes (Empresa, Horarios, Políticas, Saman
 - [Editar elemento comercial](#editar-elemento-comercial) — `PATCH /commercial-items/:id`
 - [Activar o desactivar un elemento comercial](#activar-o-desactivar-un-elemento-comercial) — `PATCH /commercial-items/:id/status`
 - [Cambiar la aprobación de un elemento comercial](#cambiar-la-aprobación-de-un-elemento-comercial) — `PATCH /commercial-items/:id/approval`
+- [Fotos del catálogo](#fotos-del-catálogo)
+  - [Subir una foto](#subir-una-foto) — `POST /commercial-items/:id/images`
+  - [Borrar una foto](#borrar-una-foto) — `DELETE /commercial-items/:id/images/:imageId`
+  - [Marcar una foto como principal](#marcar-una-foto-como-principal) — `PATCH /commercial-items/:id/images/:imageId/primary`
+  - [Ver una foto (pública)](#ver-una-foto-pública) — `GET /media/catalog/:file`
 - [Modelos](#modelos)
 - [Estados y transiciones](#estados-y-transiciones)
 - [Preguntas abiertas](#preguntas-abiertas)
@@ -65,6 +72,10 @@ Funciones de `src/lib/api/endpoints.ts` y claves de `src/lib/api/query-keys.ts` 
 | `PATCH /commercial-items/:id` | `catalogApi.update(id, body)` | nueva | `setQueryData(qk.item(id), respuesta)` e invalida `qk.itemsAll` |
 | `PATCH /commercial-items/:id/status` | `catalogApi.setActive(id, isActive)` | existe | `setQueryData(qk.item(id), respuesta)` e invalida `qk.itemsAll` |
 | `PATCH /commercial-items/:id/approval` | `catalogApi.setApproval(id, approvalStatus)` | existe | `setQueryData(qk.item(id), respuesta)` e invalida `qk.itemsAll` |
+| `POST /commercial-items/:id/images` | `catalogApi.uploadImage(id, file, options)` | nueva | `setQueryData(qk.item(id), respuesta)` e invalida `qk.itemsAll` |
+| `DELETE /commercial-items/:id/images/:imageId` | `catalogApi.deleteImage(id, imageId)` | nueva | `setQueryData(qk.item(id), respuesta)` e invalida `qk.itemsAll` |
+| `PATCH /commercial-items/:id/images/:imageId/primary` | `catalogApi.setPrimaryImage(id, imageId)` | nueva | `setQueryData(qk.item(id), respuesta)` e invalida `qk.itemsAll` |
+| `GET /media/catalog/:file` | — (es la `url` de cada imagen: `<img src={image.url}>`) | — | — |
 
 Propuesta para las funciones y claves que faltan, con el mismo estilo que el resto de `endpoints.ts` (los tipos están en [Tipos TypeScript](#tipos-typescript)):
 
@@ -838,11 +849,11 @@ Reactivarla revierte todo lo anterior: los elementos aprobados y activos vuelven
 
 Dos variantes del mismo elemento no pueden tener el mismo nombre normalizado. Se compara `nameEs`, o `nameEn` si falta, sin tildes ni otros signos diacríticos (también los sueltos, como `^` o `´`), con `ñ` → `n`, en minúsculas y con los espacios colapsados. Cuentan también las inactivas.
 
-**Body — `images[]`** (solo URLs: no hay subida de archivos)
+**Body — `images[]`** (por URL; para subir un archivo usa [Subir una foto](#subir-una-foto))
 
 | Campo | Tipo | Obligatorio | Reglas |
 |---|---|---|---|
-| `url` | string | Sí | Se recorta. URL con `http://` o `https://` obligatorio y un host con dominio de nivel superior o una IP (`localhost` no vale). Máx. 2048. No puede repetirse en el mismo elemento (comparación exacta, tras recortar). |
+| `url` | string | Sí | Se recorta. URL con `http://` o `https://` obligatorio y un host (desde el 15/12/2026 también `localhost` u otro nombre sin dominio, para reenviar las fotos subidas en desarrollo). Máx. 2048. No puede repetirse en el mismo elemento (comparación exacta, tras recortar). |
 | `altTextEs` | string \| null | No | Se recorta. De 1 a 300. |
 | `altTextEn` | string \| null | No | Mismas reglas que `altTextEs`. |
 | `isPrimary` | boolean | No | Booleano JSON (`"true"` → 400). Omitido o `null` → `false`. Como máximo una imagen con `true`; puede no haber ninguna. |
@@ -1068,7 +1079,7 @@ Orden de las comprobaciones: sesión y rol; DTO; después, en el servicio, nombr
 | 400 | `variants.<i>.nameEs must be a string` · `variants.<i>.nameEs should not be empty` · `variants.<i>.nameEs must be shorter than or equal to 150 characters` | Igual con `nameEn` (máx. 150) y con `descriptionEs` y `descriptionEn` (máx. 2000). |
 | 400 | `variants.<i>.isActive must be a boolean value` | `isActive` no es un booleano JSON. |
 | 400 | `variants.<i>.displayOrder must be an integer number` · `variants.<i>.displayOrder must not be less than 0` · `variants.<i>.displayOrder must not be greater than 1000000` | Igual en `images`, `faqs` y sus `displayOrder`. |
-| 400 | `images.<i>.url must be a URL address` · `images.<i>.url must be shorter than or equal to 2048 characters` | Falta `url` (salen los dos), no es `http(s)://`, no tiene dominio con extensión ni IP, o pasa de 2048. |
+| 400 | `images.<i>.url must be a URL address` · `images.<i>.url must be shorter than or equal to 2048 characters` | Falta `url` (salen los dos), no es `http(s)://` con un host, o pasa de 2048. |
 | 400 | `images.<i>.altTextEs must be a string` · `images.<i>.altTextEs should not be empty` · `images.<i>.altTextEs must be shorter than or equal to 300 characters` | Igual con `altTextEn`. |
 | 400 | `images.<i>.isPrimary must be a boolean value` | `isPrimary` no es un booleano JSON (p. ej. `"true"`). |
 | 400 | `faqs.<i>.questionEs must be a string` · `faqs.<i>.questionEs should not be empty` · `faqs.<i>.questionEs must be shorter than or equal to 500 characters` | Falta `questionEs` (salen los tres), está vacía o pasa de 500. Igual con `questionEn` (500) y con `answerEs` y `answerEn` (5000). |
@@ -1114,8 +1125,8 @@ Orden de las comprobaciones: sesión y rol; DTO; después, en el servicio, nombr
 - `promotionDetail` y `eventDetail` son opcionales incluso en `PROMOTION` y `EVENT`; si se omiten, la respuesta trae `null`. Enviar `{}` crea el detalle con todos sus campos en `null`.
 - Fechas de promoción o evento: envíalas con segundos y zona, igual que en reservas (`toISOString()` sirve). La respuesta viene en UTC: muéstralas en el `timeZone` del restaurante.
 - Los nombres de los elementos pueden repetirse; solo las variantes deben ser únicas dentro de su elemento.
-- No hay subida de archivos: `images[].url` debe apuntar a una imagen ya alojada.
-- Samanta recibe, por elemento, nombres, tipo, descripciones, `basePrice`, `conditions`, `availabilityNote`, el nombre de la categoría, hasta 10 variantes activas, hasta 10 FAQs, los horarios, el detalle de promoción y las fechas del evento. No recibe imágenes, `internalNotes` ni `capacity`.
+- `images[].url` debe apuntar a una imagen ya alojada. Para subir un archivo JPEG o PNG usa [Subir una foto](#subir-una-foto); la foto subida queda en `images` con una URL de `/media/catalog`.
+- Samanta recibe, por elemento, nombres, tipo, descripciones, `basePrice`, `conditions`, `availabilityNote`, el nombre de la categoría, hasta 10 variantes activas, hasta 10 FAQs, los horarios, el detalle de promoción y las fechas del evento. No recibe las URLs de las imágenes, `internalNotes` ni `capacity`: con las herramientas de la carta solo sabe si un elemento tiene foto (`hasImage`) y puede pedir que se envíe (ver [Fotos del catálogo](#fotos-del-catálogo)).
 - Mantén breves los textos: si la información comercial que recibe Samanta supera 32 000 bytes, generar borradores responde 409 `Contexto comercial demasiado extenso; requiere revisión manual`.
 - Después de crear, muestra que el elemento quedó en borrador y ofrece aprobarlo (ft-crm ya lo avisa en `ServiciosView`).
 
@@ -1922,6 +1933,155 @@ const item = await catalogApi.setApproval("1c3e5a7b-9d1f-4b3d-8f5a-7c9e1b3d5f7a"
 - Para rechazar o devolver a borrador, añade acciones que llamen a `setApproval(id, "REJECTED")` o `setApproval(id, "DRAFT")`. Hoy `ServiciosView` solo aprueba.
 - Cualquier edición posterior con `PATCH /commercial-items/:id` devuelve el elemento a `DRAFT`.
 
+## Fotos del catálogo
+
+Desde el 15/12/2026 el panel puede subir fotos JPEG o PNG a cada elemento comercial. Se guardan en el servidor (`MEDIA_DIR`) y se sirven en una URL pública que queda en `images[].url`; Samanta las envía a los clientes por WhatsApp, Messenger e Instagram (ver [04 › Borradores](04-bandeja-samanta.md#fotos-en-los-borradores-de-samanta)).
+
+**Reglas comunes de las rutas de fotos**
+
+- Escribir: solo ADMIN (OWNER, OPERATOR y SUPPORT reciben 403). Ver la foto (`GET /media/catalog/:file`) es público.
+- Las tres escrituras responden **200 con el `CommercialItem` completo**, igual que [Ver detalle de un elemento comercial](#ver-detalle-de-un-elemento-comercial): reemplaza con él la caché del detalle.
+- No piden `Idempotency-Key`. Tras un 504, refresca el elemento antes de reintentar una subida (podría haberse guardado).
+- Cambiar fotos **no** devuelve el elemento a `DRAFT` ni cambia su `updatedAt`. Subir o borrar una foto sí deja desactualizados (`STALE`) los borradores de Samanta pendientes (el catálogo cambió); cambiar la principal, no.
+- Las fotos subidas conviven con las que se dieron por URL en `PATCH /commercial-items/:id` (`images[]`). Un `PATCH` con `images` reemplaza la lista completa: si quita una foto subida, el backend borra su archivo.
+- Máximo **5 fotos por elemento** al subir (las que ya tenga por URL cuentan).
+
+### Subir una foto
+`POST /commercial-items/:id/images`
+
+| | |
+|---|---|
+| Roles | ADMIN |
+| Respuesta | 200 · `CommercialItem` |
+| ft-crm | `catalogApi.uploadImage(id: string, file: File, options?: UploadCommercialItemImageOptions): Promise<CommercialItem>` — nueva. |
+| Caché | `setQueryData(qk.item(id), respuesta)` e invalida `qk.itemsAll`. |
+
+**Parámetros de ruta**
+
+| Parámetro | Tipo | Reglas |
+|---|---|---|
+| `id` | `Uuid` | UUID del elemento. Si no lo es, 400 `Validation failed (uuid is expected)`. |
+
+**Body** — `multipart/form-data` (no JSON)
+
+| Campo | Tipo | Obligatorio | Reglas |
+|---|---|---|---|
+| `file` | archivo | Sí | Una sola foto **JPEG o PNG**, de **5 MB como máximo** (el límite de WhatsApp). El formato se comprueba por los primeros bytes del archivo, no por su nombre ni por su `Content-Type`: un GIF, WebP, SVG o HEIC renombrado a `.jpg` da 400. |
+| `altTextEs` | texto | No | Texto alternativo. Se recorta; máx. 300. Vacío = sin texto (`null`). |
+| `isPrimary` | texto | No | `"true"` o `"false"`. Con `"true"`, la nueva foto pasa a principal y la anterior deja de serlo. La **primera** foto del elemento (o la primera cuando ninguna es principal) queda principal aunque no se envíe. |
+| Otro campo | — | Prohibido | 400 `property <campo> should not exist`. |
+
+**Ejemplo de petición**
+
+```ts
+// src/lib/api/endpoints.ts
+uploadImage: (id: string, file: File, options: UploadCommercialItemImageOptions = {}) => {
+  const form = new FormData();
+  form.append("file", file);
+  if (options.altTextEs) form.append("altTextEs", options.altTextEs);
+  if (options.isPrimary !== undefined) form.append("isPrimary", String(options.isPrimary));
+  // Sin Content-Type: el navegador pone multipart/form-data con su boundary.
+  return apiFetch<CommercialItem>(`/commercial-items/${id}/images`, { method: "POST", body: form });
+},
+```
+
+- `apiFetch` añade `Content-Type: application/json` cuando hay body: con un `FormData` no debe serializarlo ni poner ese `Content-Type`.
+- El proxy del BFF (`/api/backend/[...path]`) debe reenviar el body **binario sin modificar** y el `Content-Type` original (incluye el `boundary`). Si hoy lee el body como texto o JSON, hay que ampliarlo para `multipart/form-data`.
+- Valida en el navegador antes de enviar (tipo `image/jpeg` o `image/png` y `file.size <= 5 * 1024 * 1024`) para ahorrar la subida, pero el backend vuelve a comprobarlo.
+
+**Respuesta** (extracto: el resto es igual que en el detalle)
+
+```json
+{
+  "id": "1c3e5a7b-9d1f-4b3d-8f5a-7c9e1b3d5f7a",
+  "nameEs": "Lomo saltado",
+  "approvalStatus": "APPROVED",
+  "images": [
+    {
+      "id": "6b8d0f2a-4c6e-4a8c-9e0a-2c4e6a8c0e2a",
+      "url": "https://api.perucheck.cloud/media/catalog/0b7c5d4e-1f2a-4b3c-8d9e-0f1a2b3c4d5e.jpg",
+      "altTextEs": "Lomo saltado con papas fritas",
+      "altTextEn": null,
+      "isPrimary": true,
+      "displayOrder": 0,
+      "createdAt": "2026-12-15T15:04:11.201Z"
+    }
+  ]
+}
+```
+
+**Errores**
+
+| Código | Mensaje exacto | Cuándo |
+|---|---|---|
+| 400 | `Adjunta una foto en el campo file` | No llegó ningún archivo (o el body no es `multipart/form-data`). |
+| 400 | `La foto debe ser una imagen JPEG o PNG` | Los bytes del archivo no son JPEG ni PNG. |
+| 400 | `La foto no puede superar 5 MB` | El archivo pasa de 5 MB (el backend corta la lectura: no es un 413). |
+| 400 | `La foto está vacía` | Archivo de 0 bytes. |
+| 400 | `Envía una sola foto JPEG o PNG en el campo file` | El archivo vino en otro campo, llegaron dos archivos, o el formulario es inválido (demasiados campos o un campo de texto de más de 2 kB). |
+| 400 | `isPrimary debe ser "true" o "false"` · `altTextEs must be shorter than or equal to 300 characters` · `property <campo> should not exist` | Campos de texto inválidos. |
+| 400 | `Validation failed (uuid is expected)` | `:id` no es un UUID. |
+| 401 | `Tu sesión terminó. Vuelve a iniciar sesión.` (`SESSION_EXPIRED`) · `Inicia sesión para continuar.` (`NO_SESSION`) | Lo responde el BFF. |
+| 403 | `No tienes permisos para realizar esta acción` | El usuario no tiene ADMIN. |
+| 404 | `Elemento comercial no encontrado` | No existe el elemento. |
+| 409 | `Máximo 5 fotos por servicio` | El elemento ya tiene 5 fotos. |
+| 409 | `La operación comercial entró en conflicto; inténtalo nuevamente` | Dos cambios de fotos simultáneos en el mismo elemento. Reintenta. |
+
+**Efectos**
+- Guarda el archivo como `<uuid>.jpg` o `<uuid>.png` (el nombre original se descarta) y crea la fila en `images` con `displayOrder` al final. Si la base de datos falla, el archivo se borra.
+
+### Borrar una foto
+`DELETE /commercial-items/:id/images/:imageId`
+
+| | |
+|---|---|
+| Roles | ADMIN |
+| Respuesta | 200 · `CommercialItem` |
+| ft-crm | `catalogApi.deleteImage(id: string, imageId: string): Promise<CommercialItem>` — nueva. |
+| Caché | `setQueryData(qk.item(id), respuesta)` e invalida `qk.itemsAll`. |
+
+Sin body. `imageId` es el `id` de la foto en `images[]` (UUID; si no, 400 `Validation failed (uuid is expected)`).
+
+| Código | Mensaje exacto | Cuándo |
+|---|---|---|
+| 403 | `No tienes permisos para realizar esta acción` | El usuario no tiene ADMIN. |
+| 404 | `Elemento comercial no encontrado` · `Foto no encontrada` | No existe el elemento, o la foto no es de ese elemento (también al repetir el borrado). |
+
+**Efectos**
+- Borra la fila y, si la foto se subió a este backend y ningún otro elemento usa la misma URL, también el archivo: su URL deja de cargar (404).
+- Si era la principal, pasa a principal la siguiente por `displayOrder` (y `createdAt`). Las fotos por URL externa solo se quitan de la lista.
+
+### Marcar una foto como principal
+`PATCH /commercial-items/:id/images/:imageId/primary`
+
+| | |
+|---|---|
+| Roles | ADMIN |
+| Respuesta | 200 · `CommercialItem` |
+| ft-crm | `catalogApi.setPrimaryImage(id: string, imageId: string): Promise<CommercialItem>` — nueva. |
+| Caché | `setQueryData(qk.item(id), respuesta)` e invalida `qk.itemsAll`. |
+
+Sin body (`apiFetch` sin `body`). Idempotente: marcar la que ya es principal responde 200 sin cambios. Errores: los mismos que [Borrar una foto](#borrar-una-foto).
+
+La foto principal es la que Samanta envía de cada elemento (si no hay principal, la primera por orden).
+
+### Ver una foto (pública)
+`GET /media/catalog/:file`
+
+- **Público, sin token:** es la `url` de cada foto subida. Úsala directamente en `<img src={image.url}>`; no pasa por `/api/backend` ni por el BFF. En desarrollo es `http://localhost:3000/media/catalog/…`; en producción, `https://api.perucheck.cloud/media/catalog/…` (`MEDIA_PUBLIC_BASE_URL`). Si `next/image` las optimiza, añade ese host a `images.remotePatterns` o usa `unoptimized`.
+- Responde el archivo con su `Content-Type` (`image/jpeg` o `image/png`), `Cache-Control: public, max-age=86400` y `X-Content-Type-Options: nosniff`.
+- 404 si el archivo no existe o el nombre no es uno generado por el backend (`<uuid>.jpg|png`). No lista carpetas.
+- Meta descarga de esta URL las fotos que envía Samanta: debe ser pública en producción.
+
+```ts
+// src/lib/api/endpoints.ts: se añaden a catalogApi
+deleteImage: (id: string, imageId: string) =>
+  apiFetch<CommercialItem>(`/commercial-items/${id}/images/${imageId}`, { method: "DELETE" }),
+setPrimaryImage: (id: string, imageId: string) =>
+  apiFetch<CommercialItem>(`/commercial-items/${id}/images/${imageId}/primary`, { method: "PATCH" }),
+```
+
+
 ## Modelos
 
 Todas las fechas son instantes ISO 8601 en UTC con milisegundos (`"2026-11-03T16:42:08.215Z"`). Todos los campos llegan siempre: los vacíos vienen en `null`, nunca omitidos.
@@ -2048,8 +2208,8 @@ Lo devuelven `POST`, `GET`, `GET /:id` y los tres `PATCH` de `/commercial-items`
 
 | Campo | Tipo | Null | Significado |
 |---|---|---|---|
-| `id` | `Uuid` | No | Cambia con cada reemplazo de `images`. |
-| `url` | string | No | URL de la imagen. |
+| `id` | `Uuid` | No | Cambia con cada reemplazo de `images` por `PATCH`; las rutas de fotos lo conservan. |
+| `url` | string | No | URL de la imagen. Las subidas son `<MEDIA_PUBLIC_BASE_URL>/catalog/<uuid>.jpg` o `.png` y se cargan sin sesión. |
 | `altTextEs` | string | Sí | Texto alternativo en español. |
 | `altTextEn` | string | Sí | Texto alternativo en inglés. |
 | `isPrimary` | boolean | No | Imagen principal; como máximo una por elemento. |
@@ -2165,7 +2325,7 @@ No tiene estados: existe (200) o no existe (404). El primer `PUT /restaurant-con
 
 ## Preguntas abiertas
 
-1. **Imágenes y logo:** la API solo acepta URLs `http(s)` de imágenes ya alojadas y no hay endpoint de subida. ¿Dónde y cómo alojará el frontend esas imágenes?
+1. **Logo:** las fotos de los elementos ya se suben al backend ([Fotos del catálogo](#fotos-del-catálogo)), pero `logoUrl` del restaurante sigue siendo solo una URL. ¿Se necesita subida también para el logo?
 2. **Auditoría de la aprobación:** no se guarda quién aprobó o rechazó un elemento, cuándo ni por qué (está como `TODO` en el servicio). ¿La pantalla de aprobación necesita esa información?
 3. **Búsqueda sin tildes:** `GET /commercial-items?search=` usa `contains` sin distinguir mayúsculas (ILIKE), pero sí distingue tildes: `cafe` no encuentra `Café`. ¿Se necesita una búsqueda insensible a tildes?
 4. **Categorías inactivas en solicitudes y reservas:** desactivar una categoría oculta sus elementos a Samanta e impide aprobarlos, pero las solicitudes y reservas siguen aceptando sus elementos activos y aprobados. ¿Es intencional, o el backend también debería rechazarlos?
@@ -2441,6 +2601,14 @@ export interface CommercialItemVariant {
   updatedAt: IsoDateTime;
 }
 
+/** Opciones de POST /commercial-items/:id/images (van como campos de texto del multipart). */
+export interface UploadCommercialItemImageOptions {
+  /** Máx. 300. Vacío = sin texto alternativo. */
+  altTextEs?: string;
+  /** La primera foto de un elemento siempre queda principal. */
+  isPrimary?: boolean;
+}
+
 /** Imagen (sin updatedAt). */
 export interface CommercialItemImage {
   id: Uuid;
@@ -2551,9 +2719,9 @@ export interface CommercialItemVariantInput {
   displayOrder?: number | null;
 }
 
-/** Imagen: solo URL (no hay subida de archivos). */
+/** Imagen por URL en POST/PATCH del elemento (la subida de archivos va por catalogApi.uploadImage). */
 export interface CommercialItemImageInput {
-  /** URL http(s) con dominio o IP, máx. 2048, sin repetir en el elemento. */
+  /** URL http(s), máx. 2048, sin repetir en el elemento. */
   url: string;
   /** 1–300. */
   altTextEs?: string | null;

@@ -1,6 +1,6 @@
 # API de bk-crm para el frontend: documento completo
 
-> Un solo archivo con toda la documentación de `bk-crm/docs/frontend-api/` (README y partes 01 a 05), generado el 3 de noviembre de 2026. El contenido es el mismo que el de esos archivos: solo cambian los títulos, que bajan un nivel, y los enlaces, que apuntan dentro de este archivo. Si la carpeta se actualiza, hay que volver a generarlo.
+> Un solo archivo con toda la documentación de `bk-crm/docs/frontend-api/` (README y partes 01, 02, 03, 04, 05, 06), generado el 9 de diciembre de 2026. El contenido es el mismo que el de esos archivos: solo cambian los títulos, que bajan un nivel, y los enlaces, que apuntan dentro de este archivo. Si la carpeta se actualiza, hay que volver a generarlo.
 
 ## Partes de este documento
 
@@ -8,31 +8,33 @@
 - [Parte 01: Autenticación, sesión, usuarios y salud](#parte-01-autenticación-sesión-usuarios-y-salud)
 - [Parte 02: Configuración del restaurante y catálogo comercial](#parte-02-configuración-del-restaurante-y-catálogo-comercial)
 - [Parte 03: Clientes, solicitudes de reserva y reservas (calendario)](#parte-03-clientes-solicitudes-de-reserva-y-reservas-calendario)
-- [Parte 04: Bandeja: conversaciones, mensajes (WhatsApp y Messenger) y borradores de Samanta](#parte-04-bandeja-conversaciones-mensajes-whatsapp-y-messenger-y-borradores-de-samanta)
+- [Parte 04: Bandeja: conversaciones, mensajes (WhatsApp, Messenger e Instagram) y borradores de Samanta](#parte-04-bandeja-conversaciones-mensajes-whatsapp-messenger-e-instagram-y-borradores-de-samanta)
 - [Parte 05: Implementación en ft-crm: de mock a live](#parte-05-implementación-en-ft-crm-de-mock-a-live)
+- [Parte 06: Estadísticas (M12)](#parte-06-estadísticas-m12)
 
 ## README: API de bk-crm para el frontend
 
-> **Estado:** 3 de noviembre de 2026.
-> - bk-crm: rama `main`, commit `9538556` («Messenger»), más los cambios del 3/11 que aún no tienen commit (ver [Cambios recientes del backend](#cambios-recientes-del-backend-3112026)).
-> - ft-crm: rama `main`, commit `aaeb85e`, más los ajustes del BFF que aún no tienen commit (ver [Ya ajustado en ft-crm](#ya-ajustado-en-ft-crm-pendiente-de-commit)).
+> **Estado (9 de diciembre de 2026):** el contenido cubre la API hasta M9.3 (aprobación del propietario por WhatsApp y aviso al cliente) y M12 (estadísticas, [06-estadisticas.md](#parte-06-estadísticas-m12)). Corresponde a bk-crm `086fd27` y ft-crm `fc03cc4` (rama `main`); los cambios que versiones anteriores de esta cabecera daban como «pendientes de commit» ya están incluidos en esos commits. El historial por fecha sigue en las secciones «Cambios del backend del …» de este archivo, desde [Cambios recientes del backend](#cambios-recientes-del-backend-3112026).
 >
-> Esta referencia se generó a partir del código fuente del backend y se verificó ruta por ruta contra ese código: roles, validaciones, mensajes de error y forma de las respuestas. Lo que dice de ft-crm se verificó contra su código actual. El plan para pasar ft-crm a modo live está en [Parte 05](#parte-05-implementación-en-ft-crm-de-mock-a-live).
+> La documentación técnica del código fuente (arquitectura, módulos, modelo de datos y flujos) está en [docs/codigo](codigo/README.md).
 >
-> Reemplaza los contratos de `ft-crm/docs/backend/` (14/10/2026). Si hay diferencias entre ambos, prevalece este documento. Si este documento no coincide con el backend en ejecución, avisa al equipo de backend.
+> Esta referencia se generó a partir del código fuente del backend y se verificó ruta por ruta contra ese código: roles, validaciones, mensajes de error y forma de las respuestas. Lo que dice de ft-crm se verificó contra su código actual. El plan para pasar ft-crm a modo live está en [05-implementacion-ft-crm.md](#parte-05-implementación-en-ft-crm-de-mock-a-live).
 >
-> Si ya empezaste a implementar con la versión anterior de esta documentación, revisa primero [Correcciones respecto de la versión anterior](#correcciones-respecto-de-la-versión-anterior).
+> Reemplaza los contratos de `ft-crm/docs/backend/` (14/10/2026). Si hay diferencias entre ambos, prevalece esta carpeta. Si esta carpeta no coincide con el backend en ejecución, avisa al equipo de backend.
+>
+> Si ya empezaste a implementar con la versión anterior de esta carpeta, revisa primero [Correcciones respecto de la versión anterior](#correcciones-respecto-de-la-versión-anterior).
 
 ### Contenido
 
-| Parte | Qué cubre |
+| Archivo | Qué cubre |
 |---|---|
-| [README](#readme-api-de-bk-crm-para-el-frontend) | Prompt para el asistente de IA, arquitectura (navegador → BFF → bk-crm), convenciones, mapa de rutas con la función de ft-crm, flujos, diferencias con ft-crm, cambios recientes, correcciones respecto de la versión anterior y preguntas abiertas de todos los módulos |
-| [Parte 01](#parte-01-autenticación-sesión-usuarios-y-salud) | Login, refresh, logout, `/auth/me`, recuperación de contraseña, salud del servicio y usuarios |
-| [Parte 02](#parte-02-configuración-del-restaurante-y-catálogo-comercial) | Configuración del restaurante, categorías y elementos comerciales |
-| [Parte 03](#parte-03-clientes-solicitudes-de-reserva-y-reservas-calendario) | Clientes e intereses, solicitudes de reserva y reservas (calendario) |
-| [Parte 04](#parte-04-bandeja-conversaciones-mensajes-whatsapp-y-messenger-y-borradores-de-samanta) | Conversaciones y mensajes de WhatsApp y Messenger, borradores de Samanta y webhooks de Meta |
-| [Parte 05](#parte-05-implementación-en-ft-crm-de-mock-a-live) | Plan para pasar ft-crm a modo live: orden de trabajo, `endpoints.ts`, `types.ts` y `query-keys.ts` propuestos, guía por pantalla, manejo de errores, reglas transversales, diferencias del mock y cómo probar contra el backend real |
+| [README.md](#readme-api-de-bk-crm-para-el-frontend) | Prompt para el asistente de IA, arquitectura (navegador → BFF → bk-crm), convenciones, mapa de rutas con la función de ft-crm, flujos, diferencias con ft-crm, cambios recientes, correcciones respecto de la versión anterior y preguntas abiertas de todos los módulos |
+| [01-auth-usuarios.md](#parte-01-autenticación-sesión-usuarios-y-salud) | Login, refresh, logout, `/auth/me`, recuperación de contraseña, salud del servicio y usuarios |
+| [02-configuracion-catalogo.md](#parte-02-configuración-del-restaurante-y-catálogo-comercial) | Configuración del restaurante, categorías y elementos comerciales |
+| [03-clientes-reservas.md](#parte-03-clientes-solicitudes-de-reserva-y-reservas-calendario) | Clientes e intereses, solicitudes de reserva y reservas (calendario) |
+| [04-bandeja-samanta.md](#parte-04-bandeja-conversaciones-mensajes-whatsapp-messenger-e-instagram-y-borradores-de-samanta) | Conversaciones y mensajes de WhatsApp, Messenger e Instagram, borradores de Samanta y webhooks de Meta |
+| [05-implementacion-ft-crm.md](#parte-05-implementación-en-ft-crm-de-mock-a-live) | Plan para pasar ft-crm a modo live: orden de trabajo, `endpoints.ts`, `types.ts` y `query-keys.ts` propuestos, guía por pantalla, manejo de errores, reglas transversales, diferencias del mock y cómo probar contra el backend real |
+| [06-estadisticas.md](#parte-06-estadísticas-m12) | Estadísticas (M12): agregados de reservas, solicitudes y Samanta por periodo (hoy, semana o mes en la zona del restaurante) |
 
 Cada ruta de los módulos 01 a 04 documenta:
 - roles y código de éxito;
@@ -43,20 +45,20 @@ Cada ruta de los módulos 01 a 04 documenta:
 - la tabla de errores con el mensaje exacto;
 - efectos y notas de uso.
 
-Al final de cada parte de módulo están sus modelos, sus estados y transiciones, sus preguntas abiertas y sus tipos TypeScript.
+Al final de cada archivo de módulo están sus modelos, sus estados y transiciones, sus preguntas abiertas y sus tipos TypeScript.
 
 ### Prompt para el asistente de IA del frontend
 
-Copia este archivo (`bk-crm/docs/frontend-api-completo.md`) en `ft-crm/docs/frontend-api-completo.md` y pega este texto al asistente:
+Copia esta carpeta (`bk-crm/docs/frontend-api/`) en `ft-crm/docs/frontend-api/` y pega este texto al asistente:
 
 ```text
 Eres el asistente del equipo de frontend de ft-crm (Next.js con App Router, React Query y zod). Vamos a conectar la app al backend real bk-crm (CRM_BACKEND_MODE=live).
 
-Fuente de verdad: docs/frontend-api-completo.md, un solo archivo con seis partes: README (visión general y convenciones), Parte 01 a Parte 04 (una por módulo) y Parte 05 (plan de implementación).
-- Antes de cambiar código, lee completas las partes README y 05 de ese archivo. El 05 es el plan de trabajo: orden de los pasos, código propuesto para src/lib/api/ (endpoints.ts, types.ts, query-keys.ts y el nuevo errors.ts), guía por pantalla, manejo de errores y diferencias del mock.
-- En cada tarea, lee también la parte del módulo que corresponda: 01 (autenticación y usuarios), 02 (configuración y catálogo), 03 (clientes, solicitudes y reservas) o 04 (bandeja y Samanta).
+Fuente de verdad: la carpeta docs/frontend-api/.
+- Antes de cambiar código, lee completos docs/frontend-api/README.md y docs/frontend-api/05-implementacion-ft-crm.md. El 05 es el plan de trabajo: orden de los pasos, código propuesto para src/lib/api/ (endpoints.ts, types.ts, query-keys.ts y el nuevo errors.ts), guía por pantalla, manejo de errores y diferencias del mock.
+- En cada tarea, lee también el archivo del módulo que corresponda: 01-auth-usuarios.md, 02-configuracion-catalogo.md, 03-clientes-reservas.md o 04-bandeja-samanta.md.
 - Cada ruta de los módulos tiene una fila "ft-crm" (función de endpoints.ts, su firma y si existe, es nueva o la resuelve el BFF) y una fila "Caché" (clave de qk y qué invalidar). Usa exactamente esas funciones y claves; si una función es nueva, cópiala de la sección 2 del 05.
-- Este archivo reemplaza docs/backend/*.md. Si se contradicen, sigue docs/frontend-api-completo.md.
+- Esta carpeta reemplaza docs/backend/*.md. Si se contradicen, sigue docs/frontend-api/.
 
 Reglas:
 1. No inventes endpoints, campos, parámetros de query ni valores de enum. Si algo no está en la referencia, dilo y redacta la pregunta para el equipo de backend; no lo supongas.
@@ -72,9 +74,9 @@ Reglas:
 
 Prioridades: sigue el "Orden de trabajo recomendado" del 05 (sección 1). Si hay que recortar:
 1. Capa de API y manejo de errores (05, secciones 2 y 4).
-2. Messenger (canal FACEBOOK) en la Bandeja: envío, límite de 2000 caracteres, ventana de 24 h y códigos MESSENGER_*.
+2. Messenger (canal FACEBOOK) e Instagram (canal INSTAGRAM) en la Bandeja: envío, límites (2000 caracteres en Messenger; 1000 caracteres y 1000 bytes UTF-8 en Instagram), ventana de 24 h y códigos MESSENGER_* e INSTAGRAM_*.
 3. Samanta con borradores (/conversations/:id/assistant-drafts): generar, consultar, editar, aprobar y rechazar. Deja de suponer que un OUTBOUND sin autor es de Samanta.
-4. Clientes sin nombre (WhatsApp, y Messenger cuando Meta no da el nombre) y sin teléfono (Messenger): textos de respaldo en todas las vistas.
+4. Clientes sin nombre (WhatsApp, y Messenger o Instagram cuando Meta no da el nombre) y sin teléfono (Messenger e Instagram): textos de respaldo en todas las vistas.
 5. Solicitudes y reservas: el flujo del dueño aún no existe en el backend. Oculta lo que depende de él o márcalo como "próximamente", y añade las altas y ediciones que faltan.
 
 En cada cambio:
@@ -409,7 +411,7 @@ El orden es fijo; solo en los elementos comerciales se puede elegir:
 #### Tiempo real
 
 - No hay WebSockets ni SSE: todo se actualiza por polling. Hoy la Bandeja consulta la lista cada 6 s y el chat cada 4 s (cada 1,5 s mientras hay salientes en `QUEUED` o `SENDING`). Los intervalos de todas las pantallas están en [Polling](#polling).
-- Un worker de bk-crm procesa la cola de envío cada 2 s. Los recibos de Meta (entregado o leído) llegan cuando Meta los envía.
+- Un worker de bk-crm procesa la cola de envío cada 2 s. Los recibos de Meta (entregado o leído) llegan cuando Meta los envía. bk-crm no procesa recibos de Instagram: sus salientes terminan en `SENT`.
 
 ### Mapa de rutas
 
@@ -418,7 +420,7 @@ Columnas:
 - **Roles**: *Público* significa que la ruta no exige token.
 - **ft-crm**: función de `src/lib/api/endpoints.ts` que llama a la ruta. *(nueva)* indica que aún no existe; la propuesta completa está en [05-implementacion-ft-crm.md](#21-endpointsts). *—* indica que el navegador no usa la ruta.
 
-#### Autenticación y usuarios — [Parte 01](#parte-01-autenticación-sesión-usuarios-y-salud)
+#### Autenticación y usuarios — [01-auth-usuarios.md](#parte-01-autenticación-sesión-usuarios-y-salud)
 
 | Método | Ruta | Roles | Éxito | Vía | ft-crm | Detalle |
 |---|---|---|---|---|---|---|
@@ -438,7 +440,7 @@ Columnas:
 | PATCH | `/users/:id/status` | ADMIN | 200 | `/api/backend` | `usersApi.setActive` | [Activar o desactivar un usuario](#activar-o-desactivar-un-usuario) |
 | PATCH | `/users/:id/roles` | ADMIN | 200 | `/api/backend` | `usersApi.setRoles` | [Reemplazar los roles de un usuario](#reemplazar-los-roles-de-un-usuario) |
 
-#### Configuración y catálogo — [Parte 02](#parte-02-configuración-del-restaurante-y-catálogo-comercial)
+#### Configuración y catálogo — [02-configuracion-catalogo.md](#parte-02-configuración-del-restaurante-y-catálogo-comercial)
 
 | Método | Ruta | Roles | Éxito | Vía | ft-crm | Detalle |
 |---|---|---|---|---|---|---|
@@ -456,7 +458,7 @@ Columnas:
 | PATCH | `/commercial-items/:id/status` | ADMIN | 200 | `/api/backend` | `catalogApi.setActive` | [Activar o desactivar un elemento comercial](#activar-o-desactivar-un-elemento-comercial) |
 | PATCH | `/commercial-items/:id/approval` | ADMIN | 200 | `/api/backend` | `catalogApi.setApproval` | [Cambiar la aprobación de un elemento comercial](#cambiar-la-aprobación-de-un-elemento-comercial) |
 
-#### Clientes, solicitudes y reservas — [Parte 03](#parte-03-clientes-solicitudes-de-reserva-y-reservas-calendario)
+#### Clientes, solicitudes y reservas — [03-clientes-reservas.md](#parte-03-clientes-solicitudes-de-reserva-y-reservas-calendario)
 
 | Método | Ruta | Roles | Éxito | Vía | ft-crm | Detalle |
 |---|---|---|---|---|---|---|
@@ -472,6 +474,8 @@ Columnas:
 | GET | `/reservation-requests/:id` | ADMIN, OWNER, OPERATOR | 200 | `/api/backend` | `requestsApi.get` | [Ver detalle de solicitud de reserva](#ver-detalle-de-solicitud-de-reserva) |
 | PATCH | `/reservation-requests/:id` | ADMIN, OPERATOR | 200 | `/api/backend` | `requestsApi.update` (nueva) | [Editar solicitud de reserva](#editar-solicitud-de-reserva) |
 | PATCH | `/reservation-requests/:id/status` | ADMIN, OPERATOR | 200 | `/api/backend` | `requestsApi.cancel` | [Cancelar solicitud de reserva](#cancelar-solicitud-de-reserva) |
+| POST | `/reservation-requests/:id/approve` | ADMIN, OWNER | 200 | `/api/backend` | `requestsApi.approve` (nueva) | [Aprobar solicitud de reserva](#aprobar-solicitud-de-reserva) |
+| POST | `/reservation-requests/:id/reject` | ADMIN, OWNER | 200 | `/api/backend` | `requestsApi.reject` (nueva) | [Rechazar solicitud de reserva](#rechazar-solicitud-de-reserva) |
 | POST | `/reservations` | ADMIN | 201 | `/api/backend` | `reservationsApi.create` (nueva) | [Crear reserva manual](#crear-reserva-manual) |
 | GET | `/reservations` | ADMIN, OWNER, OPERATOR | 200 | `/api/backend` | `reservationsApi.list` | [Listar reservas (calendario)](#listar-reservas-calendario) |
 | GET | `/reservations/:id` | ADMIN, OWNER, OPERATOR | 200 | `/api/backend` | `reservationsApi.get` | [Ver detalle de reserva](#ver-detalle-de-reserva) |
@@ -481,7 +485,7 @@ Columnas:
 | POST | `/reservations/:id/notes` | ADMIN, OPERATOR | 201 | `/api/backend` | `reservationsApi.addNote` (nueva) | [Agregar observación a la reserva](#agregar-observación-a-la-reserva) |
 | PATCH | `/reservations/:id/reschedule` | ADMIN, OPERATOR | 200 | `/api/backend` | `reservationsApi.reschedule` (nueva) | [Reprogramar reserva](#reprogramar-reserva) |
 
-#### Bandeja y Samanta — [Parte 04](#parte-04-bandeja-conversaciones-mensajes-whatsapp-y-messenger-y-borradores-de-samanta)
+#### Bandeja y Samanta — [04-bandeja-samanta.md](#parte-04-bandeja-conversaciones-mensajes-whatsapp-messenger-e-instagram-y-borradores-de-samanta)
 
 | Método | Ruta | Roles | Éxito | Vía | ft-crm | Detalle |
 |---|---|---|---|---|---|---|
@@ -502,6 +506,8 @@ Columnas:
 | POST | `/webhooks/whatsapp` | Público (solo Meta, firma X-Hub-Signature-256; no usar desde el frontend) | 200 | Bloqueada (solo Meta) | — | [Recibir eventos de WhatsApp](#recibir-eventos-de-whatsapp) |
 | GET | `/webhooks/messenger` | Público (solo Meta; no usar desde el frontend) | 200 | Bloqueada (solo Meta) | — | [Verificar el webhook de Messenger](#verificar-el-webhook-de-messenger) |
 | POST | `/webhooks/messenger` | Público (solo Meta, firma X-Hub-Signature-256; no usar desde el frontend) | 200 | Bloqueada (solo Meta) | — | [Recibir eventos de Messenger](#recibir-eventos-de-messenger) |
+| GET | `/webhooks/instagram` | Público (solo Meta; no usar desde el frontend) | 200 | Bloqueada (solo Meta) | — | [Webhooks de Meta](#webhooks-de-meta-no-usar-desde-el-frontend) |
+| POST | `/webhooks/instagram` | Público (solo Meta, firma X-Hub-Signature-256; no usar desde el frontend) | 200 | Bloqueada (solo Meta) | — | [Webhooks de Meta](#webhooks-de-meta-no-usar-desde-el-frontend) |
 
 ### Flujos principales
 
@@ -522,20 +528,21 @@ Columnas:
    - No ordenes por fechas.
 3. **Leído:** `PATCH /conversations/:id/read` con `{ throughMessageId }`, el mensaje más reciente cargado. Solo ADMIN y OPERATOR.
 4. **Enviar:** `POST /conversations/:id/messages` con `Idempotency-Key` y `{ type: 'TEXT', content }`.
-   - Responde 202 con el mensaje en `QUEUED`. Su estado se sigue por polling: `QUEUED → SENDING → SENT → DELIVERED → READ`.
+   - Responde 202 con el mensaje en `QUEUED`. Su estado se sigue por polling: `QUEUED → SENDING → SENT → DELIVERED → READ` (en Instagram termina en `SENT`).
    - `READ` solo existe en WhatsApp.
    - `FAILED` trae `errorCode`.
    - `UNKNOWN` indica un envío incierto: no lo reenvíes sin verificar.
-5. **Canales con respuesta:** `WHATSAPP` (hasta 4096 caracteres) y `FACEBOOK`/Messenger (hasta 2000).
-   - En ambos hay una ventana de 24 h desde el último `INBOUND` del cliente. Fuera de ella, el POST responde 409.
-   - Cuenta la longitud con `content.length`.
+5. **Canales con respuesta:** `WHATSAPP` (hasta 4096 caracteres), `FACEBOOK`/Messenger (hasta 2000) e `INSTAGRAM` (hasta 1000 caracteres y 1000 bytes UTF-8).
+   - En los tres hay una ventana de 24 h desde el último `INBOUND` del cliente. Fuera de ella, el POST responde 409.
+   - Cuenta la longitud con `content.length`. En Instagram, cuenta además los bytes UTF-8 (`new TextEncoder().encode(texto).length`).
+   - Con acceso estándar a la API de Meta, Instagram solo entrega a cuentas con un rol en la app: con otra cuenta, el mensaje termina `FAILED` con `INSTAGRAM_SEND_REJECTED`.
 6. **Asignación y pausa:** `PATCH /conversations/:id/assignee` y `PATCH /conversations/:id/assistant` (`{ paused }`).
    - Un OPERATOR solo puede tomar conversaciones libres o liberar las suyas.
    - Son llamadas independientes. Si la UI encadena varias (pausar → enviar → asignar), maneja el fallo de cada paso.
 
 #### Samanta: borradores con revisión humana
 
-Samanta v1 no responde sola: genera un borrador cuando una persona lo pide, y una persona lo revisa antes de enviarlo. Solo funciona en conversaciones `WHATSAPP` sin pausar.
+Genera un borrador cuando una persona lo pide, y una persona lo revisa antes de enviarlo. Funciona en conversaciones `WHATSAPP`, `FACEBOOK` e `INSTAGRAM` sin pausar. Desde el 8/11, si el servidor tiene el modo automático, además responde sola: ver [04 › Samanta automática](#samanta-automática).
 
 1. **Generar:** `POST /conversations/:id/assistant-drafts` con `Idempotency-Key` y `{ sourceMessageId }`.
    - `sourceMessageId` es el `id` del último mensaje de la conversación, que debe ser `INBOUND` de tipo `TEXT`.
@@ -552,7 +559,7 @@ Límites por defecto: 100 generaciones al día (global, por día UTC) y 2 simult
 #### Calendario y reservas
 
 - **Consulta:** `GET /reservations?dateFrom=…&dateTo=…&excludeCancelled=true&limit=100`, recorriendo `page` hasta `totalPages`.
-- **Cambios de estado:** siguen `RESERVATION_STATUS_TRANSITIONS` (tipos de [03-clientes-reservas.md](#tipos-typescript-2)).
+- **Cambios de estado:** siguen `RESERVATION_STATUS_TRANSITIONS` (tipos de [03-clientes-reservas.md](#tipos-typescript)).
   - `IN_SERVICE` y `NO_SHOW` exigen que haya llegado la hora de la reserva.
   - `RESCHEDULED` lo pone el backend al reprogramar.
   - Los estados finales son `COMPLETED`, `CANCELLED` y `NO_SHOW`.
@@ -560,16 +567,16 @@ Límites por defecto: 100 generaciones al día (global, por día UTC) y 2 simult
 
 #### Clientes y canales
 
-- **Alta:** los clientes se crean solos con su primer mensaje (WhatsApp por teléfono, Messenger por el identificador del usuario en la página). También se pueden crear a mano con `POST /customers` (ADMIN y OPERATOR).
+- **Alta:** los clientes se crean solos con su primer mensaje (WhatsApp por teléfono, Messenger por el identificador del usuario en la página, Instagram por el de la cuenta) y, desde el 9/11, con las reservas de la web que llegan por correo ([03](#solicitudes-que-llegan-de-la-web)). También se pueden crear a mano con `POST /customers` (ADMIN y OPERATOR).
 - **Sin nombre:**
   - Los clientes de WhatsApp llegan sin nombre, con teléfono.
-  - Los de Messenger llegan sin teléfono ni email. Al recibir un mensaje de un cliente sin `firstName` ni `lastName`, el backend pide a Meta el nombre visible y lo guarda completo en `firstName` (`lastName` queda en `null`). Nunca pisa un nombre puesto en el CRM. Si Meta no lo da, sigue en `null` y se reintenta con el siguiente mensaje.
-  - Muestra un texto de respaldo: el teléfono, o «Cliente de Messenger» (ver [Bandeja](#bandeja) en el 05).
-- **Identidad de Messenger:** la respuesta no indica si un cliente `FACEBOOK` es una identidad de Messenger. Si se intenta cambiar el canal de uno de ellos, la respuesta es 400 `No se puede cambiar el canal de una identidad de Messenger`.
+  - Los de Messenger e Instagram llegan sin teléfono ni email. Al recibir un mensaje de un cliente sin `firstName` ni `lastName`, el backend pide a Meta el nombre visible y lo guarda completo en `firstName` (`lastName` queda en `null`); en Instagram, si el perfil no tiene nombre, guarda `@usuario`. Nunca pisa un nombre puesto en el CRM. Si Meta no lo da, sigue en `null` y se reintenta con el siguiente mensaje.
+  - Muestra un texto de respaldo: el teléfono, «Cliente de Messenger» o «Cliente de Instagram» (ver [Bandeja](#bandeja) en el 05).
+- **Identidad del proveedor (Messenger e Instagram):** la respuesta no indica si un cliente `FACEBOOK` o `INSTAGRAM` es una identidad de Messenger o de Instagram. Si se intenta cambiar el canal de uno de ellos, la respuesta es 400 `No se puede cambiar el canal de una identidad del proveedor`.
 
 ### Diferencias con ft-crm (de mock a live)
 
-Comparación con el código actual de ft-crm (`src/lib/api`, `src/lib/server`, `src/app`, `src/features` y `src/lib/mock`), hecha el 3/11/2026, solo por lectura. El plan detallado, pantalla por pantalla, está en [Parte 05](#parte-05-implementación-en-ft-crm-de-mock-a-live); esta sección es el resumen.
+Comparación con el código actual de ft-crm (`src/lib/api`, `src/lib/server`, `src/app`, `src/features` y `src/lib/mock`), hecha el 3/11/2026, solo por lectura. El plan detallado, pantalla por pantalla, está en [05-implementacion-ft-crm.md](#parte-05-implementación-en-ft-crm-de-mock-a-live); esta sección es el resumen.
 
 #### Lo que ya coincide
 
@@ -597,24 +604,27 @@ Comparación con el código actual de ft-crm (`src/lib/api`, `src/lib/server`, `
 El orden de trabajo completo, con criterios de «listo», está en [Orden de trabajo recomendado](#orden-de-trabajo-recomendado).
 
 1. **Capa de API y errores.** Faltan 25 funciones en `endpoints.ts`, sus tipos y 7 claves de caché ([Capa de API](#2-capa-de-api)). Además, `ApiError.isUnavailable` trata cualquier 503 como falta de conexión, también el de una función apagada en el servidor. Hoy solo el envío responde así, y `sendErrorText` ya lo separa; las acciones nuevas (Samanta y altas de solicitudes y reservas) deben usar `isConnectionError` e `isDisabledInServer` ([Manejo de errores](#4-manejo-de-errores-en-la-ui)).
-2. **Messenger en la Bandeja.** Hoy `SENDABLE_CHANNELS = ['WHATSAPP']` (`src/lib/domain/channels.ts`), el Composer exige `customer.phone`, el límite es 4096 y `FAILED_TEXT` solo cubre `WHATSAPP_*`. Para modo live hay que:
-   - permitir responder en `FACEBOOK` sin exigir teléfono (el destinatario lo resuelve el backend);
-   - limitar a 2000 caracteres en `FACEBOOK`;
-   - aplicar la ventana de 24 h también en Messenger (409 `Ventana de Messenger cerrada; el cliente debe enviar un nuevo mensaje`);
-   - añadir textos para los `errorCode` `MESSENGER_*` y elegir según el canal los textos de `sendErrorText` para la ventana cerrada y el destinatario, que hoy siempre hablan de WhatsApp (el 503 `Messenger no está habilitado` ya se muestra con el texto del backend);
-   - tener en cuenta que Messenger no informa lecturas: su último estado posible es `DELIVERED`;
-   - ajustar el mock, que responde `Conversación sin destinatario WhatsApp habilitado`; el mensaje real es `Conversación sin destinatario habilitado`.
+2. **Messenger e Instagram en la Bandeja.** Ya aplicado en ft-crm: Messenger en el commit `56519b5` e Instagram en `28ba0ed` (8/11). Hoy ft-crm:
+   - responde en `WHATSAPP`, `FACEBOOK` e `INSTAGRAM` (`SENDABLE_CHANNELS` en `src/lib/api/types.ts`) y solo exige teléfono en WhatsApp: en Messenger e Instagram el destinatario lo resuelve el backend;
+   - limita a 4096, 2000 y 1000 caracteres (`OUTBOUND_TEXT_MAX_LENGTH`) y, en Instagram, a 1000 bytes UTF-8 (`OUTBOUND_TEXT_MAX_BYTES`), con contador en bytes en el Composer y en el borrador de Samanta;
+   - estima la ventana de 24 h en los tres canales y elige según el canal los textos de ventana cerrada, de destinatario y de canal apagado (`sendErrorText`, `windowClosedText` y `sendChannelName`);
+   - tiene textos para los `errorCode` `WHATSAPP_*`, `MESSENGER_*` e `INSTAGRAM_*`, incluido `WHATSAPP_TEMPLATE_EXPIRED`;
+   - tiene en cuenta que Messenger no informa lecturas (su último estado posible es `DELIVERED`) e Instagram no informa entregas ni lecturas (termina en `SENT`);
+   - muestra el panel de Samanta en los tres canales;
+   - en el mock, responde `Conversación sin destinatario habilitado`, acepta Instagram con sus topes y deja sus salientes en `SENT`.
+
+   Falta probarlo en modo live con una cuenta de Instagram que tenga un rol en la app de Meta: con acceso estándar, Meta solo entrega a esas cuentas.
 3. **Samanta con borradores.** ft-crm no tiene tipos ni hooks para `/conversations/:id/assistant-drafts`, y el mock simula a Samanta con mensajes `OUTBOUND` sin autor y `DELIVERED`. En ft-crm hay que:
    - implementar el flujo de la sección [Samanta](#samanta-borradores-con-revisión-humana) (hooks de ejemplo en la [Bandeja](#bandeja) del 05);
    - eliminar la regla «`OUTBOUND` sin autor = Samanta», que con datos reales nunca se cumple;
    - para marcar un mensaje como de Samanta, cruzarlo con `outboundMessageId` de los borradores `APPROVED`. La lista trae solo los 50 borradores más recientes: un mensaje aprobado desde uno más antiguo se verá como de quien lo aprobó ([Listar borradores](#listar-borradores-de-samanta));
    - tener en cuenta que el "modo" de la conversación (Samanta o humano) es un concepto de la UI: en el backend, `isAssistantPaused` solo impide generar y usar borradores;
    - decidir con producto si enviar debe seguir pausando a Samanta: con la conversación en pausa, generar responde 409.
-4. **Clientes sin nombre ni teléfono.** En el mock, casi todos los clientes tienen nombre y todos tienen teléfono, también los de Facebook. En bk-crm, los clientes de WhatsApp llegan con `firstName` y `lastName` en `null`; los de Messenger reciben `firstName` de Meta cuando está disponible y no tienen `phone` ni `email`. Bandeja, Clientes, Solicitudes y Calendario necesitan un texto de respaldo.
+4. **Clientes sin nombre ni teléfono.** En el mock, casi todos los clientes tienen nombre y todos tienen teléfono, también los de Facebook. En bk-crm, los clientes de WhatsApp llegan con `firstName` y `lastName` en `null`; los de Messenger e Instagram reciben `firstName` de Meta cuando está disponible (en Instagram, el nombre del perfil o `@usuario`) y no tienen `phone` ni `email`. Bandeja, Clientes, Solicitudes y Calendario necesitan un texto de respaldo.
 5. **Solicitudes y flujo del dueño.** Hoy no hay forma de usar el flujo del dueño con datos reales:
    - `PATCH /reservation-requests/:id/status` solo acepta `CANCELLED`.
    - Ningún endpoint lleva a `SENT_TO_OWNER`, `WAITING_RESPONSE`, `ACCEPTED`, `REJECTED`, `MODIFICATION_REQUESTED` ni `RENEGOTIATING`. Por eso los KPI y las pestañas Esperando, Aceptadas y Rechazadas quedarán en 0.
-   - Las solicitudes solo se crean con `POST /reservation-requests` (ADMIN y OPERATOR), que no tiene pantalla.
+   - Las solicitudes se crean con `POST /reservation-requests` (ADMIN y OPERATOR), que no tiene pantalla, y desde el 9/11 con las reservas de la web que llegan por correo ([03](#solicitudes-que-llegan-de-la-web)).
    - Textos que no se cumplen: el subtítulo de Solicitudes («Samanta envía cada solicitud al WhatsApp del dueño…») y el panel de la Bandeja («Samanta la crea cuando el cliente confirma…»).
    - Opciones: añadir el formulario "Nueva solicitud", o mostrar estas secciones como "próximamente".
 6. **Reservas.** Solo se crean con `POST /reservations` (ADMIN), que no tiene pantalla, así que el calendario estará vacío en modo live.
@@ -628,7 +638,7 @@ El orden de trabajo completo, con criterios de «listo», está en [Orden de tra
    - 16 categorías y 86 elementos en `DRAFT`, 9 de ellos sin `nameEs` (no se pueden aprobar hasta editarlos). Samanta solo usa elementos `APPROVED` y activos de categorías activas (como máximo 30), así que un ADMIN tiene que aprobarlos.
 10. **Errores que el mock nunca devuelve** (lista completa en [Qué hace distinto el mock](#61-qué-hace-distinto-el-mock)):
     - 429 del rate limiting;
-    - 503 `WhatsApp no está habilitado`, `Messenger no está habilitado` y `Samanta está desactivada` (en desarrollo se suelen apagar);
+    - 503 `WhatsApp no está habilitado`, `Messenger no está habilitado`, `Instagram no está habilitado`, `El envío por Instagram no está configurado` y `Samanta está desactivada` (en desarrollo se suelen apagar);
     - 409 de concurrencia (`Conflicto de mensajería; vuelve a intentarlo`);
     - 413 por un body de más de 100 kb;
     - validaciones completas de email, enums y URLs.
@@ -691,6 +701,197 @@ Hoy funcionan, pero hacen varias llamadas por fila o calculan en el navegador. S
 - pestaña Esperando (una lectura por estado, de hasta 5 páginas cada una, porque `status` acepta un solo valor);
 - etiqueta «Samanta» de los mensajes salientes (cruzar con los borradores aprobados, porque el mensaje no dice que salió de un borrador).
 
+### Cambios del backend del 11/11/2026: fotos de perfil de Instagram y Messenger
+
+Todavía sin commit. Requiere la migración `20261115000000_contact_profile_photos` (aditiva). Sin rutas nuevas; el campo nuevo es compatible.
+
+1. **Campo nuevo `profilePhoto`** (`{ url, expiresAt } | null`) en `Customer` (`GET /customers`, `GET /customers/:id` y las escrituras) y en `Conversation.customer` (lista y detalle de conversaciones). Detalle en [03 › `ProfilePhoto`](#profilephoto).
+2. **Qué canales la traen.** Instagram, sí: Meta da la foto del perfil. Messenger, todavía no: con la app actual Meta responde «sin permiso» (error 100/33); llegará sola cuando la app obtenga el acceso al perfil del usuario y se active `FACEBOOK` en el servidor. WhatsApp, nunca: la API oficial no da fotos.
+3. **Cómo mostrarla.** La URL es de Meta y caduca en unos días: úsala solo con `url` no nula y `expiresAt` futura, con `<img>` y `referrerPolicy="no-referrer"`, y vuelve a las iniciales si no carga. No la guardes ni la pases por el optimizador de imágenes.
+4. **Actualización.** Llega con el polling que ya existe. El backend la busca en segundo plano después del primer mensaje (puede tardar unos segundos) y la renueva antes de que caduque mientras el cliente siga activo.
+
+### Cambios del backend del 10/11/2026 (M9.3): aviso al cliente de la decisión del propietario
+
+Todavía sin commit. Requiere la migración `20261114000000_customer_decision_notice`. Va encima de M9.2. No hay rutas nuevas.
+
+1. **Aviso automático.** Cuando el propietario acepta, rechaza o propone un cambio desde su WhatsApp, el backend avisa al cliente:
+   - en la conversación de Samanta de la que salió la solicitud (WhatsApp, Messenger o Instagram);
+   - o, para las de la web, en la conversación de WhatsApp del cliente.
+
+   Las decisiones tomadas en el CRM no avisan solas.
+2. **Reglas.**
+   - Con la ventana de 24 h abierta se envía un texto normal.
+   - Con la ventana cerrada, solo por WhatsApp, y solo con plantilla aprobada, `CUSTOMER_DECISION_TEMPLATES_ENABLED=true` y un WhatsApp que el cliente nos dio.
+   - Nunca se escribe en una conversación que atiende una persona.
+   - El aviso de aceptación sale solo después de que la reserva `CONFIRMED` existe.
+   - El de rechazo nunca dice «confirmada».
+   - El de cambio propuesto no cambia nada y pasa la conversación a una persona.
+3. **Un aviso por solicitud**, por el outbox y con sus reintentos. No se duplica con webhooks repetidos ni con respuestas simultáneas.
+4. **Campos nuevos en el detalle** de la solicitud:
+   - `customerNoticeMessage`: el aviso y su estado;
+   - `customerNoticeError`: por qué no se pudo avisar. En ese caso también se agrega una nota `CRM:` en `comments`.
+
+   Muestra una alerta «Avisar al cliente» cuando `customerNoticeError` no sea nulo.
+5. **Samanta** ya no responde «pendiente de aprobación» a un «sí» tardío después de la decisión (`reservationOutcome: "ALREADY_DECIDED"`).
+
+Detalle en [03 › Aviso al cliente de la decisión](#aviso-al-cliente-de-la-decisión).
+
+### Cambios del backend del 10/11/2026 (M9.2): respuestas del propietario por WhatsApp
+
+Todavía sin commit. Requiere la migración `20261113000000_owner_whatsapp_replies`. Va encima de M9.1. No hay rutas nuevas.
+
+1. **El propietario decide desde su WhatsApp.** Con los botones de la plantilla, o escribiendo ACEPTAR, RECHAZAR o PROPONER CAMBIO **con el código** de la solicitud:
+   - Aceptar: `ACCEPTED` y una reserva `CONFIRMED`, con la misma lógica que `POST /reservation-requests/:id/approve`.
+   - Rechazar: `REJECTED`, sin reserva.
+   - Proponer cambio: `MODIFICATION_REQUESTED`. Su texto siguiente queda en `comments` como `CRM: propuesta del propietario…`, sin cambiar la fecha, las personas ni el servicio.
+
+   El historial registra `actorType: "OWNER"` con el usuario `approvalResponsibleId`.
+2. **Seguridad.** Solo cuenta el teléfono que informa Meta igual a `ownerWhatsappNumber`, y solo sobre solicitudes que se le enviaron a él. Un botón vale por el mensaje que responde. Un texto necesita el código o, desde el 11/11, citar con «Responder» el mensaje exacto de la solicitud (respuestas cortas `ACEPTO`, `RECHAZO` o `CAMBIO`); un «Acepto» sin código ni cita no decide nada. Respuestas ambiguas, códigos desconocidos o solicitudes ya resueltas no cambian nada y reciben una aclaración.
+3. **Idempotencia.** Los webhooks repetidos y las respuestas simultáneas aplican una sola decisión, y hay como mucho una reserva por solicitud.
+4. **Samanta** nunca contesta al propietario: sus mensajes se procesan antes que ella y su conversación se mantiene en pausa.
+5. **Lo visible:**
+   - el estado `MODIFICATION_REQUESTED` ahora se alcanza;
+   - aparecen entradas `OWNER` en `statusHistory`;
+   - en la conversación del propietario aparecen los textos de confirmación del backend.
+
+   Desde M9.3 también se avisa al cliente (ver arriba).
+
+Detalle en [03 › Respuestas del propietario](#respuestas-del-propietario).
+
+### Cambios del backend del 10/11/2026 (M9.1): envío de solicitudes al WhatsApp del propietario
+
+Todavía sin commit. Requiere la migración `20261112000000_owner_whatsapp_approval` y, para activarlo, una plantilla aprobada en Meta y `OWNER_APPROVAL_ENABLED=true`. Va encima de M8.3. No hay rutas nuevas.
+
+1. **Configuración.** `RestaurantConfig` trae `ownerWhatsappNumber` (E.164, distinto de `whatsappNumber`, o `null`). En `PUT /restaurant-config`, **omitirlo conserva el valor guardado** y `null` lo borra. Sin ese número o sin `approvalResponsibleId` (un OWNER), no se envía nada ([02](#parte-02-configuración-del-restaurante-y-catálogo-comercial)).
+2. **Envío automático.**
+   - Cada solicitud nueva de Samanta o de la web en `READY_TO_SEND` se envía **una vez** al WhatsApp del propietario, como plantilla con «Aceptar», «Rechazar» y «Proponer cambio», por el outbox con sus reintentos. Las creadas a mano no se envían.
+   - La solicitud pasa a `SENT_TO_OWNER` al encolarse y a `WAITING_RESPONSE` solo cuando WhatsApp acepta el mensaje (`SENT`, `DELIVERED` o `READ`).
+   - Si el mensaje falla o queda en duda, vuelve a `READY_TO_SEND` y no se reenvía. Cada paso queda en `statusHistory` con `actorType: "SYSTEM"`.
+3. **Respuesta del propietario:** desde M9.2 se procesa sola (ver arriba). Una persona también puede aprobar o rechazar con las rutas de M8.3, que aceptan `SENT_TO_OWNER` y `WAITING_RESPONSE`. Esas solicitudes no admiten `PATCH` ni cancelar (409).
+4. **Lecturas.**
+   - El detalle de la solicitud trae `ownerMessage` (`{ id, status, errorCode, createdAt, sentAt, deliveredAt, providerReadAt }` o `null`).
+   - En la Bandeja y en Clientes aparece el contacto «Propietario», con su conversación de WhatsApp y Samanta en pausa `MANUAL`. No le quites la pausa.
+
+5. **Modo temporal por texto (11/11).** Mientras Meta revisa la plantilla, el servidor puede enviar la solicitud como un texto de WhatsApp (`OWNER_APPROVAL_TEXT_FALLBACK_ENABLED=true`), solo si el propietario escribió en las últimas 24 h. Para el frontend no cambia nada: los estados, `ownerMessage` y el historial son los mismos. `ownerMessage` no trae el nombre de la plantilla y el motivo del historial dice «texto temporal». Con la ventana cerrada, la solicitud sigue en `READY_TO_SEND` sin `ownerMessage` hasta que el propietario escriba. El propietario responde con «Responder» sobre el mensaje y `ACEPTO`, `RECHAZO` o `CAMBIO`, o escribe `ACEPTAR RES-…`, `RECHAZAR RES-…` o `CAMBIO RES-…`.
+
+Detalle en [03 › Envío al WhatsApp del propietario](#envío-al-whatsapp-del-propietario).
+
+### Cambios del backend del 10/11/2026: aprobación manual de solicitudes
+
+Todavía sin commit. **No requiere migración.** Va encima de M8.1 y M8.2.
+
+1. **Rutas nuevas** (ADMIN y OWNER; OPERATOR y SUPPORT reciben 403):
+   - `POST /reservation-requests/:id/approve`, sin body. En una transacción crea **una** reserva `CONFIRMED` en el calendario con los datos de la solicitud (cliente, fecha, personas, elemento, y `specialRequirements` → `notes`), con `reservationRequestId`, y pasa la solicitud a `ACCEPTED`. Responde 200 con `{ request, reservation }`.
+   - `POST /reservation-requests/:id/reject`, con `{ "reason"?: string }` (1–1000). Pasa la solicitud a `REJECTED` sin crear reserva. Responde 200 con la solicitud.
+   - Las dos dejan una entrada en `statusHistory` (`actorType: "USER"`, el usuario del token y, al rechazar, el motivo).
+2. **Idempotencia y concurrencia.**
+   - Aprobar otra vez devuelve la misma reserva, y rechazar otra vez no cambia nada.
+   - Dos aprobaciones a la vez dejan una sola reserva: la base de datos admite una por solicitud.
+   - Una rechazada no se aprueba y una aprobada no se rechaza (409). Para anular una aprobada, cancela su reserva en el calendario.
+3. **Estados.**
+   - Se aprueba desde `READY_TO_SEND` (y, con M9, desde `SENT_TO_OWNER` o `WAITING_RESPONSE`).
+   - Se rechaza también desde `INCOMPLETE_DATA`.
+   - Una incompleta o con la fecha pasada no se aprueba (409). Si el elemento comercial ya no está activo y aprobado, 400.
+4. **Lecturas.**
+   - El detalle de la solicitud trae `reservation` (`{ id, code, status, reservationAt }` o `null`).
+   - `Reservation.reservationRequestId` ya no es siempre `null`: la etiqueta «Aceptada por el dueño» se puede mostrar.
+5. **Caché.** Tras aprobar, invalida `qk.requestsAll`, `qk.reservationsAll` y `qk.statsAll`. Tras rechazar, `qk.requestsAll` y `qk.statsAll`.
+6. **Sin cambios:** el aviso al cliente (hazlo por la Bandeja), el estado del cliente, la aprobación del dueño por WhatsApp (M9), la renegociación (M10), Samanta y el correo.
+
+Detalle en [03 › Aprobar](#aprobar-solicitud-de-reserva) y [03 › Rechazar](#rechazar-solicitud-de-reserva); `endpoints.ts` y tipos en [05](#parte-05-implementación-en-ft-crm-de-mock-a-live).
+
+### Cambios del backend del 10/11/2026 (M8.2): Samanta registra solicitudes
+
+Todavía sin commit, y requiere la migración `20261111000000_samanta_reservation_requests`. Va encima de M8.1 (sección siguiente). No hay rutas nuevas.
+
+1. **Samanta automática registra la solicitud** cuando el cliente confirma los datos, en lugar de pasar la conversación a una persona. Lo hace en dos pasos:
+   - Primero envía un **resumen fijo** con fecha, hora, personas y, si los hay, servicio y requerimientos, y pide un «sí».
+   - Si el cliente lo acepta de forma explícita, crea la solicitud: `READY_TO_SEND`, con el cliente de la conversación y `conversationId`, y `sourceChannel` = canal de la conversación. Luego le responde que quedó **registrada y pendiente de aprobación**.
+   - Nunca dice que la reserva está confirmada y no crea reservas en el calendario.
+   - Detalle, casos y textos en [04 › Solicitudes que registra Samanta](#solicitudes-que-registra-samanta).
+2. **Validación en el backend, no en la IA.** Los datos se validan en la zona del restaurante (`America/Lima`):
+   - la fecha debe ser real y futura;
+   - personas de 1 en adelante;
+   - el servicio debe ser un elemento activo y aprobado;
+   - el cliente no debe tener ya una solicitud abierta para ese mismo momento.
+
+   Un «sí» solo vale como respuesta a un resumen entregado, sin usar y de menos de 24 h. La solicitud se crea con los datos guardados de ese resumen. Un mensaje repetido o dos confirmaciones a la vez producen una sola solicitud.
+3. **Ya no pausa al confirmar.** Siguen pasando a una persona los reclamos, la petición de hablar con alguien, las alergias, las cancelaciones o cambios de una reserva existente, los eventos privados, los pagos y un «sí» sin resumen previo (`NO_PROPOSAL`).
+4. **Borradores.** `SamantaDraft` trae tres campos nuevos, `null` en los manuales y en los anteriores:
+   - `reservationProposal`: el resumen enviado;
+   - `reservationRequestId`: la solicitud creada a partir de ese resumen;
+   - `reservationOutcome`: qué hizo la acción, p. ej. `PROPOSED`, `CREATED` o `PAST_DATE`.
+
+   Cuando hay `reservationOutcome`, `content` es el texto fijo del backend y `originalContent` el de la IA. `promptVersion` pasa a `samanta-v4`, y el contexto de la IA trae `customer.awaitingConfirmation`.
+5. **Solicitudes y clientes.**
+   - Las solicitudes de Samanta llevan en `comments` la nota `CRM: registrada por Samanta…`.
+   - El cliente pasa a `REQUESTED_RESERVATION` si estaba en `NEW`, `INTERESTED` o `IN_CONVERSATION`, igual que con la web.
+   - Para mostrarlas en la Bandeja: `GET /reservation-requests?conversationId=…`.
+6. **Sin cambios:** los borradores manuales (nunca registran solicitudes), el modo sombra (no registra nada), WhatsApp, Messenger, Instagram y el correo.
+7. **Texto vacío de la IA (corrección del 10/11).** En un resumen o una confirmación, la IA a veces no escribe texto. Antes eso fallaba con `AI_INVALID_RESPONSE` y la conversación pasaba a una persona. Ahora se acepta: `originalContent` queda en `""` y `content` trae el texto fijo o uno de respaldo, nunca vacío. Sin esas acciones, un texto vacío sigue siendo `AI_INVALID_RESPONSE`.
+
+### Cambios del backend del 10/11/2026: conversación e historial de las solicitudes
+
+Todavía sin commit, y requiere la migración `20261110000000_reservation_request_history`. Es la primera parte del flujo de solicitudes (M8). Cambios compatibles: los campos nuevos son opcionales o llegan en `null`, y no hay rutas nuevas.
+
+1. **Conversación vinculada.**
+   - `ReservationRequest` trae el campo nuevo `conversationId` (`Uuid | null`): la conversación de la Bandeja a la que pertenece la solicitud, siempre del mismo cliente.
+   - Se fija con `conversationId` en `POST` y `PATCH /reservation-requests` (`null` desvincula) y se filtra con `GET /reservation-requests?conversationId=…`.
+   - Una conversación de otro cliente responde 400 `La conversación pertenece a otro cliente`; una que no existe, 404 `Conversación no encontrada`.
+   - Las solicitudes existentes y las importadas de la web llegan con `null`. Las que registra Samanta (M8.2) la traen.
+2. **Historial de estados.**
+   - `GET /reservation-requests/:id` devuelve `ReservationRequestDetail`: la solicitud más `statusHistory`, una entrada por cada cambio de estado (`previousStatus`, `newStatus`, `actorType`, `actorId`, `reason`, `createdAt`, `actor`).
+   - Las escrituras y el listado no lo traen. Después de editar o cancelar, **invalida** `qk.request(id)` en lugar de guardar la respuesta.
+   - Hoy dejan entrada la edición que pasa entre `INCOMPLETE_DATA` y `READY_TO_SEND` y la cancelación, ambas con `actorType: "USER"`. Crear una solicitud, una edición que no cambia el estado y una cancelación repetida no dejan entrada.
+   - `actorType` puede ser `USER`, `SAMANTA`, `OWNER` o `SYSTEM`; los tres últimos llegarán con el flujo del dueño.
+   - Las solicitudes anteriores empiezan con el historial vacío.
+3. **Motivo al cancelar.** `PATCH /reservation-requests/:id/status` acepta `reason` (opcional, 1–1000 caracteres), que queda en el historial.
+
+Detalle en [03 › Ver detalle de solicitud de reserva](#ver-detalle-de-solicitud-de-reserva) y [03 › `ReservationRequestStatusEntry`](#reservationrequeststatusentry). Tipos y `endpoints.ts` actualizados en [05](#parte-05-implementación-en-ft-crm-de-mock-a-live).
+
+### Cambios del backend del 9/11/2026: reservas de la web y plantillas de WhatsApp
+
+En bk-crm desde el commit `7c5b1c7` («BK_Despliegue_v1», 8/11). No hay rutas nuevas.
+
+1. **Solicitudes desde la web.**
+   - El backend lee el correo «Nueva reserva SM-…» que envía el formulario de la web y crea el cliente y la solicitud solo.
+   - `ReservationRequest` trae el campo nuevo `externalReference`, con el código de la web.
+   - El formulario no es una prueba de identidad: nunca agrega un teléfono, un correo ni un nombre a un cliente existente. El cliente se reconoce por su WhatsApp (un número nacional se lee con el «País» del formulario) y, si no trae uno válido, por su correo. Si el correo ya es de otro cliente, se crea un cliente nuevo solo con el WhatsApp.
+   - Lo que el equipo debe saber va en `comments`, en líneas que empiezan con `CRM: `: un WhatsApp sin validar, un correo del formulario que no quedó en el cliente (o que es de otro cliente), una fecha inválida y por qué no se le escribió. Una fecha, una hora o una cantidad de personas que no se entiende se copia tal cual y la solicitud queda en `INCOMPLETE_DATA`.
+   - Un cliente nuevo de la web nace en `REQUESTED_RESERVATION`, y uno existente en `NEW`, `INTERESTED` o `IN_CONVERSATION` pasa a ese estado. Es el primer cambio automático del estado del cliente.
+   - Detalle en [03 › Solicitudes que llegan de la web](#solicitudes-que-llegan-de-la-web).
+2. **WhatsApp al cliente de la web.** Si el correo llegó hace menos de 24 h (`WEB_RESERVATION_CONTACT_MAX_HOURS`), el backend le escribe como Samanta (`SAMANTA_USER_ID`) para continuar la conversación:
+   - con un mensaje normal si la ventana de 24 h está abierta;
+   - si no, con una plantilla aprobada en Meta: como mucho una cada 24 h por cliente y hasta `WEB_RESERVATION_DAILY_LIMIT` al día. Si el cliente no tenía conversación de WhatsApp, se crea con ese saliente.
+
+   No le escribe si su conversación la atiende una persona (pausa manual o de las últimas 24 h), si el cliente está escribiendo en ese momento, si a la plantilla le faltan la fecha, la hora o las personas, si se alcanzó el tope diario, si WhatsApp está apagado o si el número no es válido. En cada caso, la solicitud lleva la nota `CRM: no se le escribió por WhatsApp: <motivo>.` con el texto exacto de [03](#solicitudes-que-llegan-de-la-web).
+3. **Plantillas en el historial.** `Message` trae el campo nuevo `templateName`: el nombre de la plantilla con que salió el mensaje, o `null`. El texto de `content` es la versión del CRM de esa plantilla. Una plantilla que pasa más de 6 h en cola sin poder enviarse termina `FAILED` con el código nuevo `WHATSAPP_TEMPLATE_EXPIRED`, en lugar de llegar tarde.
+4. **Botones.** Un toque del cliente en un botón (de plantilla o interactivo) llega como `INBOUND` `TEXT` con el texto del botón. Antes llegaba como `OTHER` («no compatible»). Samanta lo responde como cualquier mensaje.
+5. **Contexto de Samanta.** La IA recibe además las solicitudes abiertas del cliente (`customer.pendingReservations`) y sus próximas reservas confirmadas (`customer.upcomingReservations`): con una solicitud de la web, la menciona por su código y no vuelve a pedir los datos. De las solicitudes `WEBSITE` abiertas también recibe `comments` y `specialRequirements`, sin las líneas `CRM: ` y sin enlaces, correos ni teléfonos: una nota interna en esos campos debe empezar con `CRM: `. `promptVersion` pasa a `samanta-v3`. Detalle en [04 › Generar](#generar-un-borrador-con-samanta).
+
+### Cambios del backend del 8/11/2026: Samanta automática
+
+Todavía sin commit. Detalle en [04 › Samanta automática](#samanta-automática).
+
+1. **Samanta responde sola** cuando el servidor tiene `SAMANTA_AUTO_ENABLED=true`. No hay rutas nuevas:
+   - Sus respuestas llegan al historial como `OUTBOUND` con `authorUserId` = `SAMANTA_USER_ID` (`00000000-0000-4000-8000-00000000a0a1`), un usuario de sistema inactivo que no aparece en `GET /users`.
+   - Cada respuesta deja un borrador `mode: "AUTO"` (estados `SCHEDULED` → `GENERATING` → `APPROVED`).
+   - En modo sombra, el borrador queda `READY` para revisión.
+2. **Pausa con motivo:** `Conversation` trae `assistantPauseReason` (`MANUAL`, `OPERATOR_REPLIED`, `SAMANTA_HANDOFF`) y `assistantPausedAt`.
+   - Con el modo automático activo, enviar un mensaje a mano pausa a Samanta en esa conversación (`OPERATOR_REPLIED`).
+   - Samanta se pausa sola al transferir a una persona (`SAMANTA_HANDOFF`).
+3. **`SamantaDraft`:** campos nuevos `mode`, `availableAt` y `generationStartedAt`. `generationExpiresAt` admite `null`, y `promptVersion` pasa a `samanta-v2` (`samanta-v3` desde el 9/11).
+4. **Generar borradores:**
+   - Funciona también en Messenger e Instagram; desaparece el 400 `Samanta v1 admite WhatsApp`.
+   - Con la ventana de 24 h cerrada, el canal apagado o sin destinatario, responde el mismo error que enviar (409, 503 o 400) sin llamar a la IA.
+   - Las reacciones, stickers y audios ya no invalidan un borrador ni impiden generar.
+   - Un borrador en `GENERATING` ya no pasa a `STALE` por consultarlo: lo decide el final de la generación.
+5. **Códigos de error nuevos** de los borradores `FAILED`:
+   - de OpenAI: `AI_QUOTA_EXCEEDED` (sin saldo o cuota), `AI_AUTH_FAILED` y `AI_MODEL_NOT_FOUND`;
+   - un 5xx de OpenAI pasa de `AI_REQUEST_REJECTED` a `AI_UNAVAILABLE`;
+   - solo de los automáticos: `AUTO_*` y `AI_CONTEXT_UNAVAILABLE`.
+6. **Límite diario:** cuenta las generaciones por `generationStartedAt`, no los borradores creados. Una respuesta automática descartada antes de generarse no consume cuota.
+
 ### Cambios recientes del backend (3/11/2026)
 
 Respecto de los contratos anteriores (`ft-crm/docs/backend/`), el backend ya incluye:
@@ -702,10 +903,10 @@ Respecto de los contratos anteriores (`ft-crm/docs/backend/`), el backend ya inc
    - Si alguien borra los dos nombres en el CRM, el siguiente mensaje del cliente puede volver a llenarlos.
 2. **Envío unificado por canal.**
    - Messenger (canal `FACEBOOK`) también envía: tope de 2000 caracteres, ventana de 24 h y códigos de error `MESSENGER_*`.
-   - Con el canal apagado, el envío responde 503 `WhatsApp no está habilitado` o `Messenger no está habilitado`. Se comprueba antes que la longitud: con Messenger apagado, un texto de 2001 caracteres da 503.
-   - Una conversación de un canal sin envío (`INSTAGRAM`, `WEBSITE`…) responde 400 `Conversación sin destinatario habilitado`. Es el mismo mensaje que cuando el cliente no tiene un destinatario válido.
-   - Los dos canales miden su límite con `content.length`: 400 `WhatsApp admite hasta 4096 caracteres por respuesta` o `Messenger admite hasta 2000 caracteres por respuesta`.
-   - Cuando Meta responde con un error HTTP (4xx, 429 o 5xx), bk-crm deja en sus logs un diagnóstico (`WHATSAPP_SEND_HTTP_ERROR` o `MESSENGER_SEND_HTTP_ERROR`) con el código HTTP y el de Meta. Un timeout o un error de red no lo dejan. La API no cambia: el mensaje sigue llegando con su `errorCode`.
+   - Con el canal apagado, el envío responde 503 `WhatsApp no está habilitado`, `Messenger no está habilitado` o, desde el 4/11, `Instagram no está habilitado`. Instagram encendido sin `INSTAGRAM_ACCESS_TOKEN` responde 503 `El envío por Instagram no está configurado`. Se comprueba antes que la longitud: con Messenger apagado, un texto de 2001 caracteres da 503.
+   - Una conversación de un canal sin envío (`WEBSITE`, `PHONE`, `EMAIL`, `OTHER`) responde 400 `Conversación sin destinatario habilitado`. Es el mismo mensaje que cuando el cliente no tiene un destinatario válido. Desde el 4/11 (commit `eca059b`), `INSTAGRAM` sí envía: tope de 1000 caracteres y 1000 bytes UTF-8, ventana de 24 h y códigos `INSTAGRAM_*`.
+   - Cada canal mide su límite con `content.length`: 400 `WhatsApp admite hasta 4096 caracteres por respuesta`, `Messenger admite hasta 2000 caracteres por respuesta` o `Instagram admite hasta 1000 caracteres por respuesta`. Instagram mide además los bytes UTF-8: 400 `Instagram admite hasta 1000 bytes por respuesta; las tildes y los emojis ocupan más de uno`.
+   - Cuando Meta responde con un error HTTP (4xx, 429 o 5xx), bk-crm deja en sus logs un diagnóstico (`WHATSAPP_SEND_HTTP_ERROR`, `MESSENGER_SEND_HTTP_ERROR` o `INSTAGRAM_SEND_HTTP_ERROR`) con el código HTTP y el de Meta. Un timeout o un error de red no lo dejan. La API no cambia: el mensaje sigue llegando con su `errorCode`.
 3. **Fechas en UTC dentro de la base de datos.** Es una corrección interna: la API ya devolvía los instantes correctos y su formato no cambia. bk-crm no arranca si falta la migración `20261103000000_utc_timestamps` o si la sesión de PostgreSQL no queda en UTC.
 4. **Errores corregidos:**
    - un PATCH vacío en el catálogo responde 400 `Debes proporcionar al menos un campo para actualizar`, antes de comprobar si el recurso existe;
@@ -723,7 +924,23 @@ En ft-crm, los ajustes del BFF que acompañan estos cambios (techo de 65 s para 
 
 ### Correcciones respecto de la versión anterior
 
-Para quien ya empezó a implementar con la versión anterior de esta documentación. Solo se listan las correcciones que cambian lo que tiene que hacer el frontend. No están las de redacción ni lo que es contenido nuevo (el [05](#parte-05-implementación-en-ft-crm-de-mock-a-live), las filas **ft-crm** y **Caché**, los ejemplos de petición). Cada fila se comprobó en el código actual de bk-crm y ft-crm.
+Para quien ya empezó a implementar con la versión anterior de esta carpeta. Solo se listan las correcciones que cambian lo que tiene que hacer el frontend. No están las de redacción ni lo que es contenido nuevo (el [05](#parte-05-implementación-en-ft-crm-de-mock-a-live), las filas **ft-crm** y **Caché**, los ejemplos de petición). Cada fila se comprobó en el código actual de bk-crm y ft-crm.
+
+**Bandeja: respuestas por Instagram (corrección del 8/11/2026)**
+
+Esta carpeta decía que Instagram solo recibe mensajes. bk-crm responde en Instagram desde el 4/11 (commit `eca059b`, «Instagram: respuestas desde el CRM»), y ft-crm, que seguía estos textos, tenía el editor bloqueado en Instagram. El contrato completo está en [04 › Enviar un mensaje de texto](#enviar-un-mensaje-de-texto).
+
+| Dónde | Antes decía | Lo correcto |
+|---|---|---|
+| [Enviar un mensaje de texto](#enviar-un-mensaje-de-texto), [Bandeja y envío de mensajes](#bandeja-y-envío-de-mensajes) y [Cambios del 3/11](#cambios-recientes-del-backend-3112026) | `INSTAGRAM` es un canal sin envío: 400 `Conversación sin destinatario habilitado`. Solo responden `WHATSAPP` y `FACEBOOK`. | `POST /conversations/:id/messages` en una conversación `INSTAGRAM` responde 202, igual que en WhatsApp y Messenger. Sin envío quedan `WEBSITE`, `PHONE`, `EMAIL` y `OTHER`. El editor no debe exigir `customer.phone` en Instagram: el backend resuelve el destinatario (IGSID), que no se expone. |
+| Tope de `content` en Instagram | — (no tenía envío) | `content.length` ≤ 1000 **y** como máximo 1000 bytes UTF-8 (`new TextEncoder().encode(texto).length`): una tilde ocupa 2 bytes y un emoji, 4. Se comprueban en ese orden: 400 `Instagram admite hasta 1000 caracteres por respuesta` y 400 `Instagram admite hasta 1000 bytes por respuesta; las tildes y los emojis ocupan más de uno`. |
+| Canal apagado ([Errores comunes](#errores-comunes-a-todas-las-rutas)) | 503 `WhatsApp no está habilitado` o `Messenger no está habilitado`. | También 503 `Instagram no está habilitado` (`INSTAGRAM_ENABLED` no es `true`) y 503 `El envío por Instagram no está configurado` (Instagram encendido sin `INSTAGRAM_ACCESS_TOKEN`: recibe, pero no responde). Llegan sin `code`: son una función apagada, no falta de conexión. Se comprueban antes que la longitud. |
+| Destinatario y ventana de 24 h | Solo los textos de WhatsApp y Messenger. | 400 `Conversación sin destinatario habilitado` si el cliente no es una identidad (IGSID) de la cuenta configurada en `INSTAGRAM_ACCOUNT_ID`, y 409 `Ventana de Instagram cerrada; el cliente debe enviar un nuevo mensaje` si no hay un `INBOUND` del cliente en las últimas 24 h. |
+| [Estados y `errorCode` de los salientes](#mensajes-salientes-direction-outbound) | Prefijos `WHATSAPP_` y `MESSENGER_`; `DELIVERED` en todos los canales. | También `INSTAGRAM_RATE_LIMITED`, `INSTAGRAM_SEND_UNKNOWN`, `INSTAGRAM_SEND_INVALID`, `INSTAGRAM_WINDOW_CLOSED` e `INSTAGRAM_SEND_REJECTED`. Instagram nunca llega a `DELIVERED` ni a `READ`: `SENT` («Enviado») es su último estado, y `INSTAGRAM_DELIVERY_FAILED` no se produce. |
+| Entrega en Instagram | — | Con acceso estándar a la API, Meta solo entrega a cuentas que tienen un rol en la app de Meta. Con cualquier otra cuenta, el POST responde 202, pero el mensaje termina `FAILED` con `INSTAGRAM_SEND_REJECTED`. |
+| Samanta en Instagram: [Generar](#generar-un-borrador-con-samanta) y [Aprobar](#aprobar-un-borrador-y-encolar-el-envío) | Aprobar responde 503 `WhatsApp no está habilitado` y los 400 y 409 de WhatsApp. | Generar y aprobar hacen las comprobaciones de Instagram del envío. La IA recibe un tope de 800 caracteres en Instagram, pero no lo garantiza: aprobar un borrador de más de 1000 caracteres o 1000 bytes responde 400 y el borrador sigue `READY`. En el modo automático, ese caso termina `FAILED` con `AUTO_SEND_REJECTED`. |
+| [Editar cliente](#editar-cliente) | 400 `No se puede cambiar el canal de una identidad de Messenger`. | El texto exacto es `No se puede cambiar el canal de una identidad del proveedor`, y vale para los clientes que crearon los webhooks de Messenger e Instagram. |
+| [Plan de ft-crm](#bandeja) | `SENDABLE_CHANNELS` sin `INSTAGRAM`; el editor de Instagram, bloqueado. | Ya aplicado en ft-crm (commit `28ba0ed`, 8/11): `SENDABLE_CHANNELS` incluye `INSTAGRAM`, `OUTBOUND_TEXT_MAX_BYTES = { INSTAGRAM: 1000 }`, contador en bytes en el Composer y en el borrador, textos de Instagram, y el panel de Samanta en WhatsApp, Messenger e Instagram. |
 
 **Sesión, BFF y errores**
 
@@ -737,7 +954,7 @@ Para quien ya empezó a implementar con la versión anterior de esta documentaci
 | [Solicitar recuperación de contraseña](#solicitar-recuperación-de-contraseña) y [Restablecer contraseña](#restablecer-contraseña) | Mostrar «tal cual» el mensaje de bk-crm; solo errores de bk-crm. | El navegador recibe los textos del BFF, con punto final: `Si el correo está registrado, recibirás instrucciones para restablecer tu contraseña.` y `Contraseña restablecida correctamente.`. Sus errores: 400 `Ingresa un correo válido.`, 400 `El enlace no es válido o la contraseña no cumple el largo (8 a 72 caracteres).`, 400 `El enlace de recuperación es inválido o ha expirado. Solicita uno nuevo.`, 429 `Hiciste demasiados intentos. Espera un minuto e inténtalo otra vez.` y 502. |
 | [Comprobar el estado del servicio](#comprobar-el-estado-del-servicio) | `GET /health` «sirve para un indicador de conexión». | Desde el navegador, consulta `/api/listo` con `fetch` (no con `apiFetch`, que antepone `/api/backend`): 200 `{ estado: "ok", backend }` o 503. `/api/backend/health` exige sesión. |
 | Mensajes de validación ([Errores de validación por campo](#42-errores-de-validación-por-campo)) | «Los de validación vienen en inglés: conviértelos en errores de campo». | Vienen en inglés, salvo los de validadores propios de bk-crm, que llegan en español (p. ej. `whatsappNumber debe usar formato internacional E.164`). No todos empiezan por el campo: `each value in …`, `All …'s elements must be unique` y `property … should not exist` lo nombran dentro. |
-| Tipos TypeScript de [01](#tipos-typescript) a [04](#tipos-typescript-3) | Nombres propios: `IsoDateString`, `IsoDateTimeUtc`, `PaginatedResponse`, `CustomerPage`, `ApiHttpError`, `ApiErrorResponse`, `AuthenticatedUser`, `RefreshTokenRequest`, `TimeHHmm`, `ConversationListQuery`, `SendMessageBody`… | Los de `ft-crm/src/lib/api/types.ts`: `IsoDateTime`, `Paginated<T>`, `ApiErrorBody`, `MeResponse`, `RefreshRequest`, `HhMm`, `ListConversationsQuery`, `SendMessageRequest`… `ApiErrorBody` es igual en todos los módulos: `code?: BffErrorCode`, más `path`, `method` y `timestamp` del 500. Copia los tipos de [`types.ts`](#22-typests) en el 05. |
+| Tipos TypeScript de [01](#tipos-typescript) a [04](#tipos-typescript) | Nombres propios: `IsoDateString`, `IsoDateTimeUtc`, `PaginatedResponse`, `CustomerPage`, `ApiHttpError`, `ApiErrorResponse`, `AuthenticatedUser`, `RefreshTokenRequest`, `TimeHHmm`, `ConversationListQuery`, `SendMessageBody`… | Los de `ft-crm/src/lib/api/types.ts`: `IsoDateTime`, `Paginated<T>`, `ApiErrorBody`, `MeResponse`, `RefreshRequest`, `HhMm`, `ListConversationsQuery`, `SendMessageRequest`… `ApiErrorBody` es igual en todos los módulos: `code?: BffErrorCode`, más `path`, `method` y `timestamp` del 500. Copia los tipos de [`types.ts`](#22-typests) en el 05. |
 
 **Usuarios**
 
@@ -761,7 +978,7 @@ Para quien ya empezó a implementar con la versión anterior de esta documentaci
 | Clientes de Messenger: [Listar conversaciones](#listar-conversaciones-bandeja) y [Listar solicitudes de reserva](#listar-solicitudes-de-reserva) | «Los de Messenger no traen nombre, teléfono ni email… `search` no los encuentra hasta que alguien los edite en Clientes»; «pueden aparecer con `customer` todo en `null` salvo `id`». | Con cada mensaje nuevo de un cliente de Messenger sin `firstName` ni `lastName`, bk-crm pide a Meta su nombre y lo guarda completo en `firstName` (`lastName` queda en `null`), así que `search` lo encuentra. Nunca pisa un nombre puesto en el CRM. Si Meta no lo da, sigue en `null` y se reintenta con el siguiente mensaje: mantén el respaldo «Cliente de Messenger». `phone` y `email` llegan en `null` salvo que se agreguen en Clientes. |
 | [Reprogramar reserva](#reprogramar-reserva) y [Lo que ya coincide](#lo-que-ya-coincide) | «Marcar como preparada» (`UPCOMING`) «no tiene vuelta atrás». | No hay transición directa `UPCOMING → CONFIRMED` (409), pero cambiar la fecha de una reserva `UPCOMING` (reprogramarla, o `PATCH` con otro `reservationAt`) la deja en `RESCHEDULED`, y desde ahí puede volver a `CONFIRMED`. Ajusta el «No se puede deshacer» de la confirmación. |
 | [`SamantaDraft`](#samantadraft) | `originalContent` en `null` si el borrador «quedó STALE durante la generación»; `intent`, `requiresHuman` y `missingFields` «pueden venir también en STALE/FAILED si la IA respondió tarde». | Si al terminar la generación cambió la información comercial, el borrador queda `STALE` con el texto y los datos de la IA guardados. Si quedó `STALE` por un mensaje nuevo, una pausa o el vencimiento, o `FAILED`, solo guarda los tokens: `originalContent` y `content` en `null`, `intent` en `null`, `requiresHuman` en `true` y `missingFields` vacío. |
-| [Mensajes salientes](#mensajes-salientes-direction-outbound) | `*_RATE_LIMITED` solo en `QUEUED` («Reintentando…»). | También llega en `SENDING`: el worker no borra `errorCode` al reintentar, y `SENT` lo borra. Muestra «Reintentando…» en los dos estados. `outboundStatusView` ya lo hace, pero solo con `WHATSAPP_RATE_LIMITED`: añade `MESSENGER_RATE_LIMITED`. |
+| [Mensajes salientes](#mensajes-salientes-direction-outbound) | `*_RATE_LIMITED` solo en `QUEUED` («Reintentando…»). | También llega en `SENDING`: el worker no borra `errorCode` al reintentar, y `SENT` lo borra. Muestra «Reintentando…» en los dos estados. `outboundStatusView` ya lo hace en los tres canales: `outboundErrorKind` quita el prefijo `WHATSAPP_`, `MESSENGER_` o `INSTAGRAM_`. |
 
 **Plan de cambios en ft-crm**
 
@@ -774,34 +991,34 @@ Para quien ya empezó a implementar con la versión anterior de esta documentaci
 
 ### Preguntas abiertas
 
-Consolidadas de los cuatro módulos, sin repetir y ordenadas por cuánto afectan al frontend. Cada una enlaza a la pregunta completa, con su contexto: [01](#preguntas-abiertas-1), [02](#preguntas-abiertas-2), [03](#preguntas-abiertas-3) y [04](#preguntas-abiertas-4).
+Consolidadas de los cuatro módulos, sin repetir y ordenadas por cuánto afectan al frontend. Cada una enlaza a la pregunta completa, con su contexto: [01](#preguntas-abiertas), [02](#preguntas-abiertas), [03](#preguntas-abiertas) y [04](#preguntas-abiertas).
 
 **Bloquean pantallas o textos del modo live**
 
-1. **Flujo del dueño.** ¿Cuándo llegan los endpoints para enviar, aceptar o rechazar solicitudes y convertirlas en reservas? Hoy `reservationRequestId` siempre es `null`, seis estados de solicitud son inalcanzables y Samanta no crea solicitudes. ¿Deben aparecer ya en filtros y KPI? ([03](#preguntas-abiertas-3), pregunta 3)
-2. **Capacidades del servidor.** El frontend solo se entera de que WhatsApp, Messenger o Samanta están apagados por el 503 al usarlos, y no puede consultar cuántas generaciones de Samanta quedan. ¿Habrá un endpoint de capacidades y de cuota? ([04](#preguntas-abiertas-4), preguntas 11 y 12)
-3. **Nombres de los autores.** `GET /users` es solo para ADMIN, así que OWNER y OPERATOR no pueden convertir en un nombre el `authorUserId` de los mensajes ni el `createdById`, `reviewedById` y `editedById` de los borradores de Samanta. Las notas y reprogramaciones de reservas ya traen el nombre (`author` y `changedBy`). ¿Se añadirá el nombre a la respuesta o un endpoint ligero de usuarios? ([01](#preguntas-abiertas-1), pregunta 12; [04](#preguntas-abiertas-4), pregunta 2)
-4. **Samanta en Messenger.** En v1 responde 400 `Samanta v1 admite WhatsApp`. ¿Se habilitará para `FACEBOOK`? ([04](#preguntas-abiertas-4), pregunta 8)
-5. **Identidad de Messenger en el cliente.** La respuesta no dice si un cliente `FACEBOOK` es una identidad de Messenger, y cambiarle el canal responde 400. ¿Se añadirá un indicador (p. ej. `hasProviderIdentity`)? ([03](#preguntas-abiertas-3), pregunta 1)
-6. **Imágenes, logo y adjuntos.** No hay endpoint de subida (solo URLs `http(s)` ya alojadas) ni para descargar o previsualizar los adjuntos de los mensajes. ¿Dónde se alojarán las imágenes? ¿Habrá un proxy de medios? ([02](#preguntas-abiertas-2), pregunta 1; [04](#preguntas-abiertas-4), pregunta 1)
+1. **Flujo del dueño.** ¿Cuándo llegan los endpoints para enviar, aceptar o rechazar solicitudes y convertirlas en reservas? Hoy `reservationRequestId` siempre es `null`, seis estados de solicitud son inalcanzables y Samanta no crea solicitudes. ¿Deben aparecer ya en filtros y KPI? ([03](#preguntas-abiertas), pregunta 3)
+2. **Capacidades del servidor.** El frontend solo se entera de que WhatsApp, Messenger, Instagram o Samanta están apagados (o de que Instagram no tiene token de envío) por el 503 al usarlos, y no puede consultar cuántas generaciones de Samanta quedan. ¿Habrá un endpoint de capacidades y de cuota? ([04](#preguntas-abiertas), preguntas 11 y 12)
+3. **Nombres de los autores.** `GET /users` es solo para ADMIN, así que OWNER y OPERATOR no pueden convertir en un nombre el `authorUserId` de los mensajes ni el `createdById`, `reviewedById` y `editedById` de los borradores de Samanta. Las notas y reprogramaciones de reservas ya traen el nombre (`author` y `changedBy`). ¿Se añadirá el nombre a la respuesta o un endpoint ligero de usuarios? ([01](#preguntas-abiertas), pregunta 12; [04](#preguntas-abiertas), pregunta 2)
+4. ~~**Samanta en Messenger.**~~ Resuelta el 8/11: Samanta atiende en WhatsApp, Messenger e Instagram ([04](#preguntas-abiertas), pregunta 8).
+5. **Identidad del proveedor en el cliente.** La respuesta no dice si un cliente `FACEBOOK` o `INSTAGRAM` es una identidad de Messenger o de Instagram, y cambiarle el canal responde 400 `No se puede cambiar el canal de una identidad del proveedor`. ¿Se añadirá un indicador (p. ej. `hasProviderIdentity`)? ([03](#preguntas-abiertas), pregunta 1)
+6. **Imágenes, logo y adjuntos.** No hay endpoint de subida (solo URLs `http(s)` ya alojadas) ni para descargar o previsualizar los adjuntos de los mensajes. ¿Dónde se alojarán las imágenes? ¿Habrá un proxy de medios? ([02](#preguntas-abiertas), pregunta 1; [04](#preguntas-abiertas), pregunta 1)
 
 **Mejoras de la API que simplificarían la UI**
 
-7. **Bandeja.** Vista previa del último mensaje en `GET /conversations`, vencimiento de la ventana de 24 h, filtro de conversaciones sin asignar y `GET /conversations/:id/messages/:messageId`. ([04](#preguntas-abiertas-4), preguntas 3, 4, 5 y 7)
-8. **Clientes y calendario.** Número de reservas y último interés en `GET /customers`; consulta del calendario sin paginar y filtro de reservas sin responsable. ([03](#preguntas-abiertas-3), preguntas 4 y 10)
-9. **Tiempo real.** ¿Son aceptables los intervalos de polling actuales (6 s la lista, 4 s el chat, 1,5 s con envíos pendientes, 2–3 s para un borrador en `GENERATING`)? ¿Habrá WebSockets o SSE? ([04](#preguntas-abiertas-4), pregunta 6)
-10. **Mensajes de validación.** Llegan en inglés y en un array. ¿Los personalizará el backend, o los traduce siempre el frontend? ([03](#preguntas-abiertas-3), pregunta 5)
-11. **Idempotencia.** `POST /reservation-requests`, `POST /reservations` y `POST /reservations/:id/notes` duplican si se reintentan tras un 504. ¿Se añadirá `Idempotency-Key`? ([03](#preguntas-abiertas-3), pregunta 8)
-12. **Búsqueda.** No admite el nombre completo; en solicitudes y reservas no busca por email; cualquier dígito del texto se busca en los teléfonos («Mesa 4»); en el catálogo distingue tildes. ¿Se mejorará? ([03](#preguntas-abiertas-3), pregunta 9; [04](#preguntas-abiertas-4), pregunta 14; [02](#preguntas-abiertas-2), pregunta 3)
-13. **Estados de los mensajes.** Los mensajes `UNKNOWN` no se pueden resolver ni reintentar, y Messenger ignora los eventos de lectura (nunca pasa de `DELIVERED`). ([04](#preguntas-abiertas-4), preguntas 9 y 10)
-14. **Nombre en WhatsApp.** ¿Se tomará el nombre del perfil de WhatsApp para los clientes nuevos, como en Messenger? ([04](#preguntas-abiertas-4), pregunta 13)
-15. **Estadísticas.** `GET /reservation-requests` solo filtra por `reservationAt`, así que Estadísticas cuenta las solicitudes por fecha de reserva y omite las que no tienen fecha. ¿Hace falta un filtro por `createdAt`, o endpoints de agregados? ([03](#preguntas-abiertas-3), pregunta 12)
+7. **Bandeja.** Vista previa del último mensaje en `GET /conversations`, vencimiento de la ventana de 24 h, filtro de conversaciones sin asignar y `GET /conversations/:id/messages/:messageId`. ([04](#preguntas-abiertas), preguntas 3, 4, 5 y 7)
+8. **Clientes y calendario.** Número de reservas y último interés en `GET /customers`; consulta del calendario sin paginar y filtro de reservas sin responsable. ([03](#preguntas-abiertas), preguntas 4 y 10)
+9. **Tiempo real.** ¿Son aceptables los intervalos de polling actuales (6 s la lista, 4 s el chat, 1,5 s con envíos pendientes, 2–3 s para un borrador en `GENERATING`)? ¿Habrá WebSockets o SSE? ([04](#preguntas-abiertas), pregunta 6)
+10. **Mensajes de validación.** Llegan en inglés y en un array. ¿Los personalizará el backend, o los traduce siempre el frontend? ([03](#preguntas-abiertas), pregunta 5)
+11. **Idempotencia.** `POST /reservation-requests`, `POST /reservations` y `POST /reservations/:id/notes` duplican si se reintentan tras un 504. ¿Se añadirá `Idempotency-Key`? ([03](#preguntas-abiertas), pregunta 8)
+12. **Búsqueda.** No admite el nombre completo; en solicitudes y reservas no busca por email; cualquier dígito del texto se busca en los teléfonos («Mesa 4»); en el catálogo distingue tildes. ¿Se mejorará? ([03](#preguntas-abiertas), pregunta 9; [04](#preguntas-abiertas), pregunta 14; [02](#preguntas-abiertas), pregunta 3)
+13. **Estados de los mensajes.** Los mensajes `UNKNOWN` no se pueden resolver ni reintentar. Messenger ignora los eventos de lectura (nunca pasa de `DELIVERED`), e Instagram ignora todos los recibos (nunca pasa de `SENT`). ([04](#preguntas-abiertas), preguntas 9 y 10)
+14. **Nombre en WhatsApp.** ¿Se tomará el nombre del perfil de WhatsApp para los clientes nuevos, como en Messenger? ([04](#preguntas-abiertas), pregunta 13)
+15. **Estadísticas.** `GET /reservation-requests` solo filtra por `reservationAt`, así que Estadísticas cuenta las solicitudes por fecha de reserva y omite las que no tienen fecha. ¿Hace falta un filtro por `createdAt`, o endpoints de agregados? ([03](#preguntas-abiertas), pregunta 12)
 
 **Reglas de negocio por definir**
 
-16. **Usuarios desactivados o sin roles operativos.** No liberan sus conversaciones ni reservas (`isEligible: false`). ¿Quién las reasigna? Y si el desactivado es el responsable de aprobación, `PUT /restaurant-config` responde 400: ¿la UI debe advertirlo o impedirlo? ([01](#preguntas-abiertas-1), preguntas 10 y 11)
-17. **Estado comercial del cliente.** El backend acepta cualquier transición y nunca lo cambia solo. ¿Qué flujo debe imponer la UI? ([03](#preguntas-abiertas-3), pregunta 2)
-18. **Clientes duplicados y cambio de teléfono.** No hay fusión de clientes, y cambiar el teléfono de un cliente de WhatsApp cambia el destinatario de las respuestas. ¿Se impedirá o se avisará? ([03](#preguntas-abiertas-3), preguntas 6 y 7)
+16. **Usuarios desactivados o sin roles operativos.** No liberan sus conversaciones ni reservas (`isEligible: false`). ¿Quién las reasigna? Y si el desactivado es el responsable de aprobación, `PUT /restaurant-config` responde 400: ¿la UI debe advertirlo o impedirlo? ([01](#preguntas-abiertas), preguntas 10 y 11)
+17. **Estado comercial del cliente.** El backend acepta cualquier transición y no lo cambia solo, salvo con las reservas de la web, que lo pasan a `REQUESTED_RESERVATION` (desde el 9/11). ¿Qué flujo debe imponer la UI? ([03](#preguntas-abiertas), pregunta 2)
+18. **Clientes duplicados y cambio de teléfono.** No hay fusión de clientes, y cambiar el teléfono de un cliente de WhatsApp cambia el destinatario de las respuestas. ¿Se impedirá o se avisará? ([03](#preguntas-abiertas), preguntas 6 y 7)
 19. **Catálogo.**
     - Las categorías inactivas ocultan sus elementos a Samanta, pero solicitudes y reservas los siguen aceptando.
     - Samanta recibe como máximo 30 elementos sin indicar cuáles.
@@ -810,20 +1027,21 @@ Consolidadas de los cuatro módulos, sin repetir y ordenadas por cuánto afectan
     - Una coordenada distinta de 0, menor que 0,000001 en valor absoluto y que JavaScript escribe sin punto decimal (`1e-7`), da 500.
     - Un nombre formado solo por signos diacríticos sueltos (`^`, `´`) pasa la validación y da 500.
 
-    ([02](#preguntas-abiertas-2), preguntas 2 y 4 a 10)
-20. **Rol SUPPORT.** Solo puede usar `/auth/me` y el logout, y en ft-crm no tiene ninguna vista. ¿Es intencional? ([01](#preguntas-abiertas-1), pregunta 9)
+    ([02](#preguntas-abiertas), preguntas 2 y 4 a 10)
+20. **Rol SUPPORT.** Solo puede usar `/auth/me` y el logout, y en ft-crm no tiene ninguna vista. ¿Es intencional? ([01](#preguntas-abiertas), pregunta 9)
 21. **Cuentas y sesiones.**
     - `GET /users` no tiene paginación ni búsqueda.
     - No hay endpoint de roles, cambio de contraseña con la sesión abierta, restablecimiento por un ADMIN, gestión de sesiones ni invitaciones por correo.
     - Reutilizar un refresh token ya rotado no revoca la sesión.
     - Las contraseñas admiten 72 caracteres, pero bcrypt solo usa los primeros 72 bytes en UTF-8: con tildes, `ñ` o emojis, el final de una contraseña larga se ignora. ¿Límite en bytes o aviso en la UI?
 
-    ([01](#preguntas-abiertas-1), preguntas 5 a 8 y 13)
+    ([01](#preguntas-abiertas), preguntas 5 a 8 y 13)
 
 **Despliegue**
 
-22. URL de bk-crm en cada entorno (y si un proxy añadirá un prefijo como `/api`), valor de `FRONTEND_RESET_PASSWORD_URL` y de `JWT_EXPIRES_IN` / `JWT_REFRESH_EXPIRES_IN` (en `.env.example`, 15 min y 7 días; la sesión vence a los 7 días del login aunque se renueve). ¿Se quitará `GET /auth/test-admin` antes de desplegar? ([01](#preguntas-abiertas-1), preguntas 1 a 4)
-23. Textos de 404 distintos para el mismo caso (`Cliente o interés no encontrado` en `PATCH /customers/:id/status` y `Cliente no encontrado` en el resto). ¿Se unificarán? ([03](#preguntas-abiertas-3), pregunta 11)
+22. URL de bk-crm en cada entorno (y si un proxy añadirá un prefijo como `/api`), valor de `FRONTEND_RESET_PASSWORD_URL` y de `JWT_EXPIRES_IN` / `JWT_REFRESH_EXPIRES_IN` (en `.env.example`, 15 min y 7 días; la sesión vence a los 7 días del login aunque se renueve). ¿Se quitará `GET /auth/test-admin` antes de desplegar? ([01](#preguntas-abiertas), preguntas 1 a 4)
+23. Textos de 404 distintos para el mismo caso (`Cliente o interés no encontrado` en `PATCH /customers/:id/status` y `Cliente no encontrado` en el resto). ¿Se unificarán? ([03](#preguntas-abiertas), pregunta 11)
+
 
 ## Parte 01: Autenticación, sesión, usuarios y salud
 
@@ -878,7 +1096,7 @@ Los mensajes de las tablas de errores son los de bk-crm, salvo el 401 de las rut
 - [Activar o desactivar un usuario](#activar-o-desactivar-un-usuario) — `PATCH /users/:id/status`
 - [Reemplazar los roles de un usuario](#reemplazar-los-roles-de-un-usuario) — `PATCH /users/:id/roles`
 
-Secciones del módulo: [Modelos](#modelos) · [Estados y transiciones](#estados-y-transiciones) · [Preguntas abiertas](#preguntas-abiertas-1) · [Tipos TypeScript](#tipos-typescript)
+Secciones del módulo: [Modelos](#modelos) · [Estados y transiciones](#estados-y-transiciones) · [Preguntas abiertas](#preguntas-abiertas) · [Tipos TypeScript](#tipos-typescript)
 
 ### Ver la respuesta raíz de la API
 `GET /`
@@ -1023,7 +1241,7 @@ Ejemplo de 400 con un campo extra y una contraseña corta:
   | Éxito | 200 | `{ user }` |
 
   `sessionApi.login` lanza `Error(message)` con ese texto: muéstralo tal cual.
-- `login-form.tsx` elige el destino así: `safeNextPath(next) ?? homePathFor(user.roles) ?? "/bandeja"`. Para eso basta `user.roles`; para permisos, usa después `GET /auth/me`. SUPPORT no tiene ninguna vista, así que termina en `/bandeja` sin acceso (ver [Preguntas abiertas](#preguntas-abiertas-1)).
+- `login-form.tsx` elige el destino así: `safeNextPath(next) ?? homePathFor(user.roles) ?? "/bandeja"`. Para eso basta `user.roles`; para permisos, usa después `GET /auth/me`. SUPPORT no tiene ninguna vista, así que termina en `/bandeja` sin acceso (ver [Preguntas abiertas](#preguntas-abiertas)).
 - Limpia la caché de TanStack Query tras un login exitoso. El `QueryClient` del navegador es único y vive mientras no se recargue la página. Si se llega a `/login` sin cerrar sesión y sin recargar, la caché conserva los datos del usuario anterior, y el BFF reemplaza las cookies sin revocar la sesión anterior en bk-crm. `qk.me` podría mostrar al usuario anterior mientras siga fresco (`staleTime` de 60 s).
 - Un usuario inactivo recibe el mismo 401: la UI no puede distinguirlo de una contraseña errónea.
 - El cupo es por IP y cuenta. Detrás del BFF todos los usuarios comparten IP, pero cada email tiene su propio cupo (ver [Rate limiting](#rate-limiting)).
@@ -1249,7 +1467,7 @@ No hay 403: cualquier rol puede consultar su perfil, incluido SUPPORT.
 
 **Notas para el frontend**
 
-- Es un endpoint de prueba. El README de bk-crm pide eliminar los endpoints temporales de prueba antes de desplegar, así que no construyas pantallas sobre él. Falta confirmar si se mantendrá (ver [Preguntas abiertas](#preguntas-abiertas-1)).
+- Es un endpoint de prueba. El README de bk-crm pide eliminar los endpoints temporales de prueba antes de desplegar, así que no construyas pantallas sobre él. Falta confirmar si se mantendrá (ver [Preguntas abiertas](#preguntas-abiertas)).
 - Para saber si el usuario es ADMIN usa `GET /auth/me` (`roles.includes("ADMIN")`).
 
 ### Solicitar recuperación de contraseña
@@ -1688,7 +1906,7 @@ Ejemplo de 400 para `{ "firstName": "   ", "lastName": "", "email": "x", "passwo
 - Filtra y pagina en el cliente. Por ejemplo, `OwnerValidationCard` usa `approvalCandidates` para quedarse con los usuarios activos con rol OWNER al elegir el responsable de aprobación.
 - `updatedAt` también cambia en cada login, porque se actualiza `lastLoginAt`.
 - `lastLoginAt` es `null` si el usuario nunca inició sesión (en la UI, «Nunca»). Muestra las fechas en el `timeZone` del restaurante (`formatDayTime`, `lastAccessText`).
-- OWNER y OPERATOR reciben 403, así que con esta ruta no pueden convertir en un nombre el `authorUserId` de un mensaje ni los `createdById`, `reviewedById` o `editedById` de un borrador de Samanta (ver [Preguntas abiertas](#preguntas-abiertas-1)). No lo necesitan para las asignaciones, las observaciones ni las reprogramaciones: `assignedUser`, `author` y `changedBy` ya traen el nombre.
+- OWNER y OPERATOR reciben 403, así que con esta ruta no pueden convertir en un nombre el `authorUserId` de un mensaje ni los `createdById`, `reviewedById` o `editedById` de un borrador de Samanta (ver [Preguntas abiertas](#preguntas-abiertas)). No lo necesitan para las asignaciones, las observaciones ni las reprogramaciones: `assignedUser`, `author` y `changedBy` ya traen el nombre.
 
 ### Ver el detalle de un usuario
 `GET /users/:id`
@@ -2573,6 +2791,7 @@ export type ReadyResponse =
 
 Las funciones y la clave de caché propuestas para `src/lib/api/` están en [Ver el detalle de un usuario](#ver-el-detalle-de-un-usuario).
 
+
 ## Parte 02: Configuración del restaurante y catálogo comercial
 
 > Parte de la [referencia de la API de bk-crm para el frontend](#readme-api-de-bk-crm-para-el-frontend). Estado: 3 de noviembre de 2026.
@@ -2616,10 +2835,10 @@ En ft-crm lo usan las pestañas de Ajustes (Empresa, Horarios, Políticas, Saman
 - [Editar elemento comercial](#editar-elemento-comercial) — `PATCH /commercial-items/:id`
 - [Activar o desactivar un elemento comercial](#activar-o-desactivar-un-elemento-comercial) — `PATCH /commercial-items/:id/status`
 - [Cambiar la aprobación de un elemento comercial](#cambiar-la-aprobación-de-un-elemento-comercial) — `PATCH /commercial-items/:id/approval`
-- [Modelos](#modelos-1)
-- [Estados y transiciones](#estados-y-transiciones-1)
-- [Preguntas abiertas](#preguntas-abiertas-2)
-- [Tipos TypeScript](#tipos-typescript-1)
+- [Modelos](#modelos)
+- [Estados y transiciones](#estados-y-transiciones)
+- [Preguntas abiertas](#preguntas-abiertas)
+- [Tipos TypeScript](#tipos-typescript)
 
 ### Integración con ft-crm
 
@@ -2641,7 +2860,7 @@ Funciones de `src/lib/api/endpoints.ts` y claves de `src/lib/api/query-keys.ts` 
 | `PATCH /commercial-items/:id/status` | `catalogApi.setActive(id, isActive)` | existe | `setQueryData(qk.item(id), respuesta)` e invalida `qk.itemsAll` |
 | `PATCH /commercial-items/:id/approval` | `catalogApi.setApproval(id, approvalStatus)` | existe | `setQueryData(qk.item(id), respuesta)` e invalida `qk.itemsAll` |
 
-Propuesta para las funciones y claves que faltan, con el mismo estilo que el resto de `endpoints.ts` (los tipos están en [Tipos TypeScript](#tipos-typescript-1)):
+Propuesta para las funciones y claves que faltan, con el mismo estilo que el resto de `endpoints.ts` (los tipos están en [Tipos TypeScript](#tipos-typescript)):
 
 ```ts
 // src/lib/api/endpoints.ts: se añaden a catalogApi
@@ -2698,6 +2917,7 @@ No tiene parámetros de ruta, query ni body. Si se envía query, se ignora.
   "latitude": -12.0951234,
   "longitude": -77.0345678,
   "whatsappNumber": "+51987654321",
+  "ownerWhatsappNumber": "+51912345678",
   "email": "reservas@example.com",
   "website": "https://www.example.com",
   "currency": "PEN",
@@ -2747,7 +2967,7 @@ Ninguno (solo lectura).
 - `latitude` y `longitude` son `number` o `null`, nunca strings.
 - `approvalResponsible` solo trae `id`, `firstName`, `lastName` y `email`, y es `null` si no hay responsable. OWNER y OPERATOR solo pueden ver su nombre aquí, porque `GET /users` es solo para ADMIN.
 - Sin configuración fallan otras rutas: crear solicitudes o reservas responde 409 `Configura el restaurante antes de crear solicitudes o reservas`, y generar un borrador de Samanta responde 409 `Configura el restaurante antes de usar Samanta`.
-- Hoy ningún proceso del backend usa `logoUrl`, `website`, `latitude`, `longitude`, `whatsappNumber`, `email`, `responseTimeoutMinutes` ni `approvalResponsibleId`: se guardan y se devuelven solo para la UI.
+- Hoy ningún proceso del backend usa `logoUrl`, `website`, `latitude`, `longitude`, `whatsappNumber`, `email` ni `responseTimeoutMinutes`: se guardan y se devuelven solo para la UI. Desde el 10/11, el envío de solicitudes al propietario (M9.1) usa `ownerWhatsappNumber` y exige `approvalResponsibleId` (un usuario OWNER): sin los dos, no se envía nada.
 
 ### Guardar la configuración del restaurante (crear o reemplazar)
 `PUT /restaurant-config`
@@ -2772,6 +2992,7 @@ Es un reemplazo completo: cada PUT envía la configuración entera.
 | `latitude` | number \| null | Junto con `longitude` | Número JSON (un string da 400), finito, con hasta 7 decimales, de −90 a 90. Si envías una coordenada, la otra es obligatoria. Las dos omitidas o `null` → sin coordenadas. |
 | `longitude` | number \| null | Junto con `latitude` | Número JSON, finito, con hasta 7 decimales, de −180 a 180. |
 | `whatsappNumber` | string | Sí | Se recorta. Formato E.164: `+`, un primer dígito de 1 a 9 y de 8 a 15 dígitos en total, sin espacios ni guiones (`^\+[1-9]\d{7,14}$`, p. ej. `+51987654321`). Máx. 16. |
+| `ownerWhatsappNumber` | string \| null | No | Desde el 10/11 (M9.1). WhatsApp **personal** del propietario, adonde se le envían las solicitudes para aprobar. Mismo formato E.164 y distinto de `whatsappNumber`. **Si lo omites, se conserva el valor guardado** (a diferencia de los demás opcionales); `null` lo borra y deja de enviar solicitudes al propietario. |
 | `email` | string | Sí | Se recorta y pasa a minúsculas antes de validar. Email válido. El DTO declara un máximo de 320, pero el validador rechaza más de 254 caracteres (o más de 64 antes de la `@`). |
 | `website` | string \| null | No | Mismas reglas que `logoUrl`. |
 | `currency` | `CurrencyCode` | Sí | `PEN` o `USD`, en mayúsculas. |
@@ -2813,6 +3034,7 @@ queryClient.setQueryData(qk.config, saved);
   "latitude": -12.0951234,
   "longitude": -77.0345678,
   "whatsappNumber": "+51987654321",
+  "ownerWhatsappNumber": "+51912345678",
   "email": "reservas@example.com",
   "website": "https://www.example.com",
   "currency": "PEN",
@@ -2841,6 +3063,7 @@ La primera configuración (formulario inicial, `mode: "create"`) también es un 
   "businessName": "Fogón Andino",
   "address": "Calle Las Begonias 120, San Isidro, Lima",
   "whatsappNumber": "+51987654321",
+  "ownerWhatsappNumber": "+51912345678",
   "email": " Reservas@Example.com ",
   "currency": "PEN",
   "timeZone": "America/Lima",
@@ -2876,6 +3099,7 @@ La respuesta al ejemplo de la pestaña Políticas: lo guardado, con los textos r
   "latitude": -12.0951234,
   "longitude": -77.0345678,
   "whatsappNumber": "+51987654321",
+  "ownerWhatsappNumber": "+51912345678",
   "email": "reservas@example.com",
   "website": "https://www.example.com",
   "currency": "PEN",
@@ -2920,6 +3144,8 @@ Los errores de validación llegan juntos en el array `message`; casi todos empie
 | 400 | `latitude must be a number conforming to the specified constraints` · `latitude must not be less than -90` · `latitude must not be greater than 90` | Se envió `longitude` sin `latitude` (salen los tres), o `latitude` es un string, tiene más de 7 decimales o está fuera de rango. |
 | 400 | `longitude must be a number conforming to the specified constraints` · `longitude must not be less than -180` · `longitude must not be greater than 180` | Lo mismo con `longitude`. |
 | 400 | `whatsappNumber must be a string` · `whatsappNumber debe usar formato internacional E.164` · `whatsappNumber must be shorter than or equal to 16 characters` | No es string o no cumple E.164 (espacios, guiones, sin `+`, longitud). |
+| 400 | `ownerWhatsappNumber must be a string` · `ownerWhatsappNumber debe usar formato internacional E.164` · `ownerWhatsappNumber must be shorter than or equal to 16 characters` | Lo mismo con `ownerWhatsappNumber`. |
+| 400 | `ownerWhatsappNumber debe ser distinto de whatsappNumber` | El número del propietario es el del negocio: el negocio no puede escribirse a sí mismo. |
 | 400 | `email must be an email` · `email must be shorter than or equal to 320 characters` | Email inválido, también si pasa de 254 caracteres o de 64 antes de la `@`. |
 | 400 | `currency must be one of the following values: PEN, USD` | Falta o tiene otro valor. |
 | 400 | `timeZone must be a string` · `timeZone should not be empty` · `timeZone must be a valid IANA time-zone` · `timeZone must be shorter than or equal to 64 characters` | Falta, está vacía, `Intl` no la reconoce o pasa de 64. |
@@ -3354,7 +3580,7 @@ Reactivarla revierte todo lo anterior: los elementos aprobados y activos vuelven
 **Notas para el frontend**
 - Es idempotente: repetir el mismo valor no da error (aunque `updatedAt` cambia).
 - Antes de desactivar, avisa de las consecuencias, sobre todo si la categoría tiene elementos aprobados.
-- En los selectores de solicitudes y reservas decide si ocultas los elementos de categorías inactivas (`category.isActive`): el backend no lo hace (ver [Preguntas abiertas](#preguntas-abiertas-2)).
+- En los selectores de solicitudes y reservas decide si ocultas los elementos de categorías inactivas (`category.isActive`): el backend no lo hace (ver [Preguntas abiertas](#preguntas-abiertas)).
 - Después del cambio, refresca el listado de categorías y el de elementos.
 
 ### Crear elemento comercial
@@ -3364,7 +3590,7 @@ Reactivarla revierte todo lo anterior: los elementos aprobados y activos vuelven
 |---|---|
 | Roles | ADMIN |
 | Respuesta | 201 · `CommercialItem` |
-| ft-crm | `catalogApi.create(body: CreateCommercialItemRequest): Promise<CommercialItem>` — existe. Hoy la usa `NuevoServicioForm` con un alta mínima (`type`, `categoryId`, `nameEs`, `descriptionEs`, `basePrice`); su tipo `CreateCommercialItemRequest` debe ampliarse al de [Tipos TypeScript](#tipos-typescript-1) para enviar el resto. |
+| ft-crm | `catalogApi.create(body: CreateCommercialItemRequest): Promise<CommercialItem>` — existe. Hoy la usa `NuevoServicioForm` con un alta mínima (`type`, `categoryId`, `nameEs`, `descriptionEs`, `basePrice`); su tipo `CreateCommercialItemRequest` debe ampliarse al de [Tipos TypeScript](#tipos-typescript) para enviar el resto. |
 | Caché | Invalida `qk.itemsAll`. Opcional: `setQueryData(qk.item(respuesta.id), respuesta)`. |
 | Límites | Body máx. 100 kb (413). Un elemento con muchas variantes, FAQs o textos largos puede superarlo aunque cada campo sea válido. |
 
@@ -4477,7 +4703,7 @@ const item = await catalogApi.setApproval("1c3e5a7b-9d1f-4b3d-8f5a-7c9e1b3d5f7a"
 
 **Efectos**
 - Cambia `approvalStatus` y `updatedAt`. No cambia `isActive` ni el contenido.
-- `APPROVED` + `isActive: true`: el elemento se puede elegir en solicitudes y reservas. Si además su categoría está activa, Samanta puede recibirlo (ver [Estados y transiciones](#estados-y-transiciones-1)).
+- `APPROVED` + `isActive: true`: el elemento se puede elegir en solicitudes y reservas. Si además su categoría está activa, Samanta puede recibirlo (ver [Estados y transiciones](#estados-y-transiciones)).
 - Pasar un elemento que Samanta veía a `DRAFT` o `REJECTED`, o aprobar uno nuevo que entra en su lista, deja desactualizados los borradores pendientes.
 - No guarda quién aprobó o rechazó, ni cuándo, ni por qué.
 
@@ -4508,6 +4734,7 @@ Lo devuelven `GET` y `PUT /restaurant-config`.
 | `latitude` | number | Sí | Latitud con hasta 7 decimales. `null` junto con `longitude`. |
 | `longitude` | number | Sí | Longitud con hasta 7 decimales. |
 | `whatsappNumber` | string | No | Número del negocio en E.164 (`+51987654321`). Solo informativo. |
+| `ownerWhatsappNumber` | string | Sí | Desde el 10/11: WhatsApp personal del propietario en E.164, al que se envían las solicitudes para aprobar ([03 › Envío al WhatsApp del propietario](#envío-al-whatsapp-del-propietario)). `null` si no está configurado. |
 | `email` | string | No | Correo de contacto, en minúsculas. |
 | `website` | string | Sí | Sitio web (http/https). |
 | `currency` | `CurrencyCode` | No | Moneda del restaurante. |
@@ -4737,7 +4964,7 @@ No tiene estados: existe (200) o no existe (404). El primer `PUT /restaurant-con
 3. **Búsqueda sin tildes:** `GET /commercial-items?search=` usa `contains` sin distinguir mayúsculas (ILIKE), pero sí distingue tildes: `cafe` no encuentra `Café`. ¿Se necesita una búsqueda insensible a tildes?
 4. **Categorías inactivas en solicitudes y reservas:** desactivar una categoría oculta sus elementos a Samanta e impide aprobarlos, pero las solicitudes y reservas siguen aceptando sus elementos activos y aprobados. ¿Es intencional, o el backend también debería rechazarlos?
 5. **Qué elementos ve Samanta:** recibe como máximo 30 elementos (por `displayOrder` e `id`, sin agrupar por categoría), con hasta 10 variantes activas y 10 FAQs cada uno. Ninguna ruta indica cuáles entran. ¿Se expondrá esa lista o un aviso de que el catálogo supera el límite?
-6. **Campos sin uso:** `responseTimeoutMinutes` y `approvalResponsibleId` se guardan, pero ningún proceso del backend los usa (tampoco `whatsappNumber`, `logoUrl`, `website`, `email` ni las coordenadas). ¿Qué flujo los usará (p. ej. la aprobación del dueño) y qué debe mostrar hoy la UI?
+6. **Campos sin uso:** `responseTimeoutMinutes` se guarda, pero ningún proceso del backend lo usa; `approvalResponsibleId` lo usa desde el 10/11 el envío al propietario (M9.1) (tampoco `whatsappNumber`, `logoUrl`, `website`, `email` ni las coordenadas). ¿Qué flujo los usará (p. ej. la aprobación del dueño) y qué debe mostrar hoy la UI?
 7. **Coordenadas muy pequeñas:** una `latitude` o `longitude` distinta de 0 con valor absoluto menor que 0,000001 que JavaScript escribe sin punto decimal (`1e-7`) provoca un 500 en la validación; con punto (`1.5e-7`) pasa aunque tenga más de 7 decimales. ¿Se corregirá en el backend? Mientras tanto, ft-crm las redondea (`normalizeCoordinate()`).
 8. **Concurrencia:** `PUT /restaurant-config` y `PATCH /commercial-items/:id` no tienen control de versión: gana la última escritura. ¿Se añadirá una comprobación (p. ej. de `updatedAt`) para avisar de cambios simultáneos?
 9. **Borrado:** no hay `DELETE` de categorías ni de elementos; solo se desactivan. ¿Es definitivo?
@@ -4856,6 +5083,8 @@ export interface RestaurantConfig {
   longitude: number | null;
   /** E.164: "+51987654321" */
   whatsappNumber: string;
+  /** WhatsApp personal del propietario para aprobar solicitudes (10/11), E.164; null si no está configurado. */
+  ownerWhatsappNumber: string | null;
   /** En minúsculas. */
   email: string;
   website: string | null;
@@ -4900,6 +5129,8 @@ export interface PutRestaurantConfigRequest {
   longitude?: number | null;
   /** E.164 sin espacios. */
   whatsappNumber: string;
+  /** E.164, distinto de whatsappNumber. Omitir conserva el guardado; null lo borra (10/11). */
+  ownerWhatsappNumber?: string | null;
   /** Se guarda recortado y en minúsculas. Máx. efectivo 254. */
   email: string;
   /** Mismas reglas que logoUrl. */
@@ -5260,6 +5491,7 @@ export interface ConfigCatalogRoutes {
 }
 ```
 
+
 ## Parte 03: Clientes, solicitudes de reserva y reservas (calendario)
 
 > Parte de la [referencia de la API de bk-crm para el frontend](#readme-api-de-bk-crm-para-el-frontend). Estado: 3 de noviembre de 2026.
@@ -5277,10 +5509,10 @@ Lo usan las pantallas de Clientes, Solicitudes, Calendario (día, semana y mes) 
 
 Secciones generales:
 - [Convenciones del módulo](#convenciones-del-módulo)
-- [Modelos](#modelos-2)
-- [Estados y transiciones](#estados-y-transiciones-2)
-- [Preguntas abiertas](#preguntas-abiertas-3)
-- [Tipos TypeScript](#tipos-typescript-2)
+- [Modelos](#modelos)
+- [Estados y transiciones](#estados-y-transiciones)
+- [Preguntas abiertas](#preguntas-abiertas)
+- [Tipos TypeScript](#tipos-typescript)
 
 Rutas:
 - [Crear cliente](#crear-cliente) — `POST /customers`
@@ -5303,6 +5535,7 @@ Rutas:
 - [Asignar o liberar responsable](#asignar-o-liberar-responsable) — `PATCH /reservations/:id/assignee`
 - [Agregar observación a la reserva](#agregar-observación-a-la-reserva) — `POST /reservations/:id/notes`
 - [Reprogramar reserva](#reprogramar-reserva) — `PATCH /reservations/:id/reschedule`
+- [Solicitudes que llegan de la web](#solicitudes-que-llegan-de-la-web) — sin rutas nuevas: el backend las crea desde el correo
 
 ### Convenciones del módulo
 
@@ -5550,7 +5783,7 @@ Orden: validación del body → reglas de contacto (en el orden de la tabla) →
 
 - Crea el cliente con `status: "NEW"` y `firstContactAt` igual a `lastContactAt`, con la hora del servidor.
 - No crea conversación. Si el teléfono quedó normalizado, los mensajes de WhatsApp de ese número se asocian a este cliente en vez de crear otro, y su conversación aparece en la Bandeja con el primer mensaje.
-- Un cliente creado a mano con `sourceChannel: "FACEBOOK"` no queda vinculado a Messenger: si esa persona escribe por Messenger, el backend crea otro cliente.
+- Un cliente creado a mano con `sourceChannel: "FACEBOOK"` o `"INSTAGRAM"` no queda vinculado a Messenger ni a Instagram: si esa persona escribe por ese canal, el backend crea otro cliente.
 - No envía mensajes ni correos.
 
 **Notas para el frontend**
@@ -5676,9 +5909,11 @@ Ninguno (solo lectura).
 - No envíes parámetros vacíos ni extra. `toSearch` ya omite `undefined`, `null` y los textos vacíos.
 - Clientes creados por los webhooks:
   - Messenger (`sourceChannel: "FACEBOOK"`): sin `phone` ni `email`. `firstName` trae el nombre completo que da Meta (p. ej. «Rosa Mamani») y `lastName` queda en `null`. Si Meta no da el nombre, ambos quedan en `null`.
+  - Instagram (`sourceChannel: "INSTAGRAM"`): igual que Messenger. `firstName` trae el nombre del perfil o, si no tiene, el usuario con arroba (`"@ana.q"`).
   - WhatsApp: `phone` con el formato `"+51912345678"` y sin nombre.
-  - Texto de respaldo: el teléfono, el email o «Cliente de Messenger». Hoy `customerName` muestra «Cliente sin nombre» cuando no hay nada.
-- `lastContactAt` cambia con cada mensaje entrante (WhatsApp o Messenger) y al registrar un interés. No cambia al editar el cliente, al cambiar su estado ni al enviarle mensajes.
+  - Texto de respaldo: el teléfono, el email, «Cliente de Messenger» o «Cliente de Instagram». ft-crm ya lo hace (`customerName` y `customerIdentity`).
+- Clientes creados por las reservas de la web (desde el 9/11): `sourceChannel: "WEBSITE"`, el nombre del formulario y su WhatsApp o su correo ([Solicitudes que llegan de la web](#solicitudes-que-llegan-de-la-web)).
+- `lastContactAt` cambia con cada mensaje entrante (WhatsApp, Messenger o Instagram), con cada reserva de la web (la hora en que llegó el correo) y al registrar un interés. No cambia al editar el cliente, al cambiar su estado ni al enviarle mensajes.
 - El listado no trae reservas, intereses ni conversación. ft-crm hace una llamada por fila para las columnas RESERVAS y CONSULTÓ.
 - `ClientesView` refresca cada 60 s y solo consulta si el rol puede ver Clientes.
 
@@ -5791,7 +6026,7 @@ Ninguno (solo lectura).
 
 | Campo | Tipo | Obligatorio | Reglas |
 |---|---|---|---|
-| `sourceChannel` | `ContactChannel` | No | Valor del enum; no admite `null`. En una identidad de Messenger solo se acepta `FACEBOOK`. |
+| `sourceChannel` | `ContactChannel` | No | Valor del enum; no admite `null`. En una identidad del proveedor solo se acepta su canal: `FACEBOOK` (Messenger) o `INSTAGRAM`. |
 | `firstName` | string \| null | No | Trim; de 1 a 100 caracteres. `null` lo borra. |
 | `lastName` | string \| null | No | Trim; de 1 a 100 caracteres. `null` lo borra. |
 | `phone` | string \| null | No | Mismas reglas que al crear. `null` borra el teléfono y también su país. |
@@ -5801,7 +6036,7 @@ Ninguno (solo lectura).
 
 Reglas del servicio:
 - Hay que enviar al menos un campo; `null` cuenta como campo.
-- El contacto se valida con el resultado final: tras el cambio, el cliente tiene que conservar un email o un teléfono normalizable. Las identidades de Messenger están exentas.
+- El contacto se valida con el resultado final: tras el cambio, el cliente tiene que conservar un email o un teléfono normalizable. Las identidades de Messenger e Instagram están exentas.
 - El teléfono y el email no pueden ser de otro cliente.
 - `status`, las fechas de contacto, los campos normalizados y cualquier otro campo responden 400.
 
@@ -5858,12 +6093,12 @@ Para cambiar un teléfono nacional, reenvía siempre el país: `{ "phone": "912 
 | 400 | `phoneCountry must be a string` · `phoneCountry must match /^[A-Z]{2}$/ regular expression` | No son dos letras. |
 | 400 | `email must be an email` · `email must be shorter than or equal to 320 characters` | Formato inválido o más de 320. |
 | 400 | `notes must be a string` · `notes should not be empty` · `notes must be shorter than or equal to 5000 characters` | No es texto, queda vacío o pasa de 5000. |
-| 400 | `No se puede cambiar el canal de una identidad de Messenger` | El cliente lo creó el webhook de Messenger y llega un `sourceChannel` distinto de `FACEBOOK`. |
+| 400 | `No se puede cambiar el canal de una identidad del proveedor` | El cliente lo creó el webhook de Messenger o el de Instagram y llega un `sourceChannel` distinto del suyo (`FACEBOOK` o `INSTAGRAM`). |
 | 400 | `phoneCountry debe ser un país ISO válido` | Dos letras que no son un país soportado. |
-| 400 | `phoneCountry requiere un teléfono` | Llega `phoneCountry` para un cliente sin teléfono, o un `phoneCountry` no nulo junto con `phone: null`. En este último caso, si el cliente quedaría sin email (y no es de Messenger), responde antes el error de contacto. |
+| 400 | `phoneCountry requiere un teléfono` | Llega `phoneCountry` para un cliente sin teléfono, o un `phoneCountry` no nulo junto con `phone: null`. En este último caso, si el cliente quedaría sin email (y no es de Messenger ni de Instagram), responde antes el error de contacto. |
 | 400 | `El teléfono tiene un formato inválido` | Caracteres no permitidos, menos de 6 dígitos o más de 15. |
 | 400 | `El teléfono no es válido para el país indicado` | El número no es válido (con `+`) o no es válido para el país. |
-| 400 | `Proporciona un email válido o un teléfono internacional; para un número nacional indica phoneCountry` | Tras el cambio, el cliente quedaría sin email y sin teléfono normalizable (p. ej. `{ "email": null }` en un cliente sin teléfono, o un número nacional sin `phoneCountry`). No aplica a las identidades de Messenger. |
+| 400 | `Proporciona un email válido o un teléfono internacional; para un número nacional indica phoneCountry` | Tras el cambio, el cliente quedaría sin email y sin teléfono normalizable (p. ej. `{ "email": null }` en un cliente sin teléfono, o un número nacional sin `phoneCountry`). No aplica a las identidades de Messenger ni de Instagram. |
 | 400 | `Los campos de texto no pueden estar vacíos` · `El correo no es válido` · `Los datos o referencias del cliente son inválidos` | Defensivos. |
 | 401 | `Tu sesión terminó. Vuelve a iniciar sesión.` · `Inicia sesión para continuar.` | Los responde el BFF. Ver [Convenciones del módulo](#errores-que-ves-desde-el-navegador). |
 | 403 | `No tienes permisos para realizar esta acción` | El usuario no tiene ADMIN ni OPERATOR (p. ej. solo OWNER o SUPPORT). |
@@ -5874,7 +6109,7 @@ Para cambiar un teléfono nacional, reenvía siempre el país: `{ "phone": "912 
 | 409 | `Conflicto concurrente; vuelve a intentarlo` | La transacción siguió en conflicto tras 3 intentos. |
 | 413 | `El cuerpo de la petición supera el tamaño máximo permitido` | El body pasa de 100 kb. |
 
-Orden: `:id` y validación del body → body vacío → cliente (404) → canal de Messenger → reglas de contacto → `phoneCountry` con `phone: null` → duplicados (409).
+Orden: `:id` y validación del body → body vacío → cliente (404) → canal de la identidad del proveedor → reglas de contacto → `phoneCountry` con `phone: null` → duplicados (409).
 
 **Efectos**
 
@@ -5884,15 +6119,15 @@ Orden: `:id` y validación del body → body vacío → cliente (404) → canal 
   - Borrar el teléfono, o dejar un número nacional sin `phoneCountry`, hace que `POST /conversations/:id/messages` responda 400 `Conversación sin destinatario habilitado`.
   - Cambiar el número hace que las respuestas vayan al número nuevo. La ventana queda cerrada (409 `Ventana de WhatsApp cerrada; se requiere una plantilla aprobada`) hasta que ese número escriba.
   - Si el número anterior vuelve a escribir, el backend crea otro cliente con ese número.
-- **Messenger.** Las respuestas van al identificador de Messenger, que no se edita: cambiar el teléfono o el email no las afecta. El nombre automático solo se aplica a clientes con `firstName` y `lastName` en `null`: si les pones un nombre, se respeta; si borras ambos, el siguiente mensaje de Messenger puede volver a llenar `firstName`.
+- **Messenger e Instagram.** Las respuestas van al identificador del cliente en la página (PSID) o en la cuenta de Instagram (IGSID), que no se edita: cambiar el teléfono o el email no las afecta. El nombre automático solo se aplica a clientes con `firstName` y `lastName` en `null`: si les pones un nombre, se respeta; si borras ambos, el siguiente mensaje de Messenger o Instagram puede volver a llenar `firstName`.
 
 **Notas para el frontend**
 
 - Envía solo los campos modificados. Omitir conserva; `null` borra (salvo `sourceChannel`).
 - Teléfono nacional: cada vez que envíes `phone`, reenvía `phoneCountry` aunque no haya cambiado. Si no lo haces, el país se borra y el número deja de estar normalizado; si además el cliente no tiene email, la respuesta es 400.
 - Si el cliente tiene conversación de WhatsApp, avisa antes de cambiar o borrar su teléfono (ver Efectos).
-- Identidad de Messenger: la respuesta no indica si un cliente `FACEBOOK` la tiene, así que no puedes saber de antemano si el canal está bloqueado ([pregunta abierta](#preguntas-abiertas-3)). Si llega el 400 `No se puede cambiar el canal de una identidad de Messenger`, muestra el mensaje y devuelve el selector a `FACEBOOK`. Esas identidades sí admiten agregar o borrar teléfono y email.
-- Un cliente creado a mano con `FACEBOOK` no es una identidad de Messenger: le aplica la regla de contacto normal y puede cambiar de canal.
+- Identidad del proveedor: la respuesta no indica si un cliente `FACEBOOK` o `INSTAGRAM` la tiene, así que no puedes saber de antemano si el canal está bloqueado ([pregunta abierta](#preguntas-abiertas)). Si llega el 400 `No se puede cambiar el canal de una identidad del proveedor`, muestra el mensaje y devuelve el selector al canal anterior (`FACEBOOK` o `INSTAGRAM`). Esas identidades sí admiten agregar o borrar teléfono y email.
+- Un cliente creado a mano con `FACEBOOK` o `INSTAGRAM` no es una identidad del proveedor: le aplica la regla de contacto normal, puede cambiar de canal y no tiene conversación a la que responder.
 - No hay fusión: si el teléfono o el email ya son de otro cliente, la respuesta es 409. Ofrece abrir ese cliente.
 - Para actualizar la caché sin perder los intereses: `setQueryData<CustomerDetail>(qk.customer(id), (old) => (old ? { ...old, ...updated } : old))`.
 
@@ -5969,7 +6204,7 @@ Viaja como `PATCH /api/backend/customers/3f6c2a8e-91b4-4d2f-8a7e-5c1d9b0e7f42/st
 
 **Notas para el frontend**
 
-- No hay reglas de transición: el backend acepta pasar de cualquier estado a cualquier otro, incluido el mismo. El flujo lo decide la UI (ver [Estados y transiciones](#estados-y-transiciones-2)).
+- No hay reglas de transición: el backend acepta pasar de cualquier estado a cualquier otro, incluido el mismo. El flujo lo decide la UI (ver [Estados y transiciones](#estados-y-transiciones)).
 - El estado nunca cambia solo. Crear una solicitud o una reserva, o recibir mensajes, no lo modifica: el código tiene esa integración pendiente. Si la UI quiere marcar `REQUESTED_RESERVATION` al crear una solicitud, tiene que llamar a esta ruta aparte (decisión abierta).
 - Muestra el selector solo a ADMIN y OPERATOR (`can(roles, "customer.edit")`). Usa las etiquetas de `CUSTOMER_STATUS` de `src/lib/domain/statuses.ts`.
 - Trata el 404 por su código (`error.isNotFound`), no por el texto.
@@ -6128,6 +6363,7 @@ Sin cuerpo. `apiFetch` devuelve `undefined`.
 | `customerId` | `Uuid` | Sí | Cliente existente. No admite `null`. |
 | `sourceChannel` | `ContactChannel` | Sí | Canal por el que llegó la solicitud. No se hereda del cliente. No admite `null`. |
 | `commercialItemId` | `Uuid` \| null | No | Elemento existente, activo (`isActive`) y `APPROVED`. |
+| `conversationId` | `Uuid` \| null | No | Desde el 10/11. Conversación existente **del mismo cliente** (`customerId`). Vincula la solicitud a esa conversación de la Bandeja. Puede ser de otro canal que `sourceChannel`. |
 | `reservationAt` | `IsoDateTime` \| null | No | ISO 8601 con segundos y zona: `YYYY-MM-DDTHH:mm:ss[.sss]` más `Z` o `±HH:mm` (regex `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z\|[+-]\d{2}:\d{2})$`). Fecha real y estrictamente posterior a la hora del servidor. |
 | `numberOfPeople` | number \| null | No | Entero JSON (no texto) de 1 a 2147483647. El máximo es técnico, no un aforo. |
 | `quotedPrice` | `MoneyString` \| null | No | Texto decimal que cumple `^(?:0\|[1-9]\d{0,7})(?:\.\d{1,2})?$`: de `"0"` a `"99999999.99"`, hasta 2 decimales, sin signo, sin ceros a la izquierda y sin exponente. `"150.5"` es válido y vuelve como `"150.50"`. |
@@ -6181,6 +6417,7 @@ No envía `currency`: el backend toma la del restaurante (`PEN`).
   "code": "RES-2026-000042",
   "customerId": "3f6c2a8e-91b4-4d2f-8a7e-5c1d9b0e7f42",
   "commercialItemId": "6a2d9e14-7c3b-4f85-b0e2-1d8c4a9f3e57",
+  "conversationId": null,
   "sourceChannel": "PHONE",
   "reservationAt": "2026-11-08T01:00:00.000Z",
   "numberOfPeople": 4,
@@ -6219,12 +6456,14 @@ No envía `currency`: el backend toma la del restaurante (`PEN`).
 | 400 | `customerId must be a UUID` | Falta, es `null` o no es un UUID. |
 | 400 | `sourceChannel must be one of the following values: WHATSAPP, FACEBOOK, INSTAGRAM, WEBSITE, PHONE, EMAIL, OTHER` | Falta, es `null` o no está en el enum. |
 | 400 | `commercialItemId must be a UUID` | No es un UUID. |
+| 400 | `conversationId must be a UUID` | No es un UUID. |
 | 400 | `reservationAt must be a string` · `reservationAt must be a valid ISO 8601 date string` · `reservationAt must match /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z\|[+-]\d{2}:\d{2})$/ regular expression` | No es texto (p. ej. un timestamp numérico), no es una fecha real o le faltan los segundos o la zona. |
 | 400 | `numberOfPeople must be an integer number` · `numberOfPeople must not be less than 1` · `numberOfPeople must not be greater than 2147483647` | No es un entero JSON (`"4"` da los tres mensajes), es menor que 1 o pasa del máximo. |
 | 400 | `quotedPrice must be a string` · `quotedPrice must match /^(?:0\|[1-9]\d{0,7})(?:\.\d{1,2})?$/ regular expression` | Llega como número (`150`) o con otro formato (`"-1.00"`, `"1.234"`, `"0150.00"`, `"1e2"`). |
 | 400 | `currency must be one of the following values: PEN, USD` | Otra moneda (p. ej. `EUR`). |
 | 400 | `comments must be a string` · `comments should not be empty` · `comments must be shorter than or equal to 5000 characters` | Igual para `specialRequirements`. |
 | 400 | `El elemento comercial debe estar activo y aprobado` | El elemento está inactivo o no está `APPROVED`. |
+| 400 | `La conversación pertenece a otro cliente` | `conversationId` es de una conversación de otro cliente. |
 | 400 | `La fecha de reserva debe ser válida y futura` | `reservationAt` no es posterior a la hora del servidor. |
 | 400 | `El precio y la moneda deben estar presentes juntos` | Llega `currency` sin `quotedPrice`, o `quotedPrice` con `currency: null`. |
 | 400 | `Datos o relaciones de reserva inválidos` | Defensivo: la base de datos rechazó una clave foránea. |
@@ -6232,25 +6471,27 @@ No envía `currency`: el backend toma la del restaurante (`PEN`).
 | 403 | `No tienes permisos para realizar esta acción` | El usuario no tiene ADMIN ni OPERATOR (p. ej. solo OWNER o SUPPORT). |
 | 404 | `Cliente no encontrado` | `customerId` no existe. |
 | 404 | `Elemento comercial no encontrado` | `commercialItemId` no existe. |
+| 404 | `Conversación no encontrada` | `conversationId` no existe. |
 | 409 | `Configura el restaurante antes de crear solicitudes o reservas` | Aún no existe la configuración del restaurante (`PUT /restaurant-config`). Se comprueba primero. |
 | 409 | `Conflicto concurrente; vuelve a intentarlo` | La transacción siguió en conflicto tras 3 intentos. |
 | 409 | `El código o la solicitud ya están vinculados a una reserva` | Defensivo: colisión de un valor único en la base de datos. |
 | 413 | `El cuerpo de la petición supera el tamaño máximo permitido` | El body pasa de 100 kb. |
 | 503 | `La zona horaria del restaurante no es válida` | Caso límite: el `timeZone` guardado no es una zona IANA válida. `PUT /restaurant-config` ya la valida. |
 
-Orden: configuración (409) → cliente (404) → elemento (404 o 400) → fecha futura (400) → precio y moneda (400) → código (503).
+Orden: configuración (409) → cliente (404) → elemento (404 o 400) → conversación (404 o 400) → fecha futura (400) → precio y moneda (400) → código (503).
 
 **Efectos**
 
 - Crea la solicitud con su `code` `RES-<año>-<secuencia>`:
   - La secuencia es global, tiene al menos 6 dígitos y no se reinicia cada año. Puede tener saltos: un intento fallido también consume un número.
   - El año es el de la creación en la zona horaria del restaurante.
+- No escribe en el historial de estados: el historial solo guarda **cambios** de estado ([`ReservationRequestStatusEntry`](#reservationrequeststatusentry)).
 - No modifica al cliente: ni su estado ni sus fechas de contacto.
 - No aparece en el calendario (`GET /reservations` solo lee reservas) y no avisa a nadie: el envío al dueño no existe todavía.
 
 **Notas para el frontend**
 
-- Es la única forma de crear solicitudes: ni Samanta ni los webhooks las crean. ft-crm aún no tiene el formulario «Nueva solicitud», y el panel de la Bandeja dice que «Samanta la crea…», lo que no ocurre en modo live.
+- Además de esta ruta, desde el 9/11 el backend crea solicitudes con las reservas que llegan de la web por correo ([Solicitudes que llegan de la web](#solicitudes-que-llegan-de-la-web)) y, desde el 10/11, Samanta automática las crea cuando el cliente confirma un resumen en la conversación ([04 › Solicitudes que registra Samanta](#solicitudes-que-registra-samanta)), ya vinculadas a ella (`conversationId`). ft-crm aún no tiene el formulario «Nueva solicitud».
 - Arma `reservationAt` con la fecha y la hora que elige la persona en la zona del restaurante y conviértelo a un instante. `toISOString()` sirve.
 - Envía `quotedPrice` como texto. Para el selector de moneda, propone por defecto el `currency` de `GET /restaurant-config`.
 - En el selector de elementos, ofrece solo los activos y aprobados: `catalogApi.items({ isActive: true, approvalStatus: "APPROVED" })`.
@@ -6279,6 +6520,7 @@ Orden: configuración (409) → cliente (404) → elemento (404 o 400) → fecha
 | `status` | `ReservationRequestStatus` | No | — | Un solo valor de los 9 del enum. |
 | `channel` | `ContactChannel` | No | — | Filtra por el `sourceChannel` de la solicitud. |
 | `commercialItemId` | `Uuid` | No | — | Solicitudes de ese elemento comercial. |
+| `conversationId` | `Uuid` | No | — | Desde el 10/11. Solicitudes vinculadas a esa conversación (p. ej. para mostrarlas en la Bandeja). |
 | `search` | string | No | — | Trim; de 1 a 200 caracteres. Coincidencia parcial y sin distinguir mayúsculas en `code` y en el nombre y apellido del cliente. En el `phone` del cliente, coincidencia con el texto tal como se guardó; y, si el texto tiene dígitos, en su teléfono normalizado. No busca por email. |
 
 **Ejemplo de petición**
@@ -6308,6 +6550,7 @@ La respuesta de ejemplo corresponde a `requestsApi.list({ page: 1, limit: 2 })`,
       "code": "RES-2026-000043",
       "customerId": "b8e1d4c7-2a9f-4e63-9d15-7f0a3c6b2e81",
       "commercialItemId": null,
+      "conversationId": null,
       "sourceChannel": "FACEBOOK",
       "reservationAt": null,
       "numberOfPeople": null,
@@ -6332,6 +6575,7 @@ La respuesta de ejemplo corresponde a `requestsApi.list({ page: 1, limit: 2 })`,
       "code": "RES-2026-000042",
       "customerId": "3f6c2a8e-91b4-4d2f-8a7e-5c1d9b0e7f42",
       "commercialItemId": "6a2d9e14-7c3b-4f85-b0e2-1d8c4a9f3e57",
+      "conversationId": null,
       "sourceChannel": "PHONE",
       "reservationAt": "2026-11-08T01:00:00.000Z",
       "numberOfPeople": 4,
@@ -6372,7 +6616,7 @@ La primera es de un cliente de Messenger, todavía sin fecha ni número de perso
 | 400 | `property <parámetro> should not exist` | Llega un parámetro no declarado (p. ej. `orderBy`). |
 | 400 | `page must be an integer number` · `page must not be less than 1` · `page must not be greater than 1000000` | `page` no es un entero entre 1 y 1 000 000. |
 | 400 | `limit must be an integer number` · `limit must not be less than 1` · `limit must not be greater than 100` | `limit` no es un entero entre 1 y 100. |
-| 400 | `customerId must be a UUID` · `commercialItemId must be a UUID` | No son UUID. |
+| 400 | `customerId must be a UUID` · `commercialItemId must be a UUID` · `conversationId must be a UUID` | No son UUID. |
 | 400 | `dateFrom must be a string` · `dateFrom must be a valid ISO 8601 date string` · `dateFrom must match /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z\|[+-]\d{2}:\d{2})$/ regular expression` | Parámetro repetido, fecha imposible o sin segundos ni zona. Un `+` sin codificar llega como espacio y da los dos últimos. Los mismos mensajes existen para `dateTo`. |
 | 400 | `status must be one of the following values: INCOMPLETE_DATA, READY_TO_SEND, SENT_TO_OWNER, WAITING_RESPONSE, ACCEPTED, REJECTED, MODIFICATION_REQUESTED, RENEGOTIATING, CANCELLED` | Valor fuera del enum. |
 | 400 | `channel must be one of the following values: WHATSAPP, FACEBOOK, INSTAGRAM, WEBSITE, PHONE, EMAIL, OTHER` | Valor fuera del enum. |
@@ -6391,10 +6635,10 @@ Ninguno (solo lectura).
 - El rango filtra por `reservationAt`, no por `createdAt`. Con un rango, las solicitudes sin fecha no aparecen. Calcula los límites como medianoche en la zona del restaurante, igual que el calendario.
 - Estadísticas (`EstadisticasView`) pide las solicitudes del periodo con este rango: las cuenta por fecha de reserva, no por fecha de alta, y deja fuera las que no tienen `reservationAt`.
 - `status` acepta un solo valor. Para una pestaña con varios estados hay que pedir cada uno (es lo que hace la pestaña Esperando de `SolicitudesView`).
-- Con el backend actual solo se alcanzan `INCOMPLETE_DATA`, `READY_TO_SEND` y `CANCELLED`. Los KPI y las pestañas Esperando, Aceptadas y Rechazadas siempre darán 0 (ver [Estados y transiciones](#estados-y-transiciones-2)).
+- Con el backend actual solo se alcanzan `INCOMPLETE_DATA`, `READY_TO_SEND` y `CANCELLED`. Los KPI y las pestañas Esperando, Aceptadas y Rechazadas siempre darán 0 (ver [Estados y transiciones](#estados-y-transiciones)).
 - Para un conteo barato usa `limit: 1` y lee `pagination.total`.
 - Las filas y el total se leen en paralelo, fuera de una transacción: con escrituras simultáneas, el total puede no coincidir un momento con las filas.
-- `customer` es un resumen. Un cliente de Messenger no trae `phone` ni `email` salvo que se los hayan agregado en el CRM, y puede traer `firstName` en `null` si Meta no dio el nombre.
+- `customer` es un resumen. Un cliente de Messenger o Instagram no trae `phone` ni `email` salvo que se los hayan agregado en el CRM, y puede traer `firstName` en `null` si Meta no dio el nombre.
 
 ### Ver detalle de solicitud de reserva
 `GET /reservation-requests/:id`
@@ -6402,8 +6646,8 @@ Ninguno (solo lectura).
 | | |
 |---|---|
 | Roles | ADMIN, OWNER, OPERATOR |
-| Respuesta | 200 · `ReservationRequest` |
-| ft-crm | `requestsApi.get(id: string): Promise<ReservationRequest>` · existe (sin pantalla que la use) |
+| Respuesta | 200 · `ReservationRequestDetail` (desde el 10/11; antes `ReservationRequest`) |
+| ft-crm | `requestsApi.get(id: string): Promise<ReservationRequestDetail>` · existe (sin pantalla que la use); cambia el tipo de retorno |
 | Caché | `qk.request(id)` → `["reservation-requests", "detail", id]` · **nueva**. Queda dentro de `qk.requestsAll`. |
 
 **Parámetros de ruta**
@@ -6420,6 +6664,7 @@ Ninguno (solo lectura).
   "code": "RES-2026-000042",
   "customerId": "3f6c2a8e-91b4-4d2f-8a7e-5c1d9b0e7f42",
   "commercialItemId": "6a2d9e14-7c3b-4f85-b0e2-1d8c4a9f3e57",
+  "conversationId": null,
   "sourceChannel": "PHONE",
   "reservationAt": "2026-11-08T01:00:00.000Z",
   "numberOfPeople": 4,
@@ -6444,8 +6689,40 @@ Ninguno (solo lectura).
     "type": "DISH",
     "isActive": true,
     "approvalStatus": "APPROVED"
-  }
+  },
+  "statusHistory": [],
+  "reservation": null,
+  "ownerMessage": null,
+  "customerNoticeMessage": null,
+  "customerNoticeError": null
 }
+```
+
+Esta solicitud se creó ya completa y no ha cambiado de estado: `statusHistory` está vacío. El de una solicitud que se completó y después se canceló:
+
+```json
+"statusHistory": [
+  {
+    "id": "9d0f5a3e-6b1c-4e2a-8f7d-3c4b5a6e7f81",
+    "previousStatus": "INCOMPLETE_DATA",
+    "newStatus": "READY_TO_SEND",
+    "actorType": "USER",
+    "actorId": "e2b7c9d1-5f3a-4c8e-9b6d-1a2f3e4d5c6b",
+    "reason": null,
+    "createdAt": "2026-11-03T03:11:40.502Z",
+    "actor": { "id": "e2b7c9d1-5f3a-4c8e-9b6d-1a2f3e4d5c6b", "firstName": "Lucía", "lastName": "Torres" }
+  },
+  {
+    "id": "1a7e3c9b-2d4f-4b6a-8c0e-5f9d7b3a1c24",
+    "previousStatus": "READY_TO_SEND",
+    "newStatus": "CANCELLED",
+    "actorType": "USER",
+    "actorId": "e2b7c9d1-5f3a-4c8e-9b6d-1a2f3e4d5c6b",
+    "reason": "El cliente reservó por teléfono",
+    "createdAt": "2026-11-03T03:12:09.880Z",
+    "actor": { "id": "e2b7c9d1-5f3a-4c8e-9b6d-1a2f3e4d5c6b", "firstName": "Lucía", "lastName": "Torres" }
+  }
+]
 ```
 
 **Errores**
@@ -6463,9 +6740,13 @@ Ninguno (solo lectura).
 
 **Notas para el frontend**
 
-- Devuelve el mismo recurso que el listado: `customer` es un resumen (`id`, `firstName`, `lastName`, `phone`, `email`) y `commercialItem` es `null` si no hay elemento.
+- Devuelve el recurso del listado más `statusHistory` ([`ReservationRequestDetail`](#reservationrequestdetail)): `customer` es un resumen (`id`, `firstName`, `lastName`, `phone`, `email`) y `commercialItem` es `null` si no hay elemento. El listado y las escrituras **no** traen `statusHistory`.
+- `statusHistory` va por `createdAt` ascendente (luego `id`), sin paginar. Solo tiene cambios reales de estado: la creación y las ediciones que no cambian el estado no dejan entrada. Las solicitudes anteriores al 10/11 (también las importadas de la web) empiezan con el historial vacío.
+- Muestra quién hizo cada cambio con `actor` (`null` si `actorType` es `SYSTEM`). Hoy se generan entradas `USER`, `SYSTEM` (envío al propietario) y `OWNER` (sus respuestas por WhatsApp); `SAMANTA` todavía no.
+- Tras editar o cancelar, invalida `qk.request(id)`: la respuesta de la escritura no trae el historial.
 - Úsalo para abrir una solicitud por id (p. ej. desde un enlace) sin depender de la página del listado en la que esté.
 - Muestra las acciones de editar y cancelar solo si `status` es `INCOMPLETE_DATA` o `READY_TO_SEND` y el rol es ADMIN u OPERATOR. Editar en otro estado responde 409. Cancelar una solicitud ya cancelada responde 200 sin cambios; en los demás estados, 409.
+- Desde el 10/11, a ADMIN y OWNER muéstrales también [Aprobar](#aprobar-solicitud-de-reserva) (en `READY_TO_SEND`) y [Rechazar](#rechazar-solicitud-de-reserva) (en `INCOMPLETE_DATA` o `READY_TO_SEND`). El detalle trae `reservation`: la reserva creada al aprobar (`{ id, code, status, reservationAt }`), o `null`. Úsala para enlazar al calendario.
 
 ### Editar solicitud de reserva
 `PATCH /reservation-requests/:id`
@@ -6475,7 +6756,7 @@ Ninguno (solo lectura).
 | Roles | ADMIN, OPERATOR |
 | Respuesta | 200 · `ReservationRequest` |
 | ft-crm | `requestsApi.update(id: string, body: UpdateReservationRequestBody): Promise<ReservationRequest>` · **nueva** |
-| Caché | Guarda la respuesta en `qk.request(id)` (nueva) e invalida `qk.requestsAll` y `qk.statsAll` (nueva). |
+| Caché | Invalida `qk.requestsAll` (incluye `qk.request(id)`, que se vuelve a pedir con su `statusHistory`) y `qk.statsAll` (nueva). No guardes la respuesta en `qk.request(id)`: no trae `statusHistory`. |
 
 **Parámetros de ruta**
 
@@ -6490,6 +6771,7 @@ Ninguno (solo lectura).
 | `customerId` | `Uuid` | No | Cliente existente; no admite `null`. Cambiarlo pasa la solicitud a otro cliente. |
 | `sourceChannel` | `ContactChannel` | No | Valor del enum; no admite `null`. |
 | `commercialItemId` | `Uuid` \| null | No | Si cambia, el nuevo elemento debe existir, estar activo y `APPROVED`. Reenviar el actual es válido aunque ya esté inactivo. `null` lo quita. |
+| `conversationId` | `Uuid` \| null | No | Desde el 10/11. Conversación existente del cliente de la solicitud. `null` desvincula. Si cambias `customerId` y la solicitud tiene una conversación de otro cliente, envía también `conversationId` (otra o `null`). |
 | `reservationAt` | `IsoDateTime` \| null | No | Mismo formato con segundos y zona. Si llega, tiene que ser futura, aunque sea la misma fecha que ya tenía. `null` la borra. |
 | `numberOfPeople` | number \| null | No | Entero JSON de 1 a 2147483647. `null` lo borra. |
 | `quotedPrice` | `MoneyString` \| null | No | Mismo formato que al crear. `null` borra el precio y, si no envías `currency`, también la moneda. |
@@ -6540,6 +6822,7 @@ Viaja como `PATCH /api/backend/reservation-requests/c7a3e9f1-4b2d-4e8a-9f60-2d5b
   "code": "RES-2026-000042",
   "customerId": "3f6c2a8e-91b4-4d2f-8a7e-5c1d9b0e7f42",
   "commercialItemId": "6a2d9e14-7c3b-4f85-b0e2-1d8c4a9f3e57",
+  "conversationId": null,
   "sourceChannel": "PHONE",
   "reservationAt": "2026-11-08T01:00:00.000Z",
   "numberOfPeople": 5,
@@ -6583,7 +6866,9 @@ Viaja como `PATCH /api/backend/reservation-requests/c7a3e9f1-4b2d-4e8a-9f60-2d5b
 | 400 | `currency must be one of the following values: PEN, USD` | Otra moneda. |
 | 400 | `comments must be a string` · `comments should not be empty` · `comments must be shorter than or equal to 5000 characters` | Igual para `specialRequirements`. |
 | 400 | `Proporciona al menos un campo para actualizar` | El body está vacío (`{}`). Se comprueba antes de buscar la solicitud. |
+| 400 | `conversationId must be a UUID` | No es un UUID. |
 | 400 | `El elemento comercial debe estar activo y aprobado` | El nuevo `commercialItemId` está inactivo o no está `APPROVED`. |
+| 400 | `La conversación pertenece a otro cliente` | La conversación que quedaría vinculada (la enviada o la actual, si cambias `customerId`) es de otro cliente. |
 | 400 | `La fecha de reserva debe ser válida y futura` | El `reservationAt` enviado no es futuro (también si es la misma fecha, ya pasada). |
 | 400 | `El precio y la moneda deben estar presentes juntos` | El precio y la moneda no quedan coherentes (ver la tabla de arriba). |
 | 400 | `Datos o relaciones de reserva inválidos` | Defensivo: la base de datos rechazó una clave foránea. |
@@ -6592,6 +6877,7 @@ Viaja como `PATCH /api/backend/reservation-requests/c7a3e9f1-4b2d-4e8a-9f60-2d5b
 | 404 | `Solicitud de reserva no encontrada` | La solicitud no existe. |
 | 404 | `Cliente no encontrado` | El nuevo `customerId` no existe. |
 | 404 | `Elemento comercial no encontrado` | El nuevo `commercialItemId` no existe. |
+| 404 | `Conversación no encontrada` | El `conversationId` enviado no existe. |
 | 404 | `Solicitud o reserva no encontrada` | Defensivo. |
 | 409 | `La solicitud no admite modificaciones en su estado actual` | La solicitud no está en `INCOMPLETE_DATA` ni en `READY_TO_SEND` (p. ej. está `CANCELLED`). |
 | 409 | `Configura el restaurante antes de crear solicitudes o reservas` | Se fija un precio en una solicitud sin moneda, sin enviar `currency`, y el restaurante no está configurado. |
@@ -6599,11 +6885,12 @@ Viaja como `PATCH /api/backend/reservation-requests/c7a3e9f1-4b2d-4e8a-9f60-2d5b
 | 409 | `El código o la solicitud ya están vinculados a una reserva` | Defensivo. |
 | 413 | `El cuerpo de la petición supera el tamaño máximo permitido` | El body pasa de 100 kb. |
 
-Orden: `:id` y validación del body → body vacío → solicitud (404) → estado (409) → cliente nuevo (404) → elemento nuevo (404 o 400) → fecha futura (400) → precio y moneda (409 o 400).
+Orden: `:id` y validación del body → body vacío → solicitud (404) → estado (409) → cliente nuevo (404) → elemento nuevo (404 o 400) → conversación (404 o 400) → fecha futura (400) → precio y moneda (409 o 400).
 
 **Efectos**
 
 - Actualiza los campos enviados, recalcula `status` (`INCOMPLETE_DATA` ⇄ `READY_TO_SEND`) y cambia `updatedAt`.
+- Si `status` cambia, agrega una entrada a `statusHistory` en la misma transacción (`actorType: "USER"`, el usuario del token, `reason: null`). Si no cambia, no agrega nada.
 - No modifica al cliente ni crea reservas.
 
 **Notas para el frontend**
@@ -6621,8 +6908,8 @@ Orden: `:id` y validación del body → body vacío → solicitud (404) → esta
 |---|---|
 | Roles | ADMIN, OPERATOR |
 | Respuesta | 200 · `ReservationRequest` |
-| ft-crm | `requestsApi.cancel(id: string): Promise<ReservationRequest>` · existe (sin pantalla que la use) |
-| Caché | Guarda la respuesta en `qk.request(id)` (nueva) e invalida `qk.requestsAll` y `qk.statsAll` (nueva). |
+| ft-crm | `requestsApi.cancel(id: string, reason?: string): Promise<ReservationRequest>` · existe (sin pantalla que la use); `reason` es nuevo y opcional |
+| Caché | Invalida `qk.requestsAll` (incluye `qk.request(id)`, que se vuelve a pedir con su `statusHistory`) y `qk.statsAll` (nueva). No guardes la respuesta en `qk.request(id)`: no trae `statusHistory`. |
 
 **Parámetros de ruta**
 
@@ -6635,6 +6922,7 @@ Orden: `:id` y validación del body → body vacío → solicitud (404) → esta
 | Campo | Tipo | Obligatorio | Reglas |
 |---|---|---|---|
 | `status` | `"CANCELLED"` | Sí | Único valor aceptado. Cualquier otro estado, `null` o un campo extra responden 400. |
+| `reason` | string \| null | No | Desde el 10/11. Motivo de la cancelación; trim, de 1 a 1000 caracteres. Se guarda en `statusHistory`. |
 
 **Ejemplo de petición**
 
@@ -6656,6 +6944,7 @@ Viaja como `PATCH /api/backend/reservation-requests/4e1b8d6f-0a3c-4f92-87d5-b6c2
   "code": "RES-2026-000043",
   "customerId": "b8e1d4c7-2a9f-4e63-9d15-7f0a3c6b2e81",
   "commercialItemId": null,
+  "conversationId": null,
   "sourceChannel": "FACEBOOK",
   "reservationAt": null,
   "numberOfPeople": null,
@@ -6682,21 +6971,23 @@ Viaja como `PATCH /api/backend/reservation-requests/4e1b8d6f-0a3c-4f92-87d5-b6c2
 | Código | Mensaje | Cuándo |
 |---|---|---|
 | 400 | `Validation failed (uuid is expected)` | `:id` no es un UUID. |
-| 400 | `property <campo> should not exist` | Llega otro campo además de `status`. |
+| 400 | `property <campo> should not exist` | Llega otro campo además de `status` y `reason`. |
 | 400 | `status must be one of the following values: CANCELLED` | Falta, es `null` o llega otro valor (`READY_TO_SEND`, `ACCEPTED`, `REJECTED`…). |
+| 400 | `reason must be a string` · `reason should not be empty` · `reason must be shorter than or equal to 1000 characters` | `reason` no es texto, está vacío o solo tiene espacios, o pasa de 1000 caracteres. |
 | 400 | `Solo se permite cancelar solicitudes en esta fase` | Defensivo: la validación del body lo intercepta antes. |
 | 401 | `Tu sesión terminó. Vuelve a iniciar sesión.` · `Inicia sesión para continuar.` | Los responde el BFF. Ver [Convenciones del módulo](#errores-que-ves-desde-el-navegador). |
 | 403 | `No tienes permisos para realizar esta acción` | El usuario no tiene ADMIN ni OPERATOR (p. ej. solo OWNER o SUPPORT). |
 | 404 | `Solicitud de reserva no encontrada` | La solicitud no existe. |
 | 404 | `Solicitud o reserva no encontrada` | Defensivo. |
-| 409 | `La solicitud no admite modificaciones en su estado actual` | La solicitud está en un estado distinto de `INCOMPLETE_DATA`, `READY_TO_SEND` o `CANCELLED`. Hoy ninguna ruta lleva a esos estados. |
+| 409 | `La solicitud no admite modificaciones en su estado actual` | La solicitud está en un estado distinto de `INCOMPLETE_DATA`, `READY_TO_SEND` o `CANCELLED` (p. ej. `ACCEPTED` o `REJECTED`, desde el 10/11). Una aprobada se anula cancelando su reserva en el calendario. |
 | 409 | `Conflicto concurrente; vuelve a intentarlo` | La transacción siguió en conflicto tras 3 intentos. |
 | 413 | `El cuerpo de la petición supera el tamaño máximo permitido` | El body pasa de 100 kb. |
 
 **Efectos**
 
 - Pasa la solicitud a `CANCELLED` y cambia `updatedAt`. Es un estado final: la solicitud no se puede editar ni reactivar.
-- Si ya estaba cancelada, responde 200 con el mismo recurso y el mismo `updatedAt` (idempotente).
+- En la misma transacción agrega a `statusHistory` el cambio (`<estado anterior>` → `CANCELLED`), con `actorType: "USER"`, el usuario del token y el `reason` enviado.
+- Si ya estaba cancelada, responde 200 con el mismo recurso y el mismo `updatedAt` (idempotente) y no agrega otra entrada al historial, aunque el `reason` sea distinto. Dos cancelaciones simultáneas dejan una sola entrada.
 - No borra la solicitud ni toca al cliente.
 
 **Notas para el frontend**
@@ -6704,7 +6995,183 @@ Viaja como `PATCH /api/backend/reservation-requests/4e1b8d6f-0a3c-4f92-87d5-b6c2
 - Pide confirmación antes de cancelar: no hay vuelta atrás.
 - Muestra la acción solo a ADMIN y OPERATOR (`can(roles, "request.cancel")`) y solo en `INCOMPLETE_DATA` o `READY_TO_SEND`.
 - Si una edición y una cancelación llegan a la vez, la cancelación no se pierde: la edición se aplica antes o responde 409. Refresca la solicitud tras cualquier 409.
-- Ciclo de vida actual: `INCOMPLETE_DATA` ⇄ `READY_TO_SEND` (lo calcula el backend) → `CANCELLED` (manual y final). Ver [Estados y transiciones](#estados-y-transiciones-2).
+- Ciclo de vida actual: `INCOMPLETE_DATA` ⇄ `READY_TO_SEND` (lo calcula el backend) → `CANCELLED` (manual y final), o → `ACCEPTED`/`REJECTED` con [Aprobar](#aprobar-solicitud-de-reserva) o [Rechazar](#rechazar-solicitud-de-reserva). Ver [Estados y transiciones](#estados-y-transiciones).
+
+### Aprobar solicitud de reserva
+`POST /reservation-requests/:id/approve`
+
+Desde el 10/11. Aprobación manual del dueño o de un administrador. Convierte la solicitud en una reserva confirmada del calendario. La aprobación por WhatsApp del dueño (M9) todavía no existe.
+
+| | |
+|---|---|
+| Roles | ADMIN, OWNER |
+| Respuesta | 200 · `ReservationRequestApproval` (`{ request, reservation }`), también al repetirla |
+| ft-crm | `requestsApi.approve(id: string): Promise<ReservationRequestApproval>` · **nueva** |
+| Caché | Invalida `qk.requestsAll` (incluye `qk.request(id)`), `qk.reservationsAll` y `qk.statsAll`. |
+| Cabeceras y límites | Idempotente: repetirla (p. ej. tras un 504) devuelve la misma reserva y no crea otra. |
+
+**Parámetros de ruta**
+
+| Campo | Tipo | Reglas |
+|---|---|---|
+| `id` | `Uuid` | Id de la solicitud. Si no es un UUID, responde 400. |
+
+**Body:** ninguno.
+
+**Ejemplo de petición**
+
+```ts
+const { request, reservation } = await requestsApi.approve("c7a3e9f1-4b2d-4e8a-9f60-2d5b8c1e7a93");
+```
+
+Viaja como `POST /api/backend/reservation-requests/c7a3e9f1-4b2d-4e8a-9f60-2d5b8c1e7a93/approve`, sin body.
+
+**Respuesta** (200)
+
+```json
+{
+  "request": {
+    "id": "c7a3e9f1-4b2d-4e8a-9f60-2d5b8c1e7a93",
+    "code": "RES-2026-000042",
+    "externalReference": null,
+    "customerId": "3f6c2a8e-91b4-4d2f-8a7e-5c1d9b0e7f42",
+    "commercialItemId": "6a2d9e14-7c3b-4f85-b0e2-1d8c4a9f3e57",
+    "conversationId": null,
+    "sourceChannel": "PHONE",
+    "reservationAt": "2026-11-08T01:00:00.000Z",
+    "numberOfPeople": 4,
+    "quotedPrice": "150.00",
+    "currency": "PEN",
+    "comments": "Consulta por una reserva familiar",
+    "specialRequirements": "Una silla para bebé",
+    "status": "ACCEPTED",
+    "createdAt": "2026-11-03T02:35:20.418Z",
+    "updatedAt": "2026-11-03T04:02:11.507Z",
+    "customer": { "id": "3f6c2a8e-91b4-4d2f-8a7e-5c1d9b0e7f42", "firstName": "Carlos", "lastName": "Quispe", "phone": "987 654 321", "email": "carlos.quispe@example.com" },
+    "commercialItem": { "id": "6a2d9e14-7c3b-4f85-b0e2-1d8c4a9f3e57", "nameEs": "Trucha a la parrilla", "nameEn": "Grilled trout", "type": "DISH", "isActive": true, "approvalStatus": "APPROVED" }
+  },
+  "reservation": {
+    "assignedUserId": null,
+    "assignedUser": null,
+    "id": "f1e2d3c4-b5a6-4978-8a6b-5c4d3e2f1a09",
+    "code": "R-2026-000031",
+    "reservationRequestId": "c7a3e9f1-4b2d-4e8a-9f60-2d5b8c1e7a93",
+    "customerId": "3f6c2a8e-91b4-4d2f-8a7e-5c1d9b0e7f42",
+    "commercialItemId": "6a2d9e14-7c3b-4f85-b0e2-1d8c4a9f3e57",
+    "reservationAt": "2026-11-08T01:00:00.000Z",
+    "numberOfPeople": 4,
+    "status": "CONFIRMED",
+    "notes": "Una silla para bebé",
+    "createdAt": "2026-11-03T04:02:11.498Z",
+    "updatedAt": "2026-11-03T04:02:11.498Z",
+    "customer": { "id": "3f6c2a8e-91b4-4d2f-8a7e-5c1d9b0e7f42", "firstName": "Carlos", "lastName": "Quispe", "phone": "987 654 321", "email": "carlos.quispe@example.com" },
+    "commercialItem": { "id": "6a2d9e14-7c3b-4f85-b0e2-1d8c4a9f3e57", "nameEs": "Trucha a la parrilla", "nameEn": "Grilled trout", "type": "DISH", "isActive": true, "approvalStatus": "APPROVED" }
+  }
+}
+```
+
+`request` es un [`ReservationRequest`](#reservationrequest) (sin `statusHistory`) y `reservation` una [`Reservation`](#reservation).
+
+**Errores**
+
+| Código | Mensaje | Cuándo |
+|---|---|---|
+| 400 | `Validation failed (uuid is expected)` | `:id` no es un UUID. |
+| 400 | `El elemento comercial debe estar activo y aprobado` | El elemento de la solicitud se desactivó o dejó de estar `APPROVED`: quítalo o cámbialo con `PATCH /reservation-requests/:id` y vuelve a aprobar. |
+| 401 | `Tu sesión terminó. Vuelve a iniciar sesión.` · `Inicia sesión para continuar.` | Los responde el BFF. Ver [Convenciones del módulo](#errores-que-ves-desde-el-navegador). |
+| 403 | `No tienes permisos para realizar esta acción` | El usuario no tiene ADMIN ni OWNER (p. ej. solo OPERATOR). |
+| 404 | `Solicitud de reserva no encontrada` | La solicitud no existe. |
+| 404 | `Elemento comercial no encontrado` | Defensivo. |
+| 409 | `Completa la fecha y el número de personas antes de aprobar la solicitud` | La solicitud está en `INCOMPLETE_DATA`. |
+| 409 | `La solicitud no se puede aprobar en su estado actual` | Está en `REJECTED`, `CANCELLED`, `MODIFICATION_REQUESTED` o `RENEGOTIATING`. Una rechazada no se aprueba: no hay vuelta atrás. |
+| 409 | `La fecha de la solicitud ya pasó: edítala antes de aprobarla` | `reservationAt` no es posterior a la hora del servidor. |
+| 409 | `Configura el restaurante antes de crear solicitudes o reservas` | Caso límite: el restaurante no está configurado. |
+| 409 | `Conflicto concurrente; vuelve a intentarlo` | La transacción siguió en conflicto tras 3 intentos. Aun así, hay como mucho una reserva: vuelve a pedirla y responderá 200 con ella. |
+| 409 | `El código o la solicitud ya están vinculados a una reserva` | Defensivo: otra aprobación simultánea creó la reserva. Vuelve a pedirla y responderá 200 con ella. |
+| 503 | `La zona horaria del restaurante no es válida` | Caso límite. |
+
+Orden: `:id` → solicitud (404) → ya aprobada (200 idempotente) → estado (409) → fecha futura (409) → elemento (404 o 400) → configuración (409).
+
+**Efectos**
+
+En una sola transacción:
+- Crea **una** reserva `CONFIRMED` con `code` `R-<año>-<secuencia>` y `reservationRequestId` = la solicitud, con los datos de la solicitud:
+  - el cliente, el elemento comercial, la fecha (`reservationAt`) y las personas;
+  - `notes` = `specialRequirements` de la solicitud;
+  - sin responsable (`assignedUserId: null`).
+
+  Aparece en el calendario (`GET /reservations`).
+- Pasa la solicitud a `ACCEPTED` y agrega a `statusHistory` el cambio (`<estado anterior>` → `ACCEPTED`), con `actorType: "USER"` y el usuario del token.
+
+Si ya estaba `ACCEPTED`, responde 200 con la misma solicitud y la misma reserva, sin escribir nada. Dos aprobaciones simultáneas dejan una sola reserva: la base de datos admite una por solicitud.
+
+No cambia el estado del cliente, no avisa al cliente ni al dueño, y no copia el precio cotizado a la reserva (la reserva no tiene precio).
+
+**Notas para el frontend**
+
+- Muestra «Aprobar» solo a ADMIN y OWNER y solo en `READY_TO_SEND` (más adelante también en `SENT_TO_OWNER` y `WAITING_RESPONSE`).
+- Pide confirmación: una aprobación no se deshace. Para anularla, cancela la reserva en el calendario (`PATCH /reservations/:id/status` con `CANCELLED`). La solicitud sigue `ACCEPTED`.
+- Avísale al cliente por la Bandeja: hoy el backend no lo hace solo.
+- Separación: la solicitud es lo que pidió el cliente y la reserva es lo que entra al calendario. Después de aprobar, edita la reserva, no la solicitud (una solicitud `ACCEPTED` no admite `PATCH`).
+
+### Rechazar solicitud de reserva
+`POST /reservation-requests/:id/reject`
+
+Desde el 10/11. El dueño o un administrador rechazan la solicitud. No crea reserva ni inicia una renegociación (eso es M10).
+
+| | |
+|---|---|
+| Roles | ADMIN, OWNER |
+| Respuesta | 200 · `ReservationRequest`, también al repetirla |
+| ft-crm | `requestsApi.reject(id: string, reason?: string): Promise<ReservationRequest>` · **nueva** |
+| Caché | Invalida `qk.requestsAll` (incluye `qk.request(id)`) y `qk.statsAll`. |
+
+**Parámetros de ruta**
+
+| Campo | Tipo | Reglas |
+|---|---|---|
+| `id` | `Uuid` | Id de la solicitud. Si no es un UUID, responde 400. |
+
+**Body** (`RejectReservationRequestBody`)
+
+| Campo | Tipo | Obligatorio | Reglas |
+|---|---|---|---|
+| `reason` | string \| null | No | Motivo; trim, de 1 a 1000 caracteres. Se guarda en `statusHistory`. |
+
+**Ejemplo de petición**
+
+```ts
+const request = await requestsApi.reject("c7a3e9f1-4b2d-4e8a-9f60-2d5b8c1e7a93", "No hay mesas libres ese día");
+```
+
+Viaja como `POST /api/backend/reservation-requests/c7a3e9f1-4b2d-4e8a-9f60-2d5b8c1e7a93/reject` con `{ "reason": "No hay mesas libres ese día" }`. Sin motivo, el body es `{}`.
+
+**Respuesta** (200): el [`ReservationRequest`](#reservationrequest) con `"status": "REJECTED"`.
+
+**Errores**
+
+| Código | Mensaje | Cuándo |
+|---|---|---|
+| 400 | `Validation failed (uuid is expected)` | `:id` no es un UUID. |
+| 400 | `property <campo> should not exist` | Llega otro campo además de `reason`. |
+| 400 | `reason must be a string` · `reason should not be empty` · `reason must be shorter than or equal to 1000 characters` | `reason` no es texto, está vacío o solo tiene espacios, o pasa de 1000 caracteres. |
+| 401 | `Tu sesión terminó. Vuelve a iniciar sesión.` · `Inicia sesión para continuar.` | Los responde el BFF. |
+| 403 | `No tienes permisos para realizar esta acción` | El usuario no tiene ADMIN ni OWNER. |
+| 404 | `Solicitud de reserva no encontrada` | La solicitud no existe. |
+| 409 | `La solicitud ya fue aprobada: cancela su reserva desde el calendario` | Está en `ACCEPTED`. |
+| 409 | `La solicitud no se puede rechazar en su estado actual` | Está en `CANCELLED`, `MODIFICATION_REQUESTED` o `RENEGOTIATING`. |
+| 409 | `Conflicto concurrente; vuelve a intentarlo` | La transacción siguió en conflicto tras 3 intentos. |
+
+**Efectos**
+
+- Pasa la solicitud a `REJECTED` (final) y agrega a `statusHistory` el cambio, con `actorType: "USER"`, el usuario del token y el `reason`. Se puede rechazar desde `INCOMPLETE_DATA`, `READY_TO_SEND`, `SENT_TO_OWNER` o `WAITING_RESPONSE`.
+- Si ya estaba `REJECTED`, responde 200 sin cambios y no agrega otra entrada, aunque el `reason` sea distinto.
+- No crea reserva, no avisa al cliente y no cambia su estado.
+
+**Notas para el frontend**
+
+- Muestra «Rechazar» solo a ADMIN y OWNER y en los estados de arriba. Pide un motivo opcional y confirmación: un rechazo no se deshace.
+- Avísale al cliente por la Bandeja: hoy el backend no lo hace solo.
 
 ### Crear reserva manual
 `POST /reservations`
@@ -7089,10 +7556,10 @@ Ninguno (solo lectura).
 - Devuelve lo mismo que el listado más `noteHistory` y `rescheduleHistory`. Ambos vienen ordenados por `createdAt` ascendente (luego por `id`), sin paginar.
 - `assignedUser.isEligible` se calcula en cada lectura: el responsable está activo y hoy tiene ADMIN u OPERATOR. Si es `false`, muestra un aviso: un ADMIN puede reasignar la reserva. Si el usuario se borra de la base de datos, `assignedUserId` pasa a `null`.
 - `notes` es el texto general, editable con el PATCH. `noteHistory` son las observaciones con autor, que se crean con `POST /reservations/:id/notes`. Son independientes.
-- Con las rutas actuales, `reservationRequestId` siempre es `null`: la etiqueta «Aceptada por el dueño» de `ReservationSummary` nunca se mostrará en modo live.
+- Desde el 10/11, `reservationRequestId` trae la solicitud cuando la reserva nació de una [aprobación](#aprobar-solicitud-de-reserva); en las creadas a mano es `null`. La etiqueta «Aceptada por el dueño» de `ReservationSummary` ya se puede mostrar en modo live.
 - La reserva no trae canal. ft-crm muestra el `sourceChannel` del cliente con `customersApi.get(customerId)`.
 - `ReservationDetailPanel` carga la reserva por id, así que el panel sigue abierto aunque la reserva salga del periodo visible tras reprogramarla.
-- Usa `RESERVATION_STATUS_TRANSITIONS` y la hora de la reserva para decidir qué acciones mostrar (ver [Estados y transiciones](#estados-y-transiciones-2)).
+- Usa `RESERVATION_STATUS_TRANSITIONS` y la hora de la reserva para decidir qué acciones mostrar (ver [Estados y transiciones](#estados-y-transiciones)).
 
 ### Editar reserva
 `PATCH /reservations/:id`
@@ -7252,7 +7719,7 @@ Orden: `:id` y validación del body → body vacío → reserva (404) → estado
 | `status` | `ReservationStatusTarget` | Sí | `CONFIRMED`, `UPCOMING`, `IN_SERVICE`, `COMPLETED`, `CANCELLED` o `NO_SHOW`. `RESCHEDULED` no se acepta: lo pone el backend al cambiar la fecha. |
 
 Reglas del servicio:
-- Solo se aceptan las transiciones de `RESERVATION_STATUS_TRANSITIONS` (ver [Estados y transiciones](#estados-y-transiciones-2)).
+- Solo se aceptan las transiciones de `RESERVATION_STATUS_TRANSITIONS` (ver [Estados y transiciones](#estados-y-transiciones)).
 - `IN_SERVICE` y `NO_SHOW` exigen que haya llegado la hora: `reservationAt <= ahora`, según el reloj del servidor y sin tolerancia.
 - Enviar el estado actual responde 200 sin cambios, incluso en un estado final.
 
@@ -7671,6 +8138,219 @@ Orden: reserva (404) → estado (409) → fecha futura (400) → mismo instante 
 - Para volver a `CONFIRMED` después de reprogramar, usa `PATCH /reservations/:id/status`.
 - La reserva puede salir del periodo visible: refresca el calendario. El panel de detalle de ft-crm la sigue mostrando porque la carga por id.
 
+### Solicitudes que llegan de la web
+
+No hay rutas nuevas: el backend lee el buzón del restaurante y crea las solicitudes solo. Lo que cambia para el frontend:
+
+- **Origen:** el formulario de la web envía un correo «Nueva reserva SM-…». Con `EMAIL_ENABLED=true`, bk-crm lee el buzón cada `EMAIL_POLL_SECONDS` (60 s por defecto). Si el aviso viene del remitente de la web, crea o reconoce al cliente y crea la solicitud.
+- **Cliente.** El formulario no es una prueba de identidad: nunca agrega un teléfono, un correo ni un nombre a un cliente que ya existe.
+  - Se reconoce por el WhatsApp del formulario. Un número nacional («987 654 321») se lee con el «País» del formulario («Perú», «Peru», «Francia»…); uno que empieza con `+` o `00` se lee tal cual.
+  - Si el formulario no trae un WhatsApp válido, se reconoce por el correo.
+  - Si no existe, se crea con `sourceChannel: "WEBSITE"`, `status: "REQUESTED_RESERVATION"`, el nombre del formulario en `firstName` (sin números ni símbolos, hasta 6 palabras), el WhatsApp y el correo. Si ese correo ya es de otro cliente, el nuevo se crea solo con el WhatsApp, y el correo queda en una nota.
+  - A un cliente existente solo le actualiza `lastContactAt` y lo pasa a `REQUESTED_RESERVATION` si estaba en `NEW`, `INTERESTED` o `IN_CONVERSATION`.
+  - Sin un WhatsApp ni un correo válidos no se crea nada.
+- **Solicitud:** `sourceChannel: "WEBSITE"` y `externalReference` = el código de la web (`SM-…`), con:
+  - la fecha y la hora del formulario, en la zona del restaurante;
+  - las personas;
+  - la «Preferencia» en `specialRequirements`;
+  - en `comments`, una línea por dato: el «Mensaje», `País: …`, los valores que no se entendieron y las notas del CRM.
+
+  Queda en `READY_TO_SEND` si trae fecha, hora y personas; si no, en `INCOMPLETE_DATA`. Una fecha, una hora o una cantidad de personas que no se entiende («Fecha: el sábado», «Personas: 2-3») se copia tal cual en `comments` y ese dato queda vacío: la solicitud sigue incompleta hasta que alguien la edite.
+- **Notas del CRM.** Lo que el equipo debe saber y no cabe en un campo va en `comments`, en líneas que empiezan con `CRM: ` (con espacio):
+
+  | Nota | Cuándo |
+  |---|---|
+  | `CRM: WhatsApp sin validar: <número>` | El número del formulario no es un WhatsApp válido, ni siquiera con el país. El cliente se reconoce por el correo. |
+  | `CRM: correo del formulario: <correo>` | El cliente queda con otro correo o sin correo, porque el formulario no se lo cambia. Termina en ` (registrado en otro cliente)` si ese correo es de otro cliente. |
+  | `CRM: fecha y hora no válidas en el formulario: <DD/MM/AAAA HH:MM>` | La fecha no existe (31/11) o la hora no es válida (24:00). La solicitud queda sin fecha. |
+  | `CRM: no se le escribió por WhatsApp: <motivo>.` | El backend no le escribió al cliente. Los motivos están en **Contacto por WhatsApp**. |
+
+  Ejemplo de `comments`:
+
+  ```text
+  Es el cumpleaños de mi mamá
+  País: Perú
+  Personas: 2-3
+  CRM: correo del formulario: ana.quispe@example.com (registrado en otro cliente)
+  CRM: no se le escribió por WhatsApp: faltan la fecha, la hora o las personas.
+  ```
+- **Sin duplicados:** el mismo código de la web nunca crea dos solicitudes, aunque el correo llegue dos veces. Las reservas con fecha pasada no crean cliente ni solicitud.
+- **Contacto por WhatsApp:** con `WEB_RESERVATION_WHATSAPP=true`, el backend le escribe al WhatsApp del formulario como Samanta (`authorUserId` = `SAMANTA_USER_ID`), con el código, la fecha, la hora y las personas:
+  - si el cliente escribió en las últimas 24 h, es un mensaje normal;
+  - si no, es la plantilla aprobada en Meta (`WEB_RESERVATION_TEMPLATE`, por defecto `solicitud_reserva_web`), que llega con `Message.templateName`. Si el cliente no tenía conversación de WhatsApp, se crea en ese momento y aparece en la Bandeja con ese saliente. La plantilla no tiene botones. Desde el 19/11, `Message.content` es el texto aprobado con sus datos (nombre, restaurante, código, fecha y hora; las personas no van en la plantilla):
+
+    ```text
+    Hola Ana, hemos recibido tu solicitud de reserva en Sabor Mágico Grill.
+
+    Código de solicitud: SM-20261110-9E49B1
+    Fecha solicitada: 20/11/2026
+    Hora solicitada: 19:30
+
+    Tu solicitud está pendiente de aprobación. Te informaremos cuando tengamos una respuesta.
+
+    Gracias por elegirnos.
+    ```
+  - Si la plantilla pasa más de 6 h en cola (WhatsApp o Redis caídos), termina `FAILED` con `WHATSAPP_TEMPLATE_EXPIRED` y no se envía.
+
+  En estos casos no se le escribe, y la solicitud lleva la nota `CRM: no se le escribió por WhatsApp: <motivo>.`:
+
+  | Motivo (texto exacto) | Cuándo |
+  |---|---|
+  | `el aviso llegó hace más de 24 h` | El correo llegó hace más de `WEB_RESERVATION_CONTACT_MAX_HOURS` (24 h por defecto; la nota dice ese número), o no se sabe cuándo llegó. Pasa, por ejemplo, con los correos de antes de activar la lectura. No se crea la conversación: alguien del restaurante debe contactarlo. |
+  | `el formulario no trae un WhatsApp válido` | El cliente se reconoció por el correo. |
+  | `su conversación de WhatsApp la atiende una persona` | Su conversación de WhatsApp está en pausa manual (`MANUAL`) o se pausó en las últimas 24 h por cualquier motivo. |
+  | `el cliente está escribiendo por WhatsApp; la respuesta ya tiene esta solicitud` | La ventana está abierta y el último mensaje de la conversación es del cliente: Samanta o el equipo le responden con esta solicitud en el contexto. |
+  | `ya recibió una plantilla en las últimas 24 h` | La ventana está cerrada y su conversación ya recibió una plantilla en las últimas 24 h. |
+  | `faltan la fecha, la hora o las personas` | Hacía falta la plantilla y a la solicitud le falta alguno de esos datos. |
+  | `WhatsApp está desactivado en el servidor` | WhatsApp está apagado en el servidor. |
+  | `se alcanzó el tope diario de plantillas` | Ya se encolaron `WEB_RESERVATION_DAILY_LIMIT` plantillas (50 por defecto) desde las 00:00 UTC. |
+  | `WhatsApp no acepta ese número` | WhatsApp no tiene un destinatario válido para el cliente. |
+
+  Con `WEB_RESERVATION_WHATSAPP=false` no se le escribe a nadie ni se deja nota.
+- **Cuando el cliente responde** (también con un botón de la plantilla, que llega como `INBOUND` `TEXT` con el texto del botón), Samanta tiene la solicitud en su contexto y no vuelve a pedir los datos. Responde sola si el servidor tiene el modo automático para WhatsApp; si no, el mensaje espera en la Bandeja y un borrador manual también tiene la solicitud.
+- **Lo que ve Samanta.** Samanta recibe las solicitudes abiertas del cliente ([04 › Generar](#generar-un-borrador-con-samanta)). De las `WEBSITE` abiertas recibe además `specialRequirements` y `comments`, filtrados: sin las líneas que empiezan con `CRM: `, con los enlaces, correos y teléfonos cambiados por `[enlace]`, `[correo]` y `[número]`, y hasta 300 caracteres. Si alguien del equipo agrega una nota interna a una solicitud web abierta (`PATCH /reservation-requests/:id`), debe empezar la línea con `CRM: ` para que Samanta no la vea.
+- **Qué mostrar:** en Solicitudes, muestra `externalReference` como «Código web» y el canal `WEBSITE` como «Página web». Muestra `comments` con sus saltos de línea y destaca las líneas `CRM: `. El buscador de solicitudes no busca por `externalReference`.
+
+### Envío al WhatsApp del propietario
+
+Desde el 10/11 (M9.1). No hay rutas nuevas: el backend envía solo cada solicitud nueva al WhatsApp personal del propietario, para que la apruebe. Desde M9.2, sus respuestas se procesan solas ([Respuestas del propietario](#respuestas-del-propietario)). Una persona también puede decidir con [Aprobar](#aprobar-solicitud-de-reserva) o [Rechazar](#rechazar-solicitud-de-reserva), que aceptan `SENT_TO_OWNER` y `WAITING_RESPONSE`.
+
+**Qué solicitudes se envían.** Las que cumplen todo esto, revisadas cada `OWNER_APPROVAL_POLL_SECONDS` (15 s por defecto):
+- vienen de Samanta (un resumen confirmado) o de la web por correo; las creadas a mano con `POST /reservation-requests` no se envían;
+- están en `READY_TO_SEND`, con fecha futura y personas;
+- se crearon en las últimas `OWNER_APPROVAL_MAX_AGE_HOURS` (24 h por defecto), así que las anteriores a activar el envío no se mandan;
+- nunca se enviaron antes al propietario.
+
+Además, el servidor necesita `OWNER_APPROVAL_ENABLED=true`, WhatsApp activo y, en la configuración del restaurante, `ownerWhatsappNumber` y `approvalResponsibleId` (el usuario OWNER que decide) ([02](#parte-02-configuración-del-restaurante-y-catálogo-comercial)).
+
+**Mensaje.** Es una plantilla de WhatsApp aprobada en Meta (`OWNER_APPROVAL_TEMPLATE`, por defecto `aprobacion_reserva_propietario`) con tres botones: «Aceptar», «Rechazar» y «Proponer cambio». Pasa por el outbox con sus reintentos normales, y si sigue en cola más de 6 h, termina `FAILED`. Ejemplo:
+
+```text
+Nueva solicitud de reserva RES-2026-000043
+
+Cliente: Lucía Rojas (+51 987 654 321)
+Fecha: viernes 20/11/2026
+Hora: 19:30
+Personas: 4
+Servicio: Menú degustación
+Observaciones: Mesa junto a la ventana · Es un cumpleaños
+Origen: Página web (SM-20261110-9E49B1)
+
+Elige una opción. Con «Proponer cambio», escribe luego la nueva fecha, hora o personas.
+```
+
+Las observaciones son `specialRequirements` y las líneas de `comments` que no empiezan con `CRM: `, hasta 250 caracteres.
+
+**Conversación del propietario.** El mensaje queda en una conversación de WhatsApp con un contacto «Propietario» (el número de `ownerWhatsappNumber`, con la nota `CRM: número del propietario…`), con Samanta en pausa `MANUAL` para que nunca le responda. Aparece en la Bandeja y en Clientes. No le quites la pausa.
+
+**Estados.**
+
+| Paso | Estado | Historial |
+|---|---|---|
+| Se encola la plantilla | `READY_TO_SEND` → `SENT_TO_OWNER` | `SYSTEM`, «Enviada al WhatsApp del propietario para su aprobación.» |
+| WhatsApp acepta el mensaje (`SENT`, `DELIVERED` o `READ`) | `SENT_TO_OWNER` → `WAITING_RESPONSE` | `SYSTEM`, «WhatsApp aceptó el mensaje al propietario (SENT).» |
+| Un error transitorio se reintenta | Sigue en `SENT_TO_OWNER` | — |
+| El mensaje falla (`FAILED`) o queda en duda (`UNKNOWN`), también después de `WAITING_RESPONSE` | Vuelve a `READY_TO_SEND` | `SYSTEM`, con el código del error y «No se reenvía: apruébala o recházala a mano.» |
+
+Cada solicitud se envía **una sola vez**: la base de datos admite un mensaje por solicitud. Una que volvió a `READY_TO_SEND` por un fallo no se reenvía sola; la decide una persona.
+
+**Modo temporal por texto** (desde el 11/11, `OWNER_APPROVAL_TEXT_FALLBACK_ENABLED=true`, apagado por defecto). Sirve mientras Meta revisa la plantilla.
+- La solicitud sale como un **texto normal** de WhatsApp, con los mismos datos. Termina pidiendo: «Responde a este mensaje con ACEPTO, RECHAZO o CAMBIO» (con la función «Responder» de WhatsApp) y, si no puede usarla, `ACEPTAR RES-…`, `RECHAZAR RES-…` o `CAMBIO RES-…`.
+- Solo se envía con la **ventana de 24 h del propietario abierta**, es decir, si él escribió en las últimas 24 h, aunque sea «Hola». Con la ventana cerrada no se envía nada y la solicitud sigue en `READY_TO_SEND` sin `ownerMessage`. Sale en la siguiente revisión después de que el propietario escriba, siempre que no tenga más de `OWNER_APPROVAL_MAX_AGE_HOURS`.
+- Usa el mismo outbox y la misma clave de idempotencia (`owner-approval-<id>`). Los estados (`SENT_TO_OWNER` y `WAITING_RESPONSE`) y el historial son los mismos; el motivo del historial dice «texto temporal». Si la ventana se cierra antes de que el worker lo envíe, el mensaje termina `FAILED` (`WHATSAPP_WINDOW_CLOSED`) y la solicitud vuelve a `READY_TO_SEND` sin reenviarse.
+- Las respuestas las procesa M9.2 (ver [Respuestas del propietario](#respuestas-del-propietario)): las cortas citando el mensaje, o la decisión con el código. `CAMBIO` equivale a «Proponer cambio». El aviso al cliente (M9.3) es el mismo.
+- Con el modo apagado se usa la plantilla oficial, como antes.
+
+
+**Qué mostrar.**
+- En el detalle, `ownerMessage` trae el estado del mensaje al propietario: `{ id, status, errorCode, createdAt, sentAt, deliveredAt, providerReadAt }`, o `null` si no se envió. Muestra «Enviada al propietario», «Entregada» o «Leída», o el error.
+- `SENT_TO_OWNER` y `WAITING_RESPONSE` no admiten `PATCH` ni cancelar (409 `La solicitud no admite modificaciones en su estado actual`). Sí admiten aprobar y rechazar.
+- Los estados cambian sin acción del usuario: refresca las solicitudes con el polling que ya existe.
+
+#### Respuestas del propietario
+
+Desde el 10/11 (M9.2). Cuando el propietario responde en su WhatsApp, el backend lo procesa en la misma transacción en que guarda el mensaje, **antes que Samanta**: un mensaje del propietario nunca es un turno de cliente, y Samanta no le contesta aunque alguien quite la pausa de esa conversación (el backend la vuelve a pausar). No hay rutas nuevas, y esto funciona aunque `OWNER_APPROVAL_ENABLED` esté apagado.
+
+**Quién es el propietario.** Es el mensaje de WhatsApp cuyo remitente, según el teléfono que informa Meta, es exactamente `ownerWhatsappNumber` de la configuración actual. Si Meta oculta el teléfono, o lo envía otro número, el mensaje se trata como el de cualquier cliente y no decide nada.
+
+**A qué solicitud responde.** Solo a solicitudes que se le enviaron a él, en esa conversación:
+- **Botón** («Aceptar», «Rechazar» o «Proponer cambio»): la solicitud cuyo mensaje responde el botón (`context.id` de WhatsApp = el mensaje de la plantilla).
+- **Texto escrito con el código** (`RES-…`) y una sola decisión: `ACEPTAR`, `RECHAZAR`, `PROPONER CAMBIO` o `MODIFICAR`, en cualquier parte del mensaje, o `ACEPTO`, `RECHAZO` o `CAMBIO` justo antes del código (sin distinguir mayúsculas ni tildes).
+- **Respuesta corta citando el mensaje** (desde el 11/11): `ACEPTO`/`ACEPTAR`, `RECHAZO`/`RECHAZAR` o `CAMBIO` como mensaje completo (se toleran signos y emojis alrededor), enviada con la función **«Responder»** de WhatsApp sobre el mensaje exacto de la solicitud. La solicitud sale del `context.id` de WhatsApp, que debe ser el `ownerMessage` de una solicitud enviada a este propietario en esta conversación. Dentro de una frase («acepto si es a las 9», «cambio a las 21:00») esas palabras no deciden nada.
+- Un «Acepto» **sin citar** y sin código, o citando un mensaje que no es una solicitud (una respuesta del backend, su propio mensaje, un mensaje desconocido), **nunca** decide nada: recibe una aclaración de cómo usar «Responder». Si cita una solicitud y nombra el código de otra, es `AMBIGUOUS`.
+
+| Respuesta | Efecto | `ownerReplyOutcome` |
+|---|---|---|
+| Aceptar | Aprueba con la lógica de [Aprobar](#aprobar-solicitud-de-reserva): `ACCEPTED` y una reserva `CONFIRMED` en el calendario. Historial con `actorType: "OWNER"` y `actorId` = `approvalResponsibleId` | `ACCEPTED` |
+| Rechazar | Rechaza con la lógica de [Rechazar](#rechazar-solicitud-de-reserva). Sin reserva. Historial `OWNER` con «Rechazada por el propietario por WhatsApp.» | `REJECTED` |
+| Proponer cambio | `MODIFICATION_REQUESTED`, historial `OWNER`. No crea reserva. Se le pide al propietario que escriba la propuesta | `MODIFICATION_REQUESTED` |
+| Texto sin decisión tras «Proponer cambio» | Se agrega a `comments` de esa solicitud como `CRM: propuesta del propietario (dd/mm hh:mm): …` (hasta 500 caracteres). **No cambia** la fecha, las personas ni el servicio | `DETAILS_ADDED` |
+| Una decisión sobre una solicitud ya resuelta (aceptada, rechazada, cancelada o con un cambio propuesto) | Nada | `ALREADY_RESOLVED` |
+| La aprobación no procede (fecha pasada, servicio retirado…) | Nada | `NOT_APPLICABLE` |
+| Texto con una decisión pero sin código ni cita, varias decisiones, varios códigos, o una cita y el código de otra solicitud | Nada; aclara cómo usar «Responder» | `AMBIGUOUS` |
+| Un código que no se le envió, un botón de otro mensaje, o una respuesta corta que cita un mensaje que no es una solicitud | Nada | `UNKNOWN_REQUEST` |
+| Falta `approvalResponsibleId` en la configuración | Nada | `NOT_CONFIGURED` |
+| Otro texto sin decisión ni propuesta pendiente | Nada, sin respuesta | `NO_ACTION` |
+| Audio, imagen u otro tipo | Nada, sin respuesta | `UNSUPPORTED` |
+
+Salvo en los dos últimos casos, el backend le contesta al propietario en su conversación con un texto fijo (p. ej. «Listo: la solicitud RES-2026-000043 quedó ACEPTADA y la reserva R-2026-000031 ya está en el calendario. Le avisamos al cliente por WhatsApp.» o una aclaración de cómo responder), como un mensaje de Samanta (`authorUserId` = `SAMANTA_USER_ID`). Desde M9.3, tras Aceptar, Rechazar o Proponer cambio el backend también avisa al cliente ([Aviso al cliente](#aviso-al-cliente-de-la-decisión)), y la respuesta al propietario termina diciendo si se le avisó o por qué no.
+
+**Duplicados y concurrencia.** Un webhook repetido es un solo mensaje, y cada mensaje se procesa una vez. Dos respuestas a la vez («Aceptar» y «Rechazar») se ordenan sobre la solicitud: se aplica la primera y la otra queda `ALREADY_RESOLVED`. Siempre hay como mucho una reserva.
+
+**Qué mostrar.** El historial de la solicitud muestra las decisiones del propietario (`actorType: "OWNER"`, con su nombre en `actor`). Una solicitud en `MODIFICATION_REQUESTED` necesita a una persona: lee la propuesta en `comments` y coordínala con el cliente. Hoy no hay ruta para pasarla a otro estado; la renegociación es M10. `ownerReplyOutcome` queda guardado en el mensaje del propietario, pero la API de mensajes todavía no lo devuelve.
+
+#### Aviso al cliente de la decisión
+
+Desde el 10/11 (M9.3). Cuando el propietario **acepta, rechaza o propone un cambio desde su WhatsApp** ([Respuestas del propietario](#respuestas-del-propietario)), el backend avisa al cliente solo. No hay rutas nuevas. Las decisiones tomadas en el CRM con [Aprobar](#aprobar-solicitud-de-reserva) o [Rechazar](#rechazar-solicitud-de-reserva) **no** avisan al cliente: ahí lo hace una persona por la Bandeja.
+
+**Cuándo se envía.** El aviso se pone en cola en la **misma transacción** que aplica la decisión, y el outbox lo envía después del commit. Así, el aviso de aceptación solo sale cuando la reserva `CONFIRMED` ya existe en PostgreSQL. Si la transacción falla, no queda ni la decisión ni el aviso.
+
+**Por dónde.**
+1. **Solicitud de Samanta** (`conversationId` no nulo): en esa misma conversación (WhatsApp, Messenger o Instagram).
+2. **Solicitud de la web** (`sourceChannel: "WEBSITE"`): en la conversación de WhatsApp del cliente, si existe.
+3. **Nunca** en la conversación del propietario: si el teléfono del cliente es el del propietario, no se envía (`OWNER_NUMBER`).
+
+**Cómo.**
+- **Ventana de 24 h abierta** (el cliente escribió en las últimas 24 h): un texto normal, en el idioma del resumen de Samanta (español o inglés).
+- **Ventana cerrada, solo en WhatsApp:** la plantilla aprobada de la decisión, en español. Solo se usa si se cumple todo esto:
+  - el cliente nos dio ese WhatsApp: nos escribió por ahí, o el formulario web lo trajo (el importador lo validó);
+  - `CUSTOMER_DECISION_TEMPLATES_ENABLED=true`;
+  - WhatsApp está activo.
+- **Ventana cerrada en Messenger o Instagram:** no se envía nada (`WINDOW_CLOSED`). Nunca se manda texto libre fuera de la ventana.
+- **Conversación atendida por una persona** (pausa manual, o cualquier pausa de las últimas 24 h, la misma regla que el contacto de la web): no se envía (`PERSON_ATTENDING`). La persona avisa al cliente.
+
+**Qué dice.**
+
+| Decisión | Texto (resumido) |
+|---|---|
+| Aceptar | «… aprobó tu solicitud RES-…. Tu reserva R-… está confirmada para el dd/mm/aaaa a las hh:mm, N personas.» Los datos salen de la reserva creada |
+| Rechazar | «… no pudo aprobar tu solicitud de reserva RES-…. No se registró ninguna reserva…». Nunca dice «confirmada» |
+| Proponer cambio | «… revisó tu solicitud RES-… y propone un cambio. Una persona del equipo te escribirá…; por ahora la reserva no está confirmada.» No cambia la solicitud, y la conversación del cliente queda en pausa `SAMANTA_HANDOFF` para que la atienda una persona |
+
+Esos son los textos de la ventana abierta. Con la ventana cerrada, `Message.content` es el texto aprobado en Meta con sus datos (desde el 19/11): `reserva_aprobada` («Hola …, tu reserva en … ha sido confirmada.» con código de solicitud, código de reserva, fecha, hora y `Personas: 4`), `reserva_no_aprobada` («… no ha sido aprobada.» con código, fecha y hora) y `reserva_cambio_propuesto` («… requiere una coordinación adicional. … Tu reserva aún no está confirmada.»).
+
+**Un solo aviso.** Cada solicitud tiene como mucho un aviso (`customerNoticeMessageId` único y clave de idempotencia `decision-<solicitud>-<estado>`). Los webhooks repetidos, el segundo toque y las respuestas simultáneas del propietario no lo duplican. Los reintentos son los del outbox, y el mensaje registra `SENT`, `DELIVERED`, `READ` o `FAILED` como cualquier otro. Un aviso fallido **no** deshace la decisión.
+
+**Cuando no se pudo avisar.** `customerNoticeError` guarda el motivo, y `comments` recibe la nota `CRM: no se avisó al cliente la decisión del propietario (aceptada|rechazada|cambio propuesto): <motivo>.`. El propietario también lo lee en la respuesta del backend.
+
+| `customerNoticeError` | Motivo |
+|---|---|
+| `NO_CONSENT` | No nos escribió por WhatsApp ni dio su WhatsApp en el formulario |
+| `PERSON_ATTENDING` | Una persona atiende su conversación |
+| `WINDOW_CLOSED` | Pasaron más de 24 h desde su último mensaje, en un canal sin plantillas (Messenger, Instagram) |
+| `TEMPLATES_OFF` | Pasaron más de 24 h y las plantillas de aviso están desactivadas |
+| `INCOMPLETE_FOR_TEMPLATE` | Faltan la fecha, la hora o las personas para la plantilla |
+| `CHANNEL_DISABLED` | El canal está desactivado en el servidor |
+| `NO_RECIPIENT` | El canal no acepta su contacto |
+| `OWNER_NUMBER` | El teléfono del cliente es el del propietario |
+
+**Samanta después de la decisión.** Si el cliente vuelve a responder «sí» al resumen, Samanta ya no dice «pendiente de aprobación»: repite la decisión (`reservationOutcome: "ALREADY_DECIDED"`). Con un cambio propuesto, además pasa la conversación a una persona.
+
+**Qué mostrar.** En el detalle:
+- `customerNoticeMessage` trae el aviso y su estado: «Cliente avisado», «Entregado», «Leído» o «Falló». Si `templateName` no es nulo, se usó plantilla.
+- Si `customerNoticeError` no es nulo, muestra una alerta «Avisar al cliente» con el motivo.
+- Si ambos son nulos y la solicitud ya se decidió, la decisión se tomó en el CRM (sin aviso automático) o antes de M9.3.
+
 ### Modelos
 
 Recursos que devuelve el módulo. «Null» indica si el campo puede llegar en `null`; los campos siempre están presentes. Las fechas son instantes ISO 8601 en UTC.
@@ -7682,20 +8362,35 @@ Respuesta de `POST /customers`, `GET /customers`, `PATCH /customers/:id` y `PATC
 | Campo | Tipo | Null | Significado |
 |---|---|---|---|
 | `id` | `Uuid` | No | Identificador del cliente. |
-| `firstName` | string | Sí | Nombre (1–100). En Messenger, el nombre completo que da Meta; en WhatsApp, `null` hasta que alguien lo edite. |
+| `firstName` | string | Sí | Nombre (1–100). En Messenger, el nombre completo que da Meta; en Instagram, el nombre del perfil o `@usuario`; en WhatsApp, `null` hasta que alguien lo edite; en un cliente nuevo de la web, el nombre del formulario. |
 | `lastName` | string | Sí | Apellido (1–100). Los webhooks no lo llenan. |
 | `phone` | string | Sí | Teléfono tal como se escribió, con trim (hasta 80). WhatsApp: `+` y los dígitos (`"+51912345678"`). |
 | `phoneCountry` | string | Sí | País ISO alfa-2 en mayúsculas enviado con el teléfono. `null` si no se indicó o se borró el teléfono. |
 | `email` | string | Sí | Email en minúsculas (hasta 320). |
-| `sourceChannel` | `ContactChannel` | No | Canal de origen. Los webhooks crean `WHATSAPP` o `FACEBOOK`. |
-| `status` | `CustomerStatus` | No | Estado comercial. Nace en `NEW`. |
+| `sourceChannel` | `ContactChannel` | No | Canal de origen. Los webhooks crean `WHATSAPP`, `FACEBOOK` o `INSTAGRAM`, y las reservas de la web, `WEBSITE`. |
+| `status` | `CustomerStatus` | No | Estado comercial. Nace en `NEW`, salvo los clientes nuevos de la web, que nacen en `REQUESTED_RESERVATION`. |
 | `firstContactAt` | `IsoDateTime` | No | Primer contacto (alta). No cambia. |
-| `lastContactAt` | `IsoDateTime` | No | Último mensaje entrante o interés registrado. Nunca retrocede. |
+| `lastContactAt` | `IsoDateTime` | No | Último mensaje entrante, reserva de la web (la hora en que llegó el correo) o interés registrado. Nunca retrocede. |
 | `notes` | string | Sí | Notas internas (1–5000). |
 | `createdAt` | `IsoDateTime` | No | Alta del registro. |
 | `updatedAt` | `IsoDateTime` | No | Última modificación. |
+| `profilePhoto` | `ProfilePhoto` | Sí | Desde el 11/11. Foto de perfil que da Meta, solo de clientes de Instagram (y de Messenger cuando la app tenga el permiso). `null` en WhatsApp, en la web y mientras no se haya consultado. Ver [`ProfilePhoto`](#profilephoto). |
 
-La API no expone `normalizedPhone`, `normalizedEmail`, `providerAccountId` ni `externalContactId` (identidad de Messenger).
+La API no expone `normalizedPhone`, `normalizedEmail`, `providerAccountId` ni `externalContactId` (identidad de Messenger o Instagram: el PSID o el IGSID, que es el destinatario de las respuestas).
+
+#### `ProfilePhoto`
+
+Desde el 11/11. En `Customer.profilePhoto` y en `Conversation.customer.profilePhoto` (Bandeja). El backend la consulta solo, en segundo plano, con `CONTACT_PHOTOS_ENABLED=true`; no hay rutas para pedirla ni para cambiarla.
+
+| Campo | Tipo | Null | Significado |
+|---|---|---|---|
+| `url` | string | Sí | URL firmada del CDN de Meta (`https://…cdninstagram.com/…` o `…fbcdn.net/…`). `null` si el cliente no tiene foto, si Meta no la da (permiso) o si caducó. |
+| `expiresAt` | `IsoDateTime` | Sí | Hasta cuándo funciona la URL (unos días). Pasada esa hora, el backend la borra y la vuelve a pedir si el cliente sigue escribiendo. |
+
+**Cómo mostrarla:**
+- Usa la foto solo si `url` no es `null` y `expiresAt` es futura. En los demás casos, y si la imagen no carga (`onError`), muestra las iniciales.
+- Cárgala directamente desde Meta (`<img>` con `referrerPolicy="no-referrer"`), sin guardarla ni pasarla por un optimizador: es un dato personal con caducidad.
+- WhatsApp nunca trae foto: la Cloud API no la da.
 
 #### `CustomerDetail`
 
@@ -7740,26 +8435,52 @@ Cliente dentro de solicitudes, reservas y conversaciones. Refleja los datos actu
 
 #### `ReservationRequest`
 
-Respuesta de todas las rutas de `/reservation-requests`.
+Respuesta de las rutas de `/reservation-requests`, salvo el detalle (`GET /reservation-requests/:id`), que devuelve [`ReservationRequestDetail`](#reservationrequestdetail).
 
 | Campo | Tipo | Null | Significado |
 |---|---|---|---|
 | `id` | `Uuid` | No | Id de la solicitud. |
 | `code` | string | No | `RES-<año>-<secuencia>`. Único; lo genera el backend. |
+| `externalReference` | string | Sí | Código que trajo la solicitud desde fuera del CRM, p. ej. el de la web (`SM-20261029-B65A25`). Único. `null` en las creadas en el CRM. Desde el 9/11 ([Solicitudes que llegan de la web](#solicitudes-que-llegan-de-la-web)). |
 | `customerId` | `Uuid` | No | Cliente. Editable. |
 | `commercialItemId` | `Uuid` | Sí | Elemento comercial. |
+| `conversationId` | `Uuid` | Sí | Desde el 10/11. Conversación de la Bandeja vinculada; siempre del mismo cliente. `null` si no hay (las importadas de la web y las anteriores al 10/11 llegan en `null`). |
 | `sourceChannel` | `ContactChannel` | No | Canal por el que llegó la solicitud; no se hereda del cliente. |
 | `reservationAt` | `IsoDateTime` | Sí | Fecha y hora pedidas. |
 | `numberOfPeople` | number | Sí | Personas (≥ 1). |
 | `quotedPrice` | `MoneyString` | Sí | Precio cotizado, con 2 decimales. Hay precio si y solo si hay `currency`. |
 | `currency` | `CurrencyCode` | Sí | Moneda del precio. |
-| `comments` | string | Sí | Comentarios (1–5000). |
-| `specialRequirements` | string | Sí | Requerimientos especiales (1–5000). |
+| `comments` | string | Sí | Comentarios (1–5000). En las de la web: el «Mensaje», el país, los datos que no se entendieron y las notas `CRM: ` ([Solicitudes que llegan de la web](#solicitudes-que-llegan-de-la-web)). En una `WEBSITE` abierta, Samanta ve las líneas que no empiezan con `CRM: `, filtradas. |
+| `specialRequirements` | string | Sí | Requerimientos especiales (1–5000). En las de la web, la «Preferencia»; Samanta también la ve, filtrada. |
 | `status` | `ReservationRequestStatus` | No | Estado (ver abajo). |
 | `createdAt` | `IsoDateTime` | No | Alta; ordena el listado. |
 | `updatedAt` | `IsoDateTime` | No | Última modificación. |
 | `customer` | `CustomerSummary` | No | Resumen del cliente. |
 | `commercialItem` | `CommercialItemSummary` | Sí | Resumen del elemento, o `null`. |
+
+#### `ReservationRequestDetail`
+
+Respuesta de `GET /reservation-requests/:id` (desde el 10/11): `ReservationRequest` más:
+- `statusHistory: ReservationRequestStatusEntry[]`, por `createdAt` ascendente y luego por `id`, sin paginar;
+- `reservation`: la reserva creada al [aprobar](#aprobar-solicitud-de-reserva) la solicitud, como `{ id, code, status, reservationAt }`, o `null` si no se aprobó. Refleja el estado actual de la reserva (p. ej. `CANCELLED` si se canceló en el calendario).
+- `ownerMessage` (desde el 10/11): el mensaje de WhatsApp que pidió la aprobación al propietario, como `{ id, status, errorCode, createdAt, sentAt, deliveredAt, providerReadAt }`, o `null` si no se envió ([Envío al WhatsApp del propietario](#envío-al-whatsapp-del-propietario)).
+- `customerNoticeMessage` (M9.3): el aviso al cliente de la decisión del propietario, como `{ id, conversationId, channel, templateName, status, errorCode, createdAt, sentAt, deliveredAt, providerReadAt }`, o `null` ([Aviso al cliente](#aviso-al-cliente-de-la-decisión)).
+- `customerNoticeError` (M9.3): por qué no se pudo avisar al cliente, o `null`. Nunca viene junto con `customerNoticeMessage`.
+
+#### `ReservationRequestStatusEntry`
+
+Elementos de `statusHistory`. Una entrada por **cambio** de estado: crear la solicitud o editarla sin cambiar el estado no deja entrada, y `previousStatus` siempre es distinto de `newStatus` (lo garantiza también la base de datos). Se escribe en la misma transacción que el cambio. No trae `reservationRequestId`.
+
+| Campo | Tipo | Null | Significado |
+|---|---|---|---|
+| `id` | `Uuid` | No | Id de la entrada. |
+| `previousStatus` | `ReservationRequestStatus` | No | Estado anterior. |
+| `newStatus` | `ReservationRequestStatus` | No | Estado nuevo. |
+| `actorType` | `ReservationRequestActorType` | No | Quién hizo el cambio: `USER` (un usuario del CRM), `SAMANTA`, `OWNER` (el dueño, al responder la aprobación) o `SYSTEM` (el backend solo, p. ej. por tiempo). Hoy se generan `USER` (rutas del CRM), `SYSTEM` (envío al propietario) y `OWNER` (respuestas del propietario por WhatsApp, con `actorId` = `approvalResponsibleId`). |
+| `actorId` | `Uuid` | Sí | Usuario que actuó (para `SAMANTA`, el usuario de sistema `SAMANTA_USER_ID`). Solo puede ser `null` con `SYSTEM`. |
+| `reason` | string | Sí | Motivo (hasta 1000): el `reason` de una cancelación o un rechazo, o el texto del backend en los cambios `SYSTEM` y `OWNER`. |
+| `createdAt` | `IsoDateTime` | No | Hora del cambio. |
+| `actor` | `PublicUser` | Sí | `{ id, firstName, lastName }` de `actorId`, o `null`. |
 
 #### `Reservation`
 
@@ -7771,7 +8492,7 @@ Respuesta de `GET /reservations` y de las escrituras de reservas, salvo las obse
 | `assignedUser` | `AssignedUser` | Sí | Datos del responsable, o `null`. |
 | `id` | `Uuid` | No | Id de la reserva. |
 | `code` | string | No | `R-<año>-<secuencia>`. Único; no cambia nunca. |
-| `reservationRequestId` | `Uuid` | Sí | Solicitud de origen. Siempre `null` con las rutas actuales. |
+| `reservationRequestId` | `Uuid` | Sí | Solicitud de origen: la que se aprobó con `POST /reservation-requests/:id/approve` (desde el 10/11). `null` en las reservas creadas a mano. Única: una solicitud tiene como mucho una reserva. |
 | `customerId` | `Uuid` | No | Cliente. |
 | `commercialItemId` | `Uuid` | Sí | Elemento comercial. |
 | `reservationAt` | `IsoDateTime` | No | Fecha y hora de la reserva; ordena el calendario. |
@@ -7834,17 +8555,17 @@ Elementos de `rescheduleHistory`. No trae `reservationId`.
 
 | Valor | Etiqueta en ft-crm | Cómo se llega |
 |---|---|---|
-| `NEW` | Nuevo | Al crear el cliente, a mano o con su primer mensaje de WhatsApp o Messenger. |
+| `NEW` | Nuevo | Al crear el cliente, a mano o con su primer mensaje de WhatsApp, Messenger o Instagram. |
 | `INTERESTED` | Interesado | Solo con `PATCH /customers/:id/status`. |
 | `IN_CONVERSATION` | En conversación | Solo con `PATCH /customers/:id/status`. |
-| `REQUESTED_RESERVATION` | Solicitó reserva | Solo con `PATCH /customers/:id/status`. |
+| `REQUESTED_RESERVATION` | Solicitó reserva | Con `PATCH /customers/:id/status` y, desde el 9/11, automático con las reservas de la web: un cliente nuevo nace así, y uno existente en `NEW`, `INTERESTED` o `IN_CONVERSATION` pasa a este estado. Desde el 10/11, también cuando Samanta registra una solicitud del cliente. |
 | `CONFIRMED` | Confirmado | Solo con `PATCH /customers/:id/status`. |
 | `REJECTED` | Rechazado | Solo con `PATCH /customers/:id/status`. |
 | `LOST` | Perdido | Solo con `PATCH /customers/:id/status`. |
 | `RECURRENT` | Recurrente | Solo con `PATCH /customers/:id/status`. |
 
 - Transiciones: de cualquier estado a cualquier otro, incluido el mismo, con `PATCH /customers/:id/status` (ADMIN, OPERATOR). No hay transición prohibida ni error de transición.
-- Automáticas: ninguna. Mensajes, intereses, solicitudes y reservas no cambian el estado. El código tiene pendiente integrar `REQUESTED_RESERVATION` y `CONFIRMED` con las reservas.
+- Automáticas: solo a `REQUESTED_RESERVATION`, con las reservas de la web (desde el 9/11; [Solicitudes que llegan de la web](#solicitudes-que-llegan-de-la-web)) y con las solicitudes que registra Samanta (desde el 10/11). Los mensajes, los intereses, las solicitudes creadas con la API y las reservas no cambian el estado. El código tiene pendiente integrar `REQUESTED_RESERVATION` y `CONFIRMED` con las reservas.
 - Un valor fuera del enum responde 400 `status must be one of the following values: NEW, INTERESTED, IN_CONVERSATION, REQUESTED_RESERVATION, CONFIRMED, REJECTED, LOST, RECURRENT`.
 
 #### Estado de la solicitud (`ReservationRequestStatus`)
@@ -7853,21 +8574,31 @@ Elementos de `rescheduleHistory`. No trae `reservationId`.
 |---|---|---|
 | `INCOMPLETE_DATA` | Negociando | Automático: falta `reservationAt` o `numberOfPeople`. |
 | `READY_TO_SEND` | Lista para enviar | Automático: hay `reservationAt` y `numberOfPeople`. |
-| `SENT_TO_OWNER` | Enviada al dueño | Reservado para el flujo del dueño. Ninguna ruta lo asigna. |
-| `WAITING_RESPONSE` | Esperando al dueño | Igual: ninguna ruta lo asigna. |
-| `ACCEPTED` | Aceptada | Igual: ninguna ruta lo asigna. |
-| `REJECTED` | Rechazada | Igual: ninguna ruta lo asigna. |
-| `MODIFICATION_REQUESTED` | Cambios solicitados | Igual: ninguna ruta lo asigna. |
+| `SENT_TO_OWNER` | Enviada al dueño | Desde el 10/11: el backend encoló la plantilla al WhatsApp del propietario ([Envío al WhatsApp del propietario](#envío-al-whatsapp-del-propietario)). |
+| `WAITING_RESPONSE` | Esperando al dueño | Desde el 10/11: WhatsApp aceptó el mensaje al propietario y se espera su respuesta ([Respuestas del propietario](#respuestas-del-propietario)). |
+| `ACCEPTED` | Aceptada | Final. Desde el 10/11, con `POST /reservation-requests/:id/approve`: tiene su reserva en el calendario (`reservation`). |
+| `REJECTED` | Rechazada | Final. Desde el 10/11, con `POST /reservation-requests/:id/reject`. |
+| `MODIFICATION_REQUESTED` | Cambios solicitados | Desde el 10/11: el propietario respondió «Proponer cambio». Necesita a una persona; su propuesta queda en `comments`. Ninguna ruta lo cambia todavía (M10). |
 | `RENEGOTIATING` | Renegociando | Igual: ninguna ruta lo asigna. |
 | `CANCELLED` | Cancelada | Manual y final. |
 
 | Desde | Hacia | Cómo | Roles |
 |---|---|---|---|
 | (alta) | `INCOMPLETE_DATA` o `READY_TO_SEND` | `POST /reservation-requests`; lo calcula el backend | ADMIN, OPERATOR |
+| (alta) | `INCOMPLETE_DATA` o `READY_TO_SEND` | Una reserva de la web que llega por correo (desde el 9/11); lo calcula el backend | Sistema |
+| (alta) | `READY_TO_SEND` | El cliente confirma en la conversación un resumen de Samanta automática (desde el 10/11; siempre trae fecha y personas) | Samanta |
 | `INCOMPLETE_DATA` | `READY_TO_SEND` | `PATCH /reservation-requests/:id` que deja fecha y personas | ADMIN, OPERATOR |
 | `READY_TO_SEND` | `INCOMPLETE_DATA` | `PATCH /reservation-requests/:id` con `reservationAt: null` o `numberOfPeople: null` | ADMIN, OPERATOR |
 | `INCOMPLETE_DATA`, `READY_TO_SEND` | `CANCELLED` | `PATCH /reservation-requests/:id/status` con `{ "status": "CANCELLED" }` | ADMIN, OPERATOR |
 | `CANCELLED` | `CANCELLED` | La misma ruta: 200 sin cambios | ADMIN, OPERATOR |
+| `READY_TO_SEND`, `SENT_TO_OWNER`, `WAITING_RESPONSE` | `ACCEPTED` | `POST /reservation-requests/:id/approve` (10/11); crea la reserva `CONFIRMED` | ADMIN, OWNER |
+| `INCOMPLETE_DATA`, `READY_TO_SEND`, `SENT_TO_OWNER`, `WAITING_RESPONSE` | `REJECTED` | `POST /reservation-requests/:id/reject` (10/11) | ADMIN, OWNER |
+| `ACCEPTED` · `REJECTED` | El mismo | La misma ruta: 200 sin cambios | ADMIN, OWNER |
+| `READY_TO_SEND` | `SENT_TO_OWNER` | El backend envía la plantilla al propietario (10/11) | Sistema |
+| `SENT_TO_OWNER` | `WAITING_RESPONSE` | WhatsApp aceptó el mensaje | Sistema |
+| `SENT_TO_OWNER`, `WAITING_RESPONSE` | `READY_TO_SEND` | El mensaje falló o quedó en duda; no se reenvía | Sistema |
+
+Historial (desde el 10/11): cada fila de esta tabla que cambia el estado deja una entrada en `statusHistory` ([`ReservationRequestStatusEntry`](#reservationrequeststatusentry)) con el usuario del token. Las altas (filas «(alta)») y `CANCELLED` → `CANCELLED` no dejan entrada.
 
 Errores de una transición no permitida:
 - Editar o cancelar fuera de `INCOMPLETE_DATA` y `READY_TO_SEND` (salvo cancelar una ya cancelada): 409 `La solicitud no admite modificaciones en su estado actual`.
@@ -7918,9 +8649,9 @@ Errores de una transición u operación no permitida:
 
 ### Preguntas abiertas
 
-1. La respuesta de clientes no expone la identidad de proveedor (`providerAccountId`/`externalContactId`). Por eso el frontend no sabe de antemano si un cliente `FACEBOOK` viene de Messenger (canal bloqueado y contacto opcional): solo lo descubre al recibir el 400 `No se puede cambiar el canal de una identidad de Messenger`. ¿Se añadirá un indicador, por ejemplo `hasProviderIdentity`?
-2. `PATCH /customers/:id/status` acepta cualquier transición, y el estado del cliente no se sincroniza con solicitudes, reservas ni conversaciones (hay un TODO en `customers.service.ts`). ¿Qué flujo debe imponer la UI? Por ejemplo, ¿pasar a `REQUESTED_RESERVATION` al crear una solicitud?
-3. No hay ruta para enviar una solicitud al dueño, aceptarla o convertirla en reserva: `reservationRequestId` siempre es `null` y los estados `SENT_TO_OWNER`, `WAITING_RESPONSE`, `ACCEPTED`, `REJECTED`, `MODIFICATION_REQUESTED` y `RENEGOTIATING` no se alcanzan. Samanta tampoco crea solicitudes. ¿Deben aparecer ya en los filtros y KPI de la UI? ¿Cuándo llega el flujo de aprobación?
+1. La respuesta de clientes no expone la identidad de proveedor (`providerAccountId`/`externalContactId`). Por eso el frontend no sabe de antemano si un cliente `FACEBOOK` o `INSTAGRAM` viene de Messenger o de Instagram (canal bloqueado y contacto opcional): solo lo descubre al recibir el 400 `No se puede cambiar el canal de una identidad del proveedor`. ¿Se añadirá un indicador, por ejemplo `hasProviderIdentity`?
+2. `PATCH /customers/:id/status` acepta cualquier transición, y el estado del cliente no se sincroniza con solicitudes, reservas ni conversaciones (hay un TODO en `customers.service.ts`). Las únicas excepciones son las reservas de la web (9/11) y las solicitudes que registra Samanta (10/11), que lo pasan a `REQUESTED_RESERVATION`. ¿Qué flujo debe imponer la UI? Por ejemplo, ¿pasar a `REQUESTED_RESERVATION` al crear una solicitud?
+3. Desde el 10/11, el dueño o un administrador aprueban (crea la reserva) o rechazan una solicitud a mano, y las solicitudes de Samanta y de la web se envían al WhatsApp del propietario (`SENT_TO_OWNER` → `WAITING_RESPONSE`). Desde M9.2 se procesan sus respuestas (aceptar, rechazar o proponer un cambio → `MODIFICATION_REQUESTED`). Todavía no hay renegociación (M10): `RENEGOTIATING` no se alcanza y una solicitud en `MODIFICATION_REQUESTED` no tiene ruta para avanzar. Desde el 10/11, Samanta automática crea solicitudes en `READY_TO_SEND` vinculadas a su conversación, pero no las envía al dueño. ¿Deben aparecer ya en los filtros y KPI de la UI? ¿Cuándo llega el flujo de aprobación?
 4. `GET /reservations` devuelve como máximo 100 reservas por página y no tiene filtro de reservas sin responsable. ¿El calendario necesita un modo sin paginación o un filtro tipo `unassigned`?
 5. Los mensajes de validación (400) llegan en inglés y como arreglo, y los de negocio en español como texto. ¿El frontend debe traducir los de validación, o el backend los personalizará?
 6. No existe fusión de clientes: si un cliente (también uno de Messenger) recibe un teléfono o email que ya es de otro, la respuesta es 409 `Ya existe un cliente con ese teléfono o correo`. ¿Se planea un flujo de fusión o de vinculación de identidades?
@@ -7935,7 +8666,7 @@ Errores de una transición u operación no permitida:
 
 Bloque autocontenido: compila con `tsc --noEmit --strict --target es2022 --lib es2022,dom --module esnext --moduleResolution bundler`.
 - Los tipos compartidos (`Uuid`, `IsoDateTime`, `Paginated<T>`…) repiten la definición de `ft-crm/src/lib/api/types.ts`. `ApiErrorBody` usa la forma ampliada de [05](#22-typests): `code?: BffErrorCode` y los campos del 500 (`path`, `method`, `timestamp`). En el frontend, decláralos una sola vez.
-- Los tipos que ft-crm ya tiene (`Customer`, `ReservationRequest`, `Reservation`, `ReservationDetail`…) coinciden con el backend.
+- Los tipos que ft-crm ya tiene (`Customer`, `ReservationRequest`, `Reservation`, `ReservationDetail`…) coinciden con el backend, salvo `ReservationRequest.externalReference` (9/11) y lo del 10/11: `ReservationRequest.conversationId`, `ReservationRequestDetail`, `ReservationRequestStatusEntry`, `ReservationRequestActorType`, `CancelReservationRequestBody.reason` y el filtro `conversationId`.
 - Los nuevos siguen el estilo de cada familia: `…Request` en clientes (como `UpdateCustomerStatusRequest`) y `…Body` en solicitudes y reservas (como `CancelReservationRequestBody`).
 
 ```ts
@@ -8043,7 +8774,7 @@ export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number];
 
 export interface Customer {
   id: Uuid;
-  /** Messenger: nombre completo que da Meta (o null). WhatsApp: null hasta que alguien lo edite. */
+  /** Messenger: nombre completo que da Meta (o null). Instagram: nombre del perfil o "@usuario". WhatsApp: null hasta que alguien lo edite. Web: nombre del formulario. */
   firstName: string | null;
   lastName: string | null;
   /** Tal como se escribió (con trim). WhatsApp: "+51912345678". La forma E.164 no se expone. */
@@ -8052,16 +8783,27 @@ export interface Customer {
   phoneCountry: string | null;
   /** En minúsculas. */
   email: string | null;
-  /** Canal de origen. Los webhooks crean WHATSAPP o FACEBOOK. */
+  /** Canal de origen. Los webhooks crean WHATSAPP, FACEBOOK o INSTAGRAM, y las reservas de la web, WEBSITE. */
   sourceChannel: ContactChannel;
-  /** Nace en NEW; solo cambia con PATCH /customers/:id/status. */
+  /**
+   * Nace en NEW (los clientes nuevos de la web, en REQUESTED_RESERVATION). Cambia con PATCH /customers/:id/status
+   * y, desde el 9/11, con una reserva de la web: NEW, INTERESTED o IN_CONVERSATION pasan a REQUESTED_RESERVATION.
+   */
   status: CustomerStatus;
   firstContactAt: IsoDateTime;
-  /** Mensajes entrantes e intereses registrados. Nunca retrocede. */
+  /** Mensajes entrantes, reservas de la web e intereses registrados. Nunca retrocede. */
   lastContactAt: IsoDateTime;
   notes: string | null;
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
+  /** Desde el 11/11. Foto de Meta (Instagram; Messenger con permiso). null en WhatsApp y web. */
+  profilePhoto: ProfilePhoto | null;
+}
+
+/** Foto de perfil de Meta: URL firmada con caducidad. Iniciales si url es null o expiresAt ya pasó. */
+export interface ProfilePhoto {
+  url: string | null;
+  expiresAt: IsoDateTime | null;
 }
 
 export interface CustomerInterest {
@@ -8121,7 +8863,7 @@ export interface CreateCustomerRequest {
 
 /** Body de PATCH /customers/:id. Omitir = conservar; null = borrar. Al menos un campo. */
 export interface UpdateCustomerRequest {
-  /** No admite null. En una identidad de Messenger solo se acepta "FACEBOOK". */
+  /** No admite null. En una identidad del proveedor solo se acepta su canal: "FACEBOOK" (Messenger) o "INSTAGRAM". */
   sourceChannel?: ContactChannel;
   firstName?: string | null;
   lastName?: string | null;
@@ -8171,8 +8913,12 @@ export interface ReservationRequest {
   id: Uuid;
   /** "RES-<año>-<secuencia>", p. ej. "RES-2026-000042". */
   code: string;
+  /** Código de origen, p. ej. el de la web ("SM-20261029-B65A25"); null si se creó en el CRM. */
+  externalReference: string | null;
   customerId: Uuid;
   commercialItemId: Uuid | null;
+  /** Conversación vinculada, siempre del mismo cliente; null si no hay. Desde el 10/11. */
+  conversationId: Uuid | null;
   sourceChannel: ContactChannel;
   /** null mientras falta la fecha. */
   reservationAt: IsoDateTime | null;
@@ -8180,7 +8926,12 @@ export interface ReservationRequest {
   /** Presente si y solo si currency también lo está. */
   quotedPrice: MoneyString | null;
   currency: CurrencyCode | null;
+  /**
+   * En las de la web, una línea por dato: «Mensaje», "País: …", datos no entendidos y notas "CRM: ".
+   * En una WEBSITE abierta, Samanta ve las líneas que no empiezan con "CRM: " (filtradas).
+   */
   comments: string | null;
+  /** En las de la web, la «Preferencia». */
   specialRequirements: string | null;
   /** Lo calcula el backend: READY_TO_SEND si hay reservationAt y numberOfPeople. */
   status: ReservationRequestStatus;
@@ -8188,6 +8939,66 @@ export interface ReservationRequest {
   updatedAt: IsoDateTime;
   customer: CustomerSummary;
   commercialItem: CommercialItemSummary | null;
+}
+
+export const RESERVATION_REQUEST_ACTOR_TYPES = ["USER", "SAMANTA", "OWNER", "SYSTEM"] as const;
+/** Hoy se generan USER, SYSTEM (envío al propietario) y OWNER (sus respuestas); SAMANTA todavía no. */
+export type ReservationRequestActorType = (typeof RESERVATION_REQUEST_ACTOR_TYPES)[number];
+
+/** Un cambio de estado de la solicitud (previousStatus !== newStatus). */
+export interface ReservationRequestStatusEntry {
+  id: Uuid;
+  previousStatus: ReservationRequestStatus;
+  newStatus: ReservationRequestStatus;
+  actorType: ReservationRequestActorType;
+  /** null solo con actorType SYSTEM. */
+  actorId: Uuid | null;
+  /** reason de una cancelación o un rechazo, o el texto del backend en los cambios SYSTEM y OWNER. */
+  reason: string | null;
+  createdAt: IsoDateTime;
+  actor: PublicUser | null;
+}
+
+/** Respuesta de GET /reservation-requests/:id. statusHistory: createdAt ascendente, sin paginar. */
+export interface ReservationRequestDetail extends ReservationRequest {
+  statusHistory: ReservationRequestStatusEntry[];
+  /** Reserva creada al aprobar (10/11), con su estado actual; null si no se aprobó. */
+  reservation: { id: Uuid; code: string; status: ReservationStatus; reservationAt: IsoDateTime } | null;
+  /** Mensaje de WhatsApp que pidió la aprobación al propietario (10/11); null si no se envió. */
+  ownerMessage: {
+    id: Uuid;
+    status: "QUEUED" | "SENDING" | "SENT" | "DELIVERED" | "READ" | "UNKNOWN" | "FAILED";
+    errorCode: string | null;
+    createdAt: IsoDateTime;
+    sentAt: IsoDateTime | null;
+    deliveredAt: IsoDateTime | null;
+    providerReadAt: IsoDateTime | null;
+  } | null;
+  /** M9.3: aviso al cliente de la decisión del propietario; null si no hubo. */
+  customerNoticeMessage: {
+    id: Uuid;
+    conversationId: Uuid;
+    channel: "WHATSAPP" | "FACEBOOK" | "INSTAGRAM";
+    /** No nulo si se envió como plantilla (ventana de 24 h cerrada). */
+    templateName: string | null;
+    status: "QUEUED" | "SENDING" | "SENT" | "DELIVERED" | "READ" | "UNKNOWN" | "FAILED";
+    errorCode: string | null;
+    createdAt: IsoDateTime;
+    sentAt: IsoDateTime | null;
+    deliveredAt: IsoDateTime | null;
+    providerReadAt: IsoDateTime | null;
+  } | null;
+  /** M9.3: por qué no se avisó al cliente; null si se avisó o no correspondía. */
+  customerNoticeError:
+    | "NO_CONSENT"
+    | "PERSON_ATTENDING"
+    | "WINDOW_CLOSED"
+    | "TEMPLATES_OFF"
+    | "INCOMPLETE_FOR_TEMPLATE"
+    | "CHANNEL_DISABLED"
+    | "NO_RECIPIENT"
+    | "OWNER_NUMBER"
+    | null;
 }
 
 /** Query de GET /reservation-requests. Rango: dateFrom <= reservationAt < dateTo. */
@@ -8204,6 +9015,8 @@ export interface ReservationRequestListQuery {
   /** Filtra el sourceChannel de la solicitud. */
   channel?: ContactChannel;
   commercialItemId?: Uuid;
+  /** Solicitudes vinculadas a esa conversación. */
+  conversationId?: Uuid;
   /** Busca en el código y en el nombre, apellido o teléfono del cliente (no en el email). */
   search?: string;
 }
@@ -8214,6 +9027,8 @@ export interface CreateReservationRequestBody {
   sourceChannel: ContactChannel;
   /** Activo y APPROVED. */
   commercialItemId?: Uuid | null;
+  /** Conversación del mismo cliente. */
+  conversationId?: Uuid | null;
   /** Estrictamente futura. */
   reservationAt?: IsoDateTime | null;
   /** Entero >= 1 (número JSON, no texto). */
@@ -8232,6 +9047,8 @@ export interface UpdateReservationRequestBody {
   /** No admite null. */
   sourceChannel?: ContactChannel;
   commercialItemId?: Uuid | null;
+  /** Conversación del cliente de la solicitud; null desvincula. */
+  conversationId?: Uuid | null;
   /** Si llega, tiene que ser futura aunque no cambie. */
   reservationAt?: IsoDateTime | null;
   numberOfPeople?: number | null;
@@ -8245,6 +9062,20 @@ export interface UpdateReservationRequestBody {
 /** Body de PATCH /reservation-requests/:id/status (solo permite cancelar). */
 export interface CancelReservationRequestBody {
   status: "CANCELLED";
+  /** Motivo (1–1000, con trim); se guarda en statusHistory. */
+  reason?: string | null;
+}
+
+/** Body de POST /reservation-requests/:id/reject (10/11). */
+export interface RejectReservationRequestBody {
+  /** Motivo (1–1000, con trim); se guarda en statusHistory. */
+  reason?: string | null;
+}
+
+/** Respuesta de POST /reservation-requests/:id/approve (10/11): la solicitud ACCEPTED y su reserva CONFIRMED. */
+export interface ReservationRequestApproval {
+  request: ReservationRequest;
+  reservation: Reservation;
 }
 
 /* ========================== Reservas (calendario) ========================== */
@@ -8464,7 +9295,7 @@ export interface ClientesReservasRoutes {
     query: ReservationRequestListQuery;
     response: Paginated<ReservationRequest>;
   };
-  "GET /reservation-requests/:id": { status: 200; params: { id: Uuid }; response: ReservationRequest };
+  "GET /reservation-requests/:id": { status: 200; params: { id: Uuid }; response: ReservationRequestDetail };
   "PATCH /reservation-requests/:id": {
     status: 200;
     params: { id: Uuid };
@@ -8475,6 +9306,13 @@ export interface ClientesReservasRoutes {
     status: 200;
     params: { id: Uuid };
     body: CancelReservationRequestBody;
+    response: ReservationRequest;
+  };
+  "POST /reservation-requests/:id/approve": { status: 200; params: { id: Uuid }; response: ReservationRequestApproval };
+  "POST /reservation-requests/:id/reject": {
+    status: 200;
+    params: { id: Uuid };
+    body: RejectReservationRequestBody;
     response: ReservationRequest;
   };
   "POST /reservations": { status: 201; body: CreateReservationBody; response: Reservation };
@@ -8508,13 +9346,14 @@ export interface ClientesReservasRoutes {
 }
 ```
 
-## Parte 04: Bandeja: conversaciones, mensajes (WhatsApp y Messenger) y borradores de Samanta
 
-> Parte de la [referencia de la API de bk-crm para el frontend](#readme-api-de-bk-crm-para-el-frontend). Estado: 3 de noviembre de 2026.
+## Parte 04: Bandeja: conversaciones, mensajes (WhatsApp, Messenger e Instagram) y borradores de Samanta
+
+> Parte de la [referencia de la API de bk-crm para el frontend](#readme-api-de-bk-crm-para-el-frontend). Estado: 3 de noviembre de 2026, con el modo automático de Samanta del 8 de noviembre ([Samanta automática](#samanta-automática)), el envío por Instagram (bk-crm lo tiene desde el 4/11; esta página se corrigió el 8/11) y los cambios del 9/11: plantillas de WhatsApp, botones y solicitudes del cliente en el contexto de Samanta.
 >
 > Desde el navegador, cada ruta se pide como `/api/backend<ruta>` y el BFF añade el token. Las convenciones comunes (errores, sesión, roles, paginación, fechas e idempotencia) están en el [README](#convenciones-generales); lo propio de este módulo, en [Convenciones de este módulo](#convenciones-de-este-módulo).
 
-Bandeja omnicanal del CRM. Cubre las conversaciones de WhatsApp y Messenger (canal `FACEBOOK`), el historial, las respuestas de texto, la lectura compartida por el equipo, la asignación de responsable, la pausa del asistente y los borradores de Samanta (IA), que una persona revisa antes de enviar. La usan la Bandeja (lista, filtros y contador de no leídos), la vista de conversación y el panel de Samanta. No hay WebSockets ni SSE: todo se actualiza por polling. Todas las rutas exigen sesión, salvo los webhooks de Meta, que el frontend no usa.
+Bandeja omnicanal del CRM. Cubre las conversaciones de WhatsApp, Messenger (canal `FACEBOOK`) e Instagram (canal `INSTAGRAM`), el historial, las respuestas de texto en esos tres canales, la lectura compartida por el equipo, la asignación de responsable, la pausa del asistente y los borradores de Samanta (IA), que una persona revisa antes de enviar. La usan la Bandeja (lista, filtros y contador de no leídos), la vista de conversación y el panel de Samanta. No hay WebSockets ni SSE: todo se actualiza por polling. Todas las rutas exigen sesión, salvo los webhooks de Meta, que el frontend no usa.
 
 ### Índice
 
@@ -8532,11 +9371,12 @@ Bandeja omnicanal del CRM. Cubre las conversaciones de WhatsApp y Messenger (can
 - [Editar un borrador](#editar-un-borrador) — `PATCH /conversations/:id/assistant-drafts/:draftId`
 - [Aprobar un borrador y encolar el envío](#aprobar-un-borrador-y-encolar-el-envío) — `POST /conversations/:id/assistant-drafts/:draftId/approve`
 - [Rechazar un borrador](#rechazar-un-borrador) — `POST /conversations/:id/assistant-drafts/:draftId/reject`
-- [Webhooks de Meta (no usar desde el frontend)](#webhooks-de-meta-no-usar-desde-el-frontend) — `GET /webhooks/whatsapp` · `POST /webhooks/whatsapp` · `GET /webhooks/messenger` · `POST /webhooks/messenger`
-- [Modelos](#modelos-3)
-- [Estados y transiciones](#estados-y-transiciones-3)
-- [Preguntas abiertas](#preguntas-abiertas-4)
-- [Tipos TypeScript](#tipos-typescript-3)
+- [Samanta automática](#samanta-automática) — sin rutas nuevas: qué cambia en la Bandeja cuando Samanta responde sola
+- [Webhooks de Meta (no usar desde el frontend)](#webhooks-de-meta-no-usar-desde-el-frontend) — `GET /webhooks/whatsapp` · `POST /webhooks/whatsapp` · `GET /webhooks/messenger` · `POST /webhooks/messenger` · `GET /webhooks/instagram` · `POST /webhooks/instagram`
+- [Modelos](#modelos)
+- [Estados y transiciones](#estados-y-transiciones)
+- [Preguntas abiertas](#preguntas-abiertas)
+- [Tipos TypeScript](#tipos-typescript)
 
 ### Convenciones de este módulo
 
@@ -8552,20 +9392,20 @@ Bandeja omnicanal del CRM. Cubre las conversaciones de WhatsApp y Messenger (can
 
   Para no repetir, las tablas ponen el 401 primero y el 413 y el 415 al final.
 - **401.** El navegador nunca recibe el 401 de bk-crm. El BFF renueva la sesión y repite la llamada una vez, también los POST (con la misma `Idempotency-Key`). Si no puede, responde 401 `Tu sesión terminó. Vuelve a iniciar sesión.` con `code: "SESSION_EXPIRED"`, o 401 `Inicia sesión para continuar.` con `code: "NO_SESSION"` si no hay cookies ([Sesión](#sesión-srclibserversessionts)).
-- **503 de bk-crm o del BFF.** bk-crm responde 503 sin `code` cuando un canal o Samanta están apagados en el servidor: `WhatsApp no está habilitado`, `Messenger no está habilitado` o `Samanta está desactivada`. El BFF responde 503 o 504 con `code: "BACKEND_UNAVAILABLE"` cuando no llega a bk-crm ([Errores que añade el BFF](#errores-que-añade-el-bff)). `ApiError.isUnavailable` es `true` en los dos casos: distingue por `error.code` para no mostrar «sin conexión» ante un canal apagado.
+- **503 de bk-crm o del BFF.** bk-crm responde 503 sin `code` cuando un canal o Samanta están apagados en el servidor: `WhatsApp no está habilitado`, `Messenger no está habilitado`, `Instagram no está habilitado`, `El envío por Instagram no está configurado` (Instagram encendido sin `INSTAGRAM_ACCESS_TOKEN`: recibe, pero no responde) o `Samanta está desactivada`. El BFF responde 503 o 504 con `code: "BACKEND_UNAVAILABLE"` cuando no llega a bk-crm ([Errores que añade el BFF](#errores-que-añade-el-bff)). `ApiError.isUnavailable` es `true` en los dos casos: distingue por `error.code` para no mostrar «sin conexión» ante un canal apagado.
 - **409 `Conflicto de mensajería; vuelve a intentarlo`.** Lo pueden devolver todas las rutas que escriben o bloquean la conversación, es decir, todas salvo `GET /conversations`, `GET /conversations/:id`, `GET /conversations/:id/messages` y los `GET` de verificación de los webhooks. Ocurre cuando la transacción choca con otra en sus 5 intentos internos (el primero y 4 reintentos). Repite la misma llamada; en los POST idempotentes, con la misma clave.
 - **UUID.** El `:id` y el `:draftId` aceptan cualquier UUID con formato 8-4-4-4-12 (`ParseUUIDPipe`). Los UUID del body y de la query (`customerId`, `assignedUserId`, `throughMessageId`, `sourceMessageId`) usan `@IsUUID()`, que exige además versión 1 a 8 y variante RFC (o el UUID nulo o máximo). Los ids que genera bk-crm son v4 y cumplen siempre; un id inventado a mano como `6f1c2a4e-8b7d-0c1e-0a3f-2d5e7b9c0a14` responde 400 `<campo> must be a UUID`.
 - **Otros.** `Recurso de mensajería no encontrado` (404) y `Datos de mensajería inválidos` (400) son traducciones genéricas de errores de la base de datos que en uso normal no aparecen. Un error no controlado responde 500 `Ocurrió un error interno` ([Formato de errores](#formato-de-errores)).
 
 #### Actualización por polling
 
-- Con `MESSAGING_ENABLED=true`, bk-crm entrega la cola de mensajes a sus workers y aplica los recibos de Meta cada 2 s. Con `MESSAGING_ENABLED=false` (habitual en desarrollo) no hay workers: los mensajes que ya existen, como los del script de demostración, se quedan en `RECEIVED` o `QUEUED`. Además, habilitar WhatsApp o Messenger exige `MESSAGING_ENABLED=true` (si no, bk-crm no arranca), así que en ese modo los canales están apagados y enviar responde 503.
+- Con `MESSAGING_ENABLED=true`, bk-crm entrega la cola de mensajes a sus workers y aplica los recibos de Meta cada 2 s. Con `MESSAGING_ENABLED=false` (habitual en desarrollo) no hay workers: los mensajes que ya existen, como los del script de demostración, se quedan en `RECEIVED` o `QUEUED`. Además, habilitar WhatsApp, Messenger o Instagram exige `MESSAGING_ENABLED=true` (si no, bk-crm no arranca; en Instagram: `Instagram requiere MESSAGING_ENABLED y REDIS_URL`), así que en ese modo los canales están apagados y enviar responde 503.
 - Intervalos actuales de ft-crm: lista y detalle cada 6 s (`INBOX_POLL_MS`), chat cada 4 s (`CHAT_POLL_MS`) y cada 1,5 s mientras haya salientes en `QUEUED` o `SENDING`.
 - Las fechas son ISO 8601 en UTC. Desde el 3/11/2026 bk-crm también las guarda en UTC (`src/database/pg-adapter.ts`); el formato de la API no cambia.
 
 #### Funciones y claves de caché nuevas en ft-crm
 
-Las rutas de conversaciones ya tienen su función en `conversationsApi`. Para los borradores de Samanta, agrega a `src/lib/api/endpoints.ts` (tipos en [Tipos TypeScript](#tipos-typescript-3)):
+Las rutas de conversaciones ya tienen su función en `conversationsApi`. Para los borradores de Samanta, agrega a `src/lib/api/endpoints.ts` (tipos en [Tipos TypeScript](#tipos-typescript)):
 
 ```ts
 export const assistantDraftsApi = {
@@ -8731,11 +9571,13 @@ Ninguno (solo lectura).
 - **Búsqueda (`search`):**
   - Busca coincidencias parciales en `firstName`, `lastName` y `email` del cliente, sin distinguir mayúsculas, y en `phone` tal como se guardó.
   - Si el texto tiene algún dígito, busca además esos dígitos, juntos y sin el resto de caracteres, en el teléfono normalizado. Un dígito suelto amplía mucho el resultado: «Mesa 4» encuentra a todos los clientes con un 4 en el teléfono.
-  - No busca en el texto de los mensajes ni por el identificador de Messenger.
+  - No busca en el texto de los mensajes ni por el identificador de Messenger o Instagram.
 - **Nombres del cliente:**
   - WhatsApp: el cliente nuevo llega sin nombre y con `phone` (`+51987654321`). Si ese teléfono ya era de un cliente, la conversación usa ese cliente con sus datos. El nombre aparece cuando alguien lo edita en Clientes.
   - Messenger: el cliente llega sin `phone` ni `email`. Cuando llega un mensaje nuevo de un cliente sin `firstName` ni `lastName`, bk-crm pide a Meta su nombre visible y lo guarda completo en `firstName` (`"Rosa Mamani"`), con `lastName` en `null`. Puede aparecer un instante después del mensaje. Si Meta no lo da, queda en `null` y se vuelve a pedir con el siguiente mensaje del cliente. Nunca reemplaza un nombre puesto en el CRM.
-  - Prepara un texto de respaldo para cuando falte el nombre: el teléfono o «Cliente de Messenger». Hoy `customerName()` ya usa el teléfono, pero en Messenger sin nombre muestra «Cliente sin nombre».
+  - Instagram: igual que Messenger, sin `phone` ni `email`. Si el servidor tiene `INSTAGRAM_ACCESS_TOKEN`, bk-crm pide a Meta el nombre del perfil y lo guarda en `firstName`; si el perfil no tiene nombre, guarda el usuario con arroba (`"@ana.q"`).
+  - Web (desde el 9/11): el cliente nuevo de una reserva de la web llega con el nombre del formulario y su WhatsApp o su correo ([03 › Solicitudes que llegan de la web](#solicitudes-que-llegan-de-la-web)).
+  - Prepara un texto de respaldo para cuando falte el nombre: el teléfono, «Cliente de Messenger» o «Cliente de Instagram». ft-crm ya lo hace: `customerName()` usa el teléfono y, sin él, el respaldo del canal.
 - **Responsable inelegible:** `assignedUser.isEligible = false` significa que el responsable se desactivó o ya no tiene ADMIN ni OPERATOR. Resáltalo para que un ADMIN reasigne.
 - **Páginas:** pedir una página posterior a la última devuelve `data: []` con la `page` pedida.
 - **Vista previa:** la lista no trae el último mensaje. ft-crm lo pide con `GET /conversations/:id/messages?limit=1` por fila, con la clave `qk.lastMessage(id, lastMessageAt)`. Como los recibos de entrega no cambian `lastMessageAt`, el estado que muestra la vista previa no se refresca solo.
@@ -8860,6 +9702,7 @@ const last = (await conversationsApi.messages("6f1c2a4e-8b7d-4c1e-9a3f-2d5e7b9c0
       "status": "PROCESSED",
       "type": "TEXT",
       "content": "¿Tienen mesa para 4 personas este sábado a las 8 pm?",
+      "templateName": null,
       "authorUserId": null,
       "occurredAt": "2026-11-03T02:32:09.000Z",
       "receivedAt": "2026-11-03T02:32:11.984Z",
@@ -8884,6 +9727,7 @@ const last = (await conversationsApi.messages("6f1c2a4e-8b7d-4c1e-9a3f-2d5e7b9c0
       "status": "DELIVERED",
       "type": "TEXT",
       "content": "¡Gracias por la foto, Lucía! La compartimos con el equipo de sala.",
+      "templateName": null,
       "authorUserId": "9a7b5c3d-1e2f-4a6b-8c9d-0e1f2a3b4c5d",
       "occurredAt": null,
       "receivedAt": null,
@@ -8908,6 +9752,7 @@ const last = (await conversationsApi.messages("6f1c2a4e-8b7d-4c1e-9a3f-2d5e7b9c0
       "status": "PROCESSED",
       "type": "IMAGE",
       "content": "Así quedó la mesa la última vez",
+      "templateName": null,
       "authorUserId": null,
       "occurredAt": "2026-11-03T02:25:40.000Z",
       "receivedAt": "2026-11-03T02:25:41.218Z",
@@ -8971,36 +9816,40 @@ Ninguno (solo lectura). Ver el historial no marca nada como leído: para eso est
   | `processedAt` | Fin del procesamiento interno (`PROCESSED`). | Siempre `null`. |
   | `createdAt` | Momento en que se guardó (casi igual a `receivedAt`). | Momento en que se encoló. |
   | `sentAt` | Siempre `null`. | Meta aceptó el envío. Un recibo de Meta con una hora anterior lo adelanta. |
-  | `deliveredAt` | Siempre `null`. | Recibo de entrega (WhatsApp o Messenger). |
+  | `deliveredAt` | Siempre `null`. | Recibo de entrega (WhatsApp o Messenger). En Instagram siempre es `null`: bk-crm no procesa sus recibos. |
   | `providerReadAt` | Siempre `null`. | El cliente lo leyó (solo WhatsApp). |
   | `failedAt` | Fallo del procesamiento. | Fallo del envío o de la entrega. |
   | `readAt` | Lectura del equipo en el CRM. | Siempre `null`. |
 
-- **Autor:** `authorUserId` es `null` en los `INBOUND`. En los `OUTBOUND` es quien envió el mensaje o quien aprobó el borrador de Samanta: nunca es `null`. Para marcar un mensaje como de Samanta, crúzalo con `outboundMessageId` de los borradores `APPROVED` ([Listar borradores](#listar-borradores-de-samanta)). La regla actual de ft-crm, «`OUTBOUND` sin autor = Samanta» (`messageAuthor`), nunca se cumple con datos reales.
+- **Autor:** `authorUserId` es `null` en los `INBOUND`. En los `OUTBOUND` nunca es `null`:
+  - Si lo envió Samanta sola ([modo automático](#samanta-automática)) o es el aviso al cliente de una reserva de la web (desde el 9/11), es el usuario de sistema `SAMANTA_USER_ID` = `00000000-0000-4000-8000-00000000a0a1`.
+  - Si no, es quien envió el mensaje o quien aprobó el borrador.
+  - Un mensaje es de Samanta si su autor es `SAMANTA_USER_ID` o si su id es el `outboundMessageId` de un borrador `APPROVED` ([Listar borradores](#listar-borradores-de-samanta)).
+  - La regla actual de ft-crm, «`OUTBOUND` sin autor = Samanta» (`messageAuthor`), nunca se cumple con datos reales.
 - **Nombre del autor:** solo llega el id, y `GET /users` es solo para ADMIN. Muestra «Tú» si coincide con `GET /auth/me`, el nombre del responsable si coincide con `assignedUser.id`, o «Equipo».
 - **Tipos de mensaje:**
-  - `TEXT`: el texto va en `content`. Los entrantes pueden tener hasta 16 000 caracteres.
+  - `TEXT`: el texto va en `content`. Los entrantes pueden tener hasta 16 000 caracteres. Desde el 9/11, el toque del cliente en un botón de WhatsApp (de una plantilla o de un mensaje interactivo) también llega como `TEXT`, con el texto del botón en `content` (p. ej. «Sí, continuar»).
   - `IMAGE` y `FILE`: solo llegan por WhatsApp (foto o documento). La metadata va en `attachments` y el pie de foto en `content` (`null` si no hay).
-  - `OTHER`: contenido que el canal aún no soporta, sin `attachments`. `content` trae `[Mensaje de WhatsApp no compatible todavía]` (audio, video, sticker…) o `[Adjunto de Messenger no compatible todavía]` (adjunto sin texto).
-  - Los salientes siempre son `TEXT`.
+  - `OTHER`: contenido que el canal aún no soporta, sin `attachments`. `content` trae `[Mensaje de WhatsApp no compatible todavía]` (audio, video, sticker…), `[Adjunto de Messenger no compatible todavía]` o `[Adjunto de Instagram no compatible todavía]` (adjunto sin texto).
+  - Los salientes siempre son `TEXT`. Los que salieron como plantilla de WhatsApp traen su nombre en `templateName` ([Message](#message)).
 - **Adjuntos:** solo hay metadata (`externalMediaId`, `mimeType`, `fileName`). Desde WhatsApp, `url` y `sizeBytes` llegan `null`, y no hay endpoint para descargar el archivo. Muestra «[Imagen]» o «[Archivo: nombre]», como ya hace `messageText`.
-- **Qué mostrar según el estado** (el detalle, en [Estados y transiciones](#estados-y-transiciones-3)):
+- **Qué mostrar según el estado** (el detalle, en [Estados y transiciones](#estados-y-transiciones)):
 
   | `status` | Dirección | Qué mostrar |
   |---|---|---|
   | `RECEIVED`, `PROCESSING`, `PROCESSED` | INBOUND | Nada especial: el texto se muestra desde que llega. |
   | `FAILED` | INBOUND | El mensaje igual, con un indicador discreto. |
-  | `QUEUED` | OUTBOUND | «En cola». Con `errorCode` `WHATSAPP_RATE_LIMITED` o `MESSENGER_RATE_LIMITED`, «Reintentando…»: Meta pidió esperar y el backend reintenta solo. |
+  | `QUEUED` | OUTBOUND | «En cola». Con `errorCode` `WHATSAPP_RATE_LIMITED`, `MESSENGER_RATE_LIMITED` o `INSTAGRAM_RATE_LIMITED`, «Reintentando…»: Meta pidió esperar y el backend reintenta solo. |
   | `SENDING` | OUTBOUND | «Enviando…». En un reintento sigue trayendo `*_RATE_LIMITED` (el worker no borra el código al tomarlo): muestra también «Reintentando…», como ya hace `outboundStatusView`. |
-  | `SENT` | OUTBOUND | «Enviado» (✓). |
-  | `DELIVERED` | OUTBOUND | «Entregado» (✓✓). Es el último estado posible en Messenger. |
+  | `SENT` | OUTBOUND | «Enviado» (✓). Es el último estado posible en Instagram: bk-crm no procesa sus recibos. |
+  | `DELIVERED` | OUTBOUND | «Entregado» (✓✓). Es el último estado posible en Messenger. En Instagram nunca llega. |
   | `READ` | OUTBOUND | «Leído» (✓✓ resaltado). Solo en WhatsApp, y no llega si el cliente ocultó las confirmaciones. |
   | `UNKNOWN` | OUTBOUND | «Estado incierto: verifica antes de reenviar». Meta pudo recibirlo y el backend nunca lo reenvía. |
   | `FAILED` | OUTBOUND | «No enviado» o «No entregado», según `errorCode`. |
 
-- `FAILED_TEXT` y `outboundStatusView` de ft-crm solo conocen los códigos `WHATSAPP_*`: agrega los `MESSENGER_*`.
-- **Diagnóstico:** ante un `FAILED` o `UNKNOWN` que no se entiende, pasa el `id` del mensaje al equipo de backend. Cada vez que Meta responde al envío con un error HTTP (4xx, 429 o 5xx), el log `WHATSAPP_SEND_HTTP_ERROR` o `MESSENGER_SEND_HTTP_ERROR` lo registra con ese id, el estado HTTP y los códigos numéricos de Meta. Un timeout o un error de red no deja esa línea.
-- `externalMessageId` es el id de Meta (wamid o mid). En un `OUTBOUND` aparece al llegar a `SENT`.
+- Los textos de fallo de ft-crm (`outboundErrorKind` y `OUTBOUND_ERROR_TEXT` en `channel-utils.ts`, que usa `outboundStatusView`) ya reconocen los tres prefijos, `WHATSAPP_*`, `MESSENGER_*` e `INSTAGRAM_*`, y el código nuevo `WHATSAPP_TEMPLATE_EXPIRED` (ft-crm `28ba0ed`, del 8/11).
+- **Diagnóstico:** ante un `FAILED` o `UNKNOWN` que no se entiende, pasa el `id` del mensaje al equipo de backend. Cada vez que Meta responde al envío con un error HTTP (4xx, 429 o 5xx), el log `WHATSAPP_SEND_HTTP_ERROR`, `MESSENGER_SEND_HTTP_ERROR` o `INSTAGRAM_SEND_HTTP_ERROR` lo registra con ese id, el estado HTTP y los códigos numéricos de Meta. Un timeout o un error de red no deja esa línea.
+- `externalMessageId` es el id de Meta (wamid en WhatsApp; mid en Messenger e Instagram). En un `OUTBOUND` aparece al llegar a `SENT`.
 
 ### Enviar un mensaje de texto
 `POST /conversations/:id/messages`
@@ -9031,7 +9880,7 @@ Ninguno (solo lectura). Ver el historial no marca nada como leído: para eso est
 | Campo | Tipo | Obligatorio | Reglas |
 |---|---|---|---|
 | `type` | `"TEXT"` | Sí | Exactamente `TEXT`, en mayúsculas. |
-| `content` | string | Sí | Al menos un carácter que no sea espacio en blanco (`/\S/`). No admite `null`. Tope del DTO: 4096 caracteres contando cada emoji como 1. Tope real por canal, con `content.length` (unidades UTF-16; un emoji suele contar 2): 4096 en `WHATSAPP` y 2000 en `FACEBOOK`. No se recorta: se envía tal cual. |
+| `content` | string | Sí | Al menos un carácter que no sea espacio en blanco (`/\S/`). No admite `null`. Tope del DTO: 4096 caracteres contando cada emoji como 1. Tope real por canal, con `content.length` (unidades UTF-16; un emoji suele contar 2): 4096 en `WHATSAPP`, 2000 en `FACEBOOK` y 1000 en `INSTAGRAM`. Instagram exige además como máximo 1000 bytes en UTF-8 (`new TextEncoder().encode(content).length`): una tilde o una «ñ» ocupan 2 bytes, y un emoji, 4. No se recorta: se envía tal cual. |
 | Cualquier otro | — | — | 400 `property <campo> should not exist` (`to`, `status`, `authorUserId`, `externalMessageId`, `sentAt`…). El backend calcula el autor, el destinatario y el estado. |
 
 **Ejemplo de petición**
@@ -9067,6 +9916,7 @@ Idempotency-Key: 3b9d6c1e-2f4a-4c8e-9b1d-5a7c9e2f4b6d
   "status": "QUEUED",
   "type": "TEXT",
   "content": "¡Hola, Rosa! Sí atendemos el feriado, de 12:00 a 22:00. ¿Te ayudamos con una reserva?",
+  "templateName": null,
   "authorUserId": "9a7b5c3d-1e2f-4a6b-8c9d-0e1f2a3b4c5d",
   "occurredAt": null,
   "receivedAt": null,
@@ -9096,21 +9946,23 @@ Idempotency-Key: 3b9d6c1e-2f4a-4c8e-9b1d-5a7c9e2f4b6d
 | 400 | `Idempotency-Key debe contener 16 a 80 caracteres alfanuméricos, guion o guion bajo` | La cabecera falta o tiene otro formato. |
 | 409 | `Idempotency-Key ya utilizada con otros datos` | La clave ya se usó en esta conversación con otro `type` o `content`, o la usó otro usuario. Se comprueba antes que el canal y la ventana. |
 | 404 | `Conversación no encontrada` | La conversación no existe. |
-| 400 | `Conversación sin destinatario habilitado` | El canal no tiene envío: `INSTAGRAM`, `WEBSITE`, `PHONE`, `EMAIL` u `OTHER`. |
-| 503 | `WhatsApp no está habilitado` · `Messenger no está habilitado` | El canal de la conversación está apagado en el servidor (`WHATSAPP_ENABLED` o `MESSENGER_ENABLED`). |
-| 400 | `WhatsApp admite hasta 4096 caracteres por respuesta` · `Messenger admite hasta 2000 caracteres por respuesta` | `content.length` supera el tope del canal (p. ej. 2001 caracteres en Messenger, o 3000 emojis en WhatsApp). |
-| 400 | `Conversación sin destinatario habilitado` | WhatsApp: el cliente no tiene un teléfono internacional válido (se le quitó o se cambió por uno nacional sin país). Messenger: el cliente no es una identidad de la página configurada. |
-| 409 | `Ventana de WhatsApp cerrada; se requiere una plantilla aprobada` · `Ventana de Messenger cerrada; el cliente debe enviar un nuevo mensaje` | No hay un `INBOUND` de ese cliente en las últimas 24 h. |
+| 400 | `Conversación sin destinatario habilitado` | El canal no tiene envío: `WEBSITE`, `PHONE`, `EMAIL` u `OTHER`. `INSTAGRAM` sí tiene envío desde el 4/11 (commit `eca059b`). |
+| 503 | `WhatsApp no está habilitado` · `Messenger no está habilitado` · `Instagram no está habilitado` · `El envío por Instagram no está configurado` | El canal de la conversación está apagado en el servidor (`WHATSAPP_ENABLED`, `MESSENGER_ENABLED` o `INSTAGRAM_ENABLED`). El último llega con Instagram encendido sin `INSTAGRAM_ACCESS_TOKEN`: recibe mensajes, pero no responde. Se comprueba antes que la longitud: con Instagram apagado, un texto de 1500 caracteres da 503. |
+| 400 | `WhatsApp admite hasta 4096 caracteres por respuesta` · `Messenger admite hasta 2000 caracteres por respuesta` · `Instagram admite hasta 1000 caracteres por respuesta` | `content.length` supera el tope del canal (p. ej. 2001 caracteres en Messenger, 1001 en Instagram o 3000 emojis en WhatsApp). |
+| 400 | `Instagram admite hasta 1000 bytes por respuesta; las tildes y los emojis ocupan más de uno` | Instagram: `content.length` ≤ 1000, pero el texto ocupa más de 1000 bytes en UTF-8 (p. ej. 600 «á» = 1200 bytes, o 251 emojis). Se comprueba después del tope de caracteres. |
+| 400 | `Conversación sin destinatario habilitado` | WhatsApp: el cliente no tiene un teléfono internacional válido (se le quitó o se cambió por uno nacional sin país). Messenger: el cliente no es una identidad de la página configurada. Instagram: el cliente no es una identidad (IGSID) de la cuenta configurada en `INSTAGRAM_ACCOUNT_ID`, p. ej. porque se cambió esa cuenta: los clientes de la anterior se quedan sin destinatario. |
+| 409 | `Ventana de WhatsApp cerrada; se requiere una plantilla aprobada` · `Ventana de Messenger cerrada; el cliente debe enviar un nuevo mensaje` · `Ventana de Instagram cerrada; el cliente debe enviar un nuevo mensaje` | No hay un `INBOUND` de ese cliente en las últimas 24 h. |
 | 409 | `Conflicto de mensajería; vuelve a intentarlo` | Contención en la base de datos. Reintenta con la misma clave. |
 | 413 | `El cuerpo de la petición supera el tamaño máximo permitido` | El body supera 100 kb. |
 | 415 | `unsupported charset "<CHARSET>"` | `Content-Type` con un charset que no empieza por `utf-` (p. ej. `latin1`, o `utf8` sin guion). `apiFetch` no envía `charset`, así que desde ft-crm no ocurre. |
 
 **Efectos**
 
-- Crea un mensaje `OUTBOUND` `TEXT` en `QUEUED`, con su entrada en la cola de envío. El autor es quien llama. El destinatario se fija en ese momento: el teléfono normalizado (WhatsApp) o el PSID (Messenger) del cliente.
+- Crea un mensaje `OUTBOUND` `TEXT` en `QUEUED`, con su entrada en la cola de envío. El autor es quien llama. El destinatario se fija en ese momento: el teléfono normalizado (WhatsApp), el PSID (Messenger) o el IGSID (Instagram) del cliente.
 - La conversación suma 1 a su secuencia y actualiza `lastMessageAt` y `updatedAt`: sube en la bandeja.
-- Los borradores `READY` o `GENERATING` de la conversación quedan desactualizados: pasan a `STALE` en la siguiente consulta o acción sobre ellos.
-- No cambia el responsable, la pausa, `unreadCount` ni el `lastContactAt` del cliente.
+- Los borradores `READY` de la conversación quedan desactualizados: pasan a `STALE` en la siguiente consulta o acción sobre ellos. Uno en `GENERATING` queda `STALE` al terminar, y una respuesta automática pendiente se descarta.
+- Con el [modo automático](#samanta-automática) activo, pausa a Samanta en esa conversación si no estaba en pausa: `isAssistantPaused: true` y `assistantPauseReason: "OPERATOR_REPLIED"`. Así no responden los dos a la vez. Sin modo automático no toca la pausa.
+- No cambia el responsable, `unreadCount` ni el `lastContactAt` del cliente.
 - Un worker hace el envío a Meta fuera de la petición. Repetir la misma clave no tiene efectos.
 
 **Notas para el frontend**
@@ -9121,16 +9973,25 @@ Idempotency-Key: 3b9d6c1e-2f4a-4c8e-9b1d-5a7c9e2f4b6d
   - Misma clave, mismo autor, mismo `type` y mismo `content`: 202 con el mensaje original en su estado actual (puede venir ya `SENT` o `FAILED`), sin reenviar. No asumas `QUEUED`.
   - Un reintento tardío devuelve el original aunque la ventana ya se haya cerrado, porque la repetición se resuelve antes.
   - bk-crm usa `samanta-<draftId>` como clave al aprobar borradores: no uses ese prefijo.
-- **Longitud por canal:** cuenta con `content.length`, igual que el backend: 4096 en WhatsApp y 2000 en Messenger. ft-crm usa `OUTBOUND_CONTENT_MAX_LENGTH` (4096) en el `maxLength` del textarea y en el contador: cámbialo por el tope del canal (`OUTBOUND_TEXT_MAX_LENGTH`).
+- **Longitud por canal:** cuenta con `content.length`, igual que el backend: 4096 en WhatsApp, 2000 en Messenger y 1000 en Instagram. En Instagram cuenta además los bytes UTF-8 (`new TextEncoder().encode(texto).length` ≤ 1000). ft-crm ya lo hace: el Composer toma el tope de `OUTBOUND_TEXT_MAX_LENGTH` (`replyMaxLength`) y, en Instagram, cuenta en bytes (`replyMaxBytes` y `utf8Length`, con `OUTBOUND_TEXT_MAX_BYTES`) y no deja enviar más de 1000.
 - **Ventana de 24 h:**
-  - Se puede responder si hay un `INBOUND` de esta conversación, del mismo teléfono (WhatsApp) o PSID (Messenger) y del mismo número o página del negocio, con `occurredAt` en las últimas 24 h.
-  - Fuera de la ventana, en WhatsApp haría falta una plantilla aprobada (no implementada) y en Messenger hay que esperar a que el cliente escriba.
+  - Se puede responder si hay un `INBOUND` de esta conversación, del mismo teléfono (WhatsApp), PSID (Messenger) o IGSID (Instagram), y del mismo número, página o cuenta de Instagram del negocio, con `occurredAt` en las últimas 24 h. Cuenta cualquier `INBOUND` guardado, también los `OTHER` (adjuntos).
+  - Fuera de la ventana, en WhatsApp solo se puede escribir con una plantilla aprobada, que la Bandeja no puede enviar: el backend solo las usa para avisar al cliente de una reserva de la web ([Mensajes salientes](#mensajes-salientes-direction-outbound)). En Messenger e Instagram hay que esperar a que el cliente escriba.
   - El worker la vuelve a comprobar antes de enviar: un mensaje encolado justo antes del cierre puede terminar `FAILED` con `*_WINDOW_CLOSED`.
   - Si se cambia el teléfono del cliente en Clientes, la ventana se evalúa con el número nuevo; lo que ya estaba en cola sale al número anterior.
-  - Deshabilita el editor 24 h después del `occurredAt` del último `INBOUND` cargado. ft-crm ya lo estima (`estimateReplyWindow`), pero solo en WhatsApp: aplícalo también a `FACEBOOK`. El 409 del backend es la respuesta definitiva.
-- **Canales:** solo `WHATSAPP` y `FACEBOOK` tienen envío. En ft-crm, `SENDABLE_CHANNELS` solo incluye `WHATSAPP` y el Composer exige `customer.phone`. En Messenger no hay teléfono (el backend resuelve el destinatario): agrega `FACEBOOK` y quita esa condición para ese canal.
+  - Deshabilita el editor 24 h después del `occurredAt` del último `INBOUND` cargado. ft-crm ya lo estima (`estimateReplyWindow`) en los canales de `SENDABLE_CHANNELS`, que desde el 8/11 incluye `INSTAGRAM`. El 409 del backend es la respuesta definitiva.
+- **Canales:** `WHATSAPP`, `FACEBOOK` e `INSTAGRAM` tienen envío; `WEBSITE`, `PHONE`, `EMAIL` y `OTHER` no (400 `Conversación sin destinatario habilitado`).
+  - En Messenger e Instagram no hay teléfono: el backend resuelve el destinatario (PSID o IGSID), que no se expone. El Composer solo debe exigir `customer.phone` en WhatsApp.
+  - ft-crm ya lo hace: `SENDABLE_CHANNELS` (`src/lib/api/types.ts`) incluye `INSTAGRAM` y `composerState` ya no bloquea Instagram (ft-crm `28ba0ed`, del 8/11).
+  - Con acceso estándar a la API de Meta, Instagram solo entrega a cuentas que tienen un rol en la app de Meta. A cualquier otra cuenta, el POST responde 202, pero el mensaje termina `FAILED` con `INSTAGRAM_SEND_REJECTED`.
 - **Asignación:** el backend deja responder a cualquier ADMIN u OPERATOR aunque la conversación sea de otra persona. ft-crm bloquea al OPERATOR en ese caso (`composerState`): es una regla de la interfaz, no del backend.
-- **Textos de error:** `sendErrorText` de ft-crm tiene un texto propio solo para el 503 de WhatsApp; el 503 `Messenger no está habilitado` y el 400 de longitud de Messenger ya se muestran con el texto del backend. Lo que falla es que describe todo 409 de ventana y todo 400 de destinatario como de WhatsApp: elige esos textos según `conversation.channel` ([Bandeja](#bandeja) en el 05).
+- **Textos de error:** elige los textos según `conversation.channel`. ft-crm ya lo hace: `sendErrorText`, `sendChannelName` y `windowClosedText` tienen caso de Instagram desde el 8/11. En Instagram, el backend responde:
+  - 503 `Instagram no está habilitado` o `El envío por Instagram no está configurado`: es una función apagada en el servidor, no falta de conexión;
+  - 400 `Instagram admite hasta 1000 caracteres por respuesta` o `Instagram admite hasta 1000 bytes por respuesta; las tildes y los emojis ocupan más de uno`;
+  - 400 `Conversación sin destinatario habilitado`;
+  - 409 `Ventana de Instagram cerrada; el cliente debe enviar un nuevo mensaje`.
+
+  Más detalle en [Bandeja](#bandeja) del 05.
 - **Espacios:** el backend no recorta `content`. El Composer envía `draft.trim()`: mantenlo.
 - **Reenviar:** no hay endpoint de reintento. Reenviar es un POST nuevo con una clave nueva. Ante un `UNKNOWN`, no reenvíes sin confirmar antes que el cliente no lo recibió.
 
@@ -9291,13 +10152,18 @@ Content-Type: application/json
 
 **Efectos**
 
-- Cambia `isAssistantPaused` y `updatedAt`. Enviar el valor que ya tiene también responde 200.
-- Mientras siga en pausa, generar un borrador responde 409, y los borradores `READY` o `GENERATING` pasan a `STALE` en la siguiente consulta o acción sobre ellos.
+- Cambia `isAssistantPaused` y `updatedAt`.
+- Pausar fija `assistantPauseReason: "MANUAL"` y `assistantPausedAt` en ese momento, aunque ya estuviera en pausa por otro motivo. Reanudar deja los dos en `null`. Enviar el valor que ya tiene también responde 200.
+- Mientras siga en pausa:
+  - Samanta no responde sola.
+  - Generar un borrador responde 409.
+  - Los borradores `READY` pasan a `STALE` en la siguiente consulta o acción sobre ellos; uno en `GENERATING` queda `STALE` al terminar.
 - No detiene la recepción ni el envío de mensajes, no impide las respuestas manuales y no cambia el responsable.
 
 **Notas para el frontend**
 
-- Samanta v1 no responde sola: la pausa solo afecta a los borradores. El «modo» que muestra ft-crm (Samanta, En pausa, Operador) es un concepto de la interfaz que se deriva de la pausa y del responsable (`conversationMode`).
+- Con el [modo automático](#samanta-automática), la pausa es lo que decide si Samanta responde sola en la conversación. Sin modo automático solo afecta a los borradores.
+- El «modo» que muestra ft-crm (Samanta, En pausa, Operador) es un concepto de la interfaz que se deriva de la pausa y del responsable (`conversationMode`). `assistantPauseReason` dice además por qué se pausó.
 - Reanudar no recupera los borradores que ya pasaron a `STALE`. Un borrador que nadie consultó durante la pausa sigue `READY` al reanudar, si no hubo otros cambios. Refresca el panel de Samanta y la cabecera.
 - ft-crm encadena esta ruta con la asignación («Pasar a humano», «Devolver a Samanta»). Son llamadas independientes y cada una puede fallar por su cuenta: maneja el error de cada paso.
 
@@ -9440,7 +10306,7 @@ Content-Type: application/json
 
 | Campo | Tipo | Obligatorio | Reglas |
 |---|---|---|---|
-| `sourceMessageId` | `Uuid` | Sí | UUID del último mensaje de la conversación (el de `sequence` más alto). Tiene que ser `INBOUND`, de tipo `TEXT`, con texto que no sea solo espacios y `content.length` ≤ 4096. No admite `null`. |
+| `sourceMessageId` | `Uuid` | Sí | UUID del último mensaje de texto del cliente. Tiene que ser `INBOUND`, de tipo `TEXT`, con texto que no sea solo espacios y `content.length` ≤ 4096. Después de él solo puede haber mensajes `INBOUND` de tipo `OTHER` (reacciones, stickers, audios), que no cuentan. No admite `null`. |
 | Cualquier otro | — | — | 400 `property <campo> should not exist` (p. ej. `model`). |
 
 **Ejemplo de petición**
@@ -9474,9 +10340,10 @@ Idempotency-Key: 9c2f7e4a-1b3d-4f6a-8e0c-2d4b6f8a0c1e
   "reviewedById": null,
   "editedById": null,
   "status": "READY",
+  "mode": "MANUAL",
   "revision": 1,
   "model": "gpt-6-luna",
-  "promptVersion": "samanta-drafts-v1",
+  "promptVersion": "samanta-v4",
   "knowledgeHash": "3f9a1c7e5b2d4f6081a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7",
   "originalContent": "¡Hola! Con gusto te ayudamos con tu solicitud para 4 personas este sábado a las 8 p. m. ¿A nombre de quién la registramos? Un miembro del equipo confirmará la disponibilidad.",
   "content": "¡Hola! Con gusto te ayudamos con tu solicitud para 4 personas este sábado a las 8 p. m. ¿A nombre de quién la registramos? Un miembro del equipo confirmará la disponibilidad.",
@@ -9486,10 +10353,15 @@ Idempotency-Key: 9c2f7e4a-1b3d-4f6a-8e0c-2d4b6f8a0c1e
   "inputTokens": 2148,
   "outputTokens": 87,
   "errorCode": null,
+  "availableAt": null,
+  "generationStartedAt": "2026-11-03T02:32:50.058Z",
   "generationExpiresAt": "2026-11-03T02:33:20.051Z",
   "expiresAt": "2026-11-03T02:47:50.051Z",
   "reviewedAt": null,
   "outboundMessageId": null,
+  "reservationProposal": null,
+  "reservationRequestId": null,
+  "reservationOutcome": null,
   "createdAt": "2026-11-03T02:32:50.058Z",
   "updatedAt": "2026-11-03T02:32:54.733Z"
 }
@@ -9510,13 +10382,15 @@ Idempotency-Key: 9c2f7e4a-1b3d-4f6a-8e0c-2d4b6f8a0c1e
 | 403 | `Conversación asignada a otro operador` | Un OPERATOR sin ADMIN actúa sobre una conversación asignada a otra persona. |
 | 409 | `Idempotency-Key utilizada con otros datos` | La clave ya se usó en esta conversación con otro `sourceMessageId` o por otro usuario. |
 | 409 | `Samanta está pausada en esta conversación` | `isAssistantPaused` es `true`. |
-| 400 | `Samanta v1 admite WhatsApp` | La conversación no es `WHATSAPP` (p. ej. es de Messenger). |
-| 409 | `Selecciona el último mensaje entrante de texto (máximo 4096 caracteres)` | `sourceMessageId` no es de esta conversación, no es el último mensaje, no es `INBOUND` o `TEXT`, está vacío o supera 4096. |
-| 429 | `Límite de generación de Samanta alcanzado` | Se llegó al límite diario (borradores creados desde las 00:00 UTC por todos los usuarios, incluidos los fallidos) o hay tantas generaciones en curso como permite el límite simultáneo. El body es `{ "statusCode": 429, "message": "…" }`, sin `error` ni `Retry-After`. |
+| 409 | `Selecciona el último mensaje entrante de texto (máximo 4096 caracteres)` | `sourceMessageId` no es de esta conversación, no es `INBOUND` o `TEXT`, está vacío, supera 4096 o después llegó otro mensaje que cuenta (cualquier `OUTBOUND` o un `INBOUND` que no sea `OTHER`). |
+| 503 | `WhatsApp no está habilitado` · `Messenger no está habilitado` · `Instagram no está habilitado` · `El envío por Instagram no está configurado` | El canal de la conversación está apagado en el servidor. El último aparece con Instagram encendido sin `INSTAGRAM_ACCESS_TOKEN`, que solo recibe. Se comprueba antes de llamar a la IA. |
+| 400 | `Conversación sin destinatario habilitado` | El canal no tiene envío (p. ej. `WEBSITE`) o el cliente no tiene destinatario. |
+| 409 | `Ventana de WhatsApp cerrada; se requiere una plantilla aprobada` (o el texto de ventana cerrada de Messenger o Instagram) | El último mensaje del cliente tiene más de 24 h. Antes se generaba igual y el borrador no se podía aprobar; ahora no se llama a la IA. |
+| 429 | `Límite de generación de Samanta alcanzado` | Se llegó al límite diario (generaciones iniciadas desde las 00:00 UTC, manuales y automáticas, incluidas las fallidas) o hay tantas generaciones en curso como permite el límite simultáneo. El body es `{ "statusCode": 429, "message": "…" }`, sin `error` ni `Retry-After`. |
 | 409 | `Ya hay un borrador en generación` | Otro borrador de esta conversación sigue en `GENERATING` y no venció. |
 | 409 | `Configura el restaurante antes de usar Samanta` | Falta la configuración del restaurante (`PUT /restaurant-config`). |
-| 409 | `Contexto comercial demasiado extenso; requiere revisión manual` | La configuración del restaurante y el catálogo superan 32 000 bytes en UTF-8. |
-| 409 | `Historial demasiado extenso; requiere revisión manual` | El contexto completo (información comercial y hasta 10 mensajes) supera 48 000 bytes en UTF-8. |
+| 409 | `Contexto comercial demasiado extenso; requiere revisión manual` | La configuración del restaurante sola supera 32 000 bytes en UTF-8. Si lo que no cabe es el catálogo, se envían menos elementos en lugar de fallar. |
+| 409 | `Historial demasiado extenso; requiere revisión manual` | Solo si ni siquiera cabe el último mensaje: los anteriores se omiten, del más antiguo al más reciente, hasta que el contexto quepa en 48 000 bytes. |
 | 409 | `Conflicto de mensajería; vuelve a intentarlo` | Contención en la base de datos. Reintenta con la misma clave. |
 | 413 | `El cuerpo de la petición supera el tamaño máximo permitido` | El body supera 100 kb. |
 | 415 | `unsupported charset "<CHARSET>"` | `Content-Type` con un charset que no empieza por `utf-` (p. ej. `latin1`, o `utf8` sin guion). `apiFetch` no envía `charset`, así que desde ft-crm no ocurre. |
@@ -9525,14 +10399,34 @@ Idempotency-Key: 9c2f7e4a-1b3d-4f6a-8e0c-2d4b6f8a0c1e
 **Efectos**
 
 - Crea el borrador en `GENERATING` antes de llamar a la IA (las consultas lo ven así mientras tanto) y lo deja en `READY`, `STALE` o `FAILED` al terminar.
-- Cuenta para el límite diario aunque falle. Si la IA llegó a responder, los tokens quedan en `inputTokens` y `outputTokens`, también cuando el borrador termina `STALE` o `FAILED`.
-- Envía a la IA la configuración del restaurante, hasta 30 elementos activos y aprobados de categorías activas (con hasta 10 variantes y 10 preguntas frecuentes cada uno) y los últimos 10 mensajes de la conversación (entrantes y salientes ya enviados). No envía datos de contacto del cliente, notas internas ni otras conversaciones.
-- No envía nada al cliente ni crea solicitudes ni reservas.
+- Cuenta para el límite diario aunque falle. Si OpenAI cobró la llamada, los tokens quedan en `inputTokens` y `outputTokens`, también cuando el borrador termina `STALE` o `FAILED` (por ejemplo, una respuesta cortada por el límite de tokens).
+- Envía a la IA:
+  - la configuración del restaurante, con su WhatsApp, correo, web y un enlace de Google Maps si tiene coordenadas;
+  - hasta 30 elementos activos y aprobados de categorías activas, sin promociones vencidas ni eventos pasados, con hasta 10 variantes y 10 preguntas frecuentes cada uno;
+  - la fecha, la hora y el día de la semana locales del restaurante;
+  - el nombre del cliente;
+  - sus solicitudes abiertas (`customer.pendingReservations`, desde el 9/11): hasta 3, las más recientes, de cualquier canal. Solo entran las que no tienen una reserva vinculada, están en `INCOMPLETE_DATA`, `READY_TO_SEND`, `SENT_TO_OWNER`, `WAITING_RESPONSE`, `MODIFICATION_REQUESTED` o `RENEGOTIATING`, y tienen fecha futura o, si no tienen fecha, se crearon en los últimos 30 días. De cada una van:
+    - el código: el de la web (`externalReference`, `SM-…`) si lo tiene y, si no, el `RES-…`;
+    - el canal (`sourceChannel`), la fecha y la hora locales con el día de la semana, y las personas;
+    - solo en las de la web (`WEBSITE`), `formNotes`: lo que escribió el cliente en el formulario (`specialRequirements` y `comments`), sin las líneas que empiezan con `CRM: ` y con los enlaces, correos y teléfonos cambiados por `[enlace]`, `[correo]` y `[número]`, hasta 300 caracteres;
+  - sus próximas reservas confirmadas (`customer.upcomingReservations`, desde el 9/11): hasta 3, las más cercanas, en `CONFIRMED`, `UPCOMING` o `RESCHEDULED` y con fecha futura, cada una con su código, su fecha y hora locales y las personas;
+  - el resumen de reserva que espera confirmación (`customer.awaitingConfirmation`, desde el 10/11; [Samanta automática › Solicitudes que registra Samanta](#solicitudes-que-registra-samanta)), o `null`;
+  - el canal con su largo máximo de respuesta: 4096 caracteres en WhatsApp, 2000 en Messenger y 800 en Instagram, que deja margen para su tope en bytes;
+  - los últimos 20 mensajes de la conversación (entrantes y salientes ya enviados), cada uno con su hora local.
+
+  No envía el teléfono ni el correo del cliente, ni las notas internas (las del cliente, las de las reservas y las líneas `CRM: ` de las solicitudes), ni otras conversaciones. Desde el prompt `samanta-v3`, Samanta no vuelve a pedir los datos de una solicitud que el cliente ya hizo: la menciona por su código y pregunta solo lo que falta o lo que quiere cambiar. Desde `samanta-v4` (10/11), la IA devuelve además una acción de reserva; en los borradores manuales es siempre «ninguna» y no se guarda.
+- No envía nada al cliente ni crea solicitudes ni reservas. Un borrador manual nunca registra una solicitud, aunque el cliente confirme: eso solo lo hace [Samanta automática](#solicitudes-que-registra-samanta). En los manuales, `reservationProposal`, `reservationRequestId` y `reservationOutcome` siempre son `null`.
 - Con la misma clave y los mismos datos no vuelve a llamar a la IA: devuelve el borrador que ya existe, con el estado recalculado.
 
 **Notas para el frontend**
 
-- **Cuándo habilitar «Generar»:** el usuario tiene ADMIN u OPERATOR; la conversación es `WHATSAPP`; `isAssistantPaused` es `false`; el último mensaje (`data[0]` de la página 1) es `INBOUND` y `TEXT`, con texto y `content.length` ≤ 4096; y, si el usuario es OPERATOR sin ADMIN, la conversación está libre o es suya. En Messenger oculta el botón.
+- **Cuándo habilitar «Generar»:**
+  - El usuario tiene ADMIN u OPERATOR.
+  - La conversación es `WHATSAPP`, `FACEBOOK` o `INSTAGRAM`.
+  - `isAssistantPaused` es `false`.
+  - El último mensaje que no es un `INBOUND` de tipo `OTHER` es `INBOUND` y `TEXT`, con texto y `content.length` ≤ 4096. Las reacciones, stickers y audios que llegaron después no bloquean.
+  - Si el usuario es OPERATOR sin ADMIN, la conversación está libre o es suya.
+  - Si el último mensaje del cliente tiene más de 24 h, deshabilítalo y explica que la ventana está cerrada.
 - **Espera:** la petición dura lo que tarde la IA, hasta `SAMANTA_TIMEOUT_MS`. Muestra un estado de carga y no la canceles.
 - **Recuperar tras un corte:** si la petición falla por red o con 504, repítela con la misma clave. Devuelve el borrador, que puede venir `GENERATING`; en ese caso síguelo con [Ver un borrador](#ver-un-borrador-de-samanta). Una clave nueva es otra generación: consume cuota y tokens.
 - **Resultado:** sin error, siempre 201. Mira `status`:
@@ -9540,9 +10434,26 @@ Idempotency-Key: 9c2f7e4a-1b3d-4f6a-8e0c-2d4b6f8a0c1e
   - `STALE`: durante la generación llegó otro mensaje, se pausó a Samanta o cambió la información comercial. Si fue esto último, trae el texto de todos modos.
   - `FAILED`: la IA falló; `errorCode` dice por qué.
   - `GENERATING`: solo al repetir la clave mientras la primera petición sigue en curso.
-- **`errorCode` de un `FAILED`:** `AI_TIMEOUT` (la IA tardó demasiado), `AI_RATE_LIMITED` (el proveedor limitó), `AI_REQUEST_REJECTED`, `AI_INVALID_RESPONSE`, `AI_INCOMPLETE_RESPONSE`, `AI_REFUSED_RESPONSE`, `AI_RESPONSE_TOO_LARGE`, `AI_UNAVAILABLE` (cualquier otro fallo) y `AI_GENERATION_EXPIRED` (la generación quedó abandonada). En todos los casos, muestra «No se pudo generar» y ofrece generar de nuevo con otra clave.
+- **`errorCode` de un `FAILED`:**
+  - Muestra siempre «No se pudo generar» y ofrece generar de nuevo con otra clave.
+  - Para el equipo, distingue entre los fallos que se resuelven solos (reintentar) y los de configuración, que alguien tiene que corregir.
+
+  | `errorCode` | Causa | Qué hacer |
+  |---|---|---|
+  | `AI_TIMEOUT` | La IA tardó más de `SAMANTA_TIMEOUT_MS` | Reintentar |
+  | `AI_RATE_LIMITED` | OpenAI limitó la velocidad | Reintentar más tarde |
+  | `AI_UNAVAILABLE` | OpenAI falló (5xx) o hubo un error de red | Reintentar más tarde |
+  | `AI_QUOTA_EXCEEDED` | La cuenta de OpenAI no tiene saldo, facturación o cuota | Avisar al administrador: reintentar no sirve |
+  | `AI_AUTH_FAILED` | Clave inválida o región no admitida (401/403) | Avisar al administrador |
+  | `AI_MODEL_NOT_FOUND` | El modelo de `SAMANTA_MODEL` no existe o la cuenta no tiene acceso | Avisar al administrador |
+  | `AI_REQUEST_REJECTED` | OpenAI rechazó la petición (otro 4xx) | Avisar al administrador |
+  | `AI_INCOMPLETE_RESPONSE` | La respuesta quedó cortada, en general por `SAMANTA_MAX_OUTPUT_TOKENS` | Reintentar; si se repite, subir el límite |
+  | `AI_INVALID_RESPONSE` · `AI_REFUSED_RESPONSE` · `AI_RESPONSE_TOO_LARGE` | Respuesta inválida, rechazada o demasiado grande | Reintentar |
+  | `AI_GENERATION_EXPIRED` | La generación quedó abandonada | Reintentar |
+
+  Las respuestas automáticas usan además códigos `AUTO_*` ([Samanta automática](#samanta-automática)).
 - **Qué mostrar en `READY`:** el texto editable, `intent`, un aviso si `requiresHuman` es `true`, `missingFields` como etiquetas de texto libre y una cuenta atrás hasta `expiresAt` (15 min desde que se pidió).
-- **Límites:** el 429 es global, no por usuario, y no hay endpoint para consultar la cuota restante. Solo puede haber una generación en curso por conversación.
+- **Límites:** el 429 es global, no por usuario, y no hay endpoint para consultar la cuota restante. Las respuestas automáticas consumen la misma cuota diaria. Solo puede haber una generación en curso por conversación.
 - **503:** `Samanta está desactivada` llega sin `code`: no lo trates como falta de conexión ([Errores comunes](#errores-comunes-a-todas-las-rutas)).
 
 ### Listar borradores de Samanta
@@ -9578,9 +10489,10 @@ No tiene query ni paginación: si envías parámetros, se ignoran.
       "reviewedById": "9a7b5c3d-1e2f-4a6b-8c9d-0e1f2a3b4c5d",
       "editedById": "9a7b5c3d-1e2f-4a6b-8c9d-0e1f2a3b4c5d",
       "status": "APPROVED",
+      "mode": "MANUAL",
       "revision": 2,
       "model": "gpt-6-luna",
-      "promptVersion": "samanta-drafts-v1",
+      "promptVersion": "samanta-v4",
       "knowledgeHash": "3f9a1c7e5b2d4f6081a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7",
       "originalContent": "¡Hola! Con gusto te ayudamos con tu solicitud para 4 personas este sábado a las 8 p. m. ¿A nombre de quién la registramos? Un miembro del equipo confirmará la disponibilidad.",
       "content": "¡Hola, Lucía! Con gusto te ayudamos con tu solicitud para 4 personas este sábado a las 8 p. m. ¿A nombre de quién la registramos? En breve te confirmamos la disponibilidad.",
@@ -9590,10 +10502,15 @@ No tiene query ni paginación: si envías parámetros, se ignoran.
       "inputTokens": 2148,
       "outputTokens": 87,
       "errorCode": null,
+      "availableAt": null,
+      "generationStartedAt": "2026-11-03T02:32:50.058Z",
       "generationExpiresAt": "2026-11-03T02:33:20.051Z",
       "expiresAt": "2026-11-03T02:47:50.051Z",
       "reviewedAt": "2026-11-03T02:34:02.415Z",
       "outboundMessageId": "e2a4c6e8-0b1d-4f3a-8c5e-7a9b1d3f5c7e",
+      "reservationProposal": null,
+      "reservationRequestId": null,
+      "reservationOutcome": null,
       "createdAt": "2026-11-03T02:32:50.058Z",
       "updatedAt": "2026-11-03T02:34:02.418Z"
     },
@@ -9607,9 +10524,10 @@ No tiene query ni paginación: si envías parámetros, se ignoran.
       "reviewedById": null,
       "editedById": null,
       "status": "FAILED",
+      "mode": "MANUAL",
       "revision": 1,
       "model": "gpt-6-luna",
-      "promptVersion": "samanta-drafts-v1",
+      "promptVersion": "samanta-v4",
       "knowledgeHash": "3f9a1c7e5b2d4f6081a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7",
       "originalContent": null,
       "content": null,
@@ -9619,10 +10537,15 @@ No tiene query ni paginación: si envías parámetros, se ignoran.
       "inputTokens": null,
       "outputTokens": null,
       "errorCode": "AI_TIMEOUT",
+      "availableAt": null,
+      "generationStartedAt": "2026-11-03T02:32:50.058Z",
       "generationExpiresAt": "2026-11-02T23:41:37.512Z",
       "expiresAt": "2026-11-02T23:56:07.512Z",
       "reviewedAt": null,
       "outboundMessageId": null,
+      "reservationProposal": null,
+      "reservationRequestId": null,
+      "reservationOutcome": null,
       "createdAt": "2026-11-02T23:41:07.519Z",
       "updatedAt": "2026-11-02T23:41:27.840Z"
     }
@@ -9685,9 +10608,10 @@ No tiene query: si envías parámetros, se ignoran.
   "reviewedById": null,
   "editedById": null,
   "status": "GENERATING",
+  "mode": "MANUAL",
   "revision": 1,
   "model": "gpt-6-luna",
-  "promptVersion": "samanta-drafts-v1",
+  "promptVersion": "samanta-v4",
   "knowledgeHash": "3f9a1c7e5b2d4f6081a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7",
   "originalContent": null,
   "content": null,
@@ -9697,10 +10621,15 @@ No tiene query: si envías parámetros, se ignoran.
   "inputTokens": null,
   "outputTokens": null,
   "errorCode": null,
+  "availableAt": null,
+  "generationStartedAt": "2026-11-03T02:32:50.058Z",
   "generationExpiresAt": "2026-11-03T02:33:20.051Z",
   "expiresAt": "2026-11-03T02:47:50.051Z",
   "reviewedAt": null,
   "outboundMessageId": null,
+  "reservationProposal": null,
+  "reservationRequestId": null,
+  "reservationOutcome": null,
   "createdAt": "2026-11-03T02:32:50.058Z",
   "updatedAt": "2026-11-03T02:32:50.058Z"
 }
@@ -9782,9 +10711,10 @@ Content-Type: application/json
   "reviewedById": null,
   "editedById": "9a7b5c3d-1e2f-4a6b-8c9d-0e1f2a3b4c5d",
   "status": "READY",
+  "mode": "MANUAL",
   "revision": 2,
   "model": "gpt-6-luna",
-  "promptVersion": "samanta-drafts-v1",
+  "promptVersion": "samanta-v4",
   "knowledgeHash": "3f9a1c7e5b2d4f6081a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7",
   "originalContent": "¡Hola! Con gusto te ayudamos con tu solicitud para 4 personas este sábado a las 8 p. m. ¿A nombre de quién la registramos? Un miembro del equipo confirmará la disponibilidad.",
   "content": "¡Hola, Lucía! Con gusto te ayudamos con tu solicitud para 4 personas este sábado a las 8 p. m. ¿A nombre de quién la registramos? En breve te confirmamos la disponibilidad.",
@@ -9794,10 +10724,15 @@ Content-Type: application/json
   "inputTokens": 2148,
   "outputTokens": 87,
   "errorCode": null,
+  "availableAt": null,
+  "generationStartedAt": "2026-11-03T02:32:50.058Z",
   "generationExpiresAt": "2026-11-03T02:33:20.051Z",
   "expiresAt": "2026-11-03T02:47:50.051Z",
   "reviewedAt": null,
   "outboundMessageId": null,
+  "reservationProposal": null,
+  "reservationRequestId": null,
+  "reservationOutcome": null,
   "createdAt": "2026-11-03T02:32:50.058Z",
   "updatedAt": "2026-11-03T02:33:41.270Z"
 }
@@ -9836,9 +10771,9 @@ Content-Type: application/json
 - Guarda la `revision` de la respuesta: aprobar o rechazar con la anterior responde 409 `El borrador cambió; vuelve a revisarlo`.
 - Si dos personas editan a la vez, la segunda recibe ese 409: vuelve a pedir el borrador y muestra el texto actual antes de que siga.
 - Editar no es idempotente: si reintentas tras un error de red o un 504 y la primera llamada sí llegó, la `revision` ya subió y recibes el mismo 409. Pide el borrador y compara su `content` con el que enviaste antes de repetir.
-- Solo se edita en `READY`. `SAMANTA_DRAFT_ACTIONS` ([Tipos TypeScript](#tipos-typescript-3)) dice qué acciones admite cada estado.
+- Solo se edita en `READY`. `SAMANTA_DRAFT_ACTIONS` ([Tipos TypeScript](#tipos-typescript)) dice qué acciones admite cada estado.
 - `intent`, `requiresHuman` y `missingFields` describen el texto original de la IA: tras editar, pueden no coincidir con el texto nuevo.
-- Para el contador del editor usa `content.length`, con tope 4096.
+- Para el contador del editor usa `content.length`, con tope 4096, que es lo que acepta esta ruta. Para poder aprobar, el texto tiene que caber en el canal: 4096 caracteres en WhatsApp, 2000 en Messenger, y 1000 caracteres y 1000 bytes UTF-8 en Instagram. Si no cabe, aprobar responde 400 y el borrador sigue `READY`. En Instagram, Samanta recibe un tope de 800 caracteres, pero no lo garantiza. ft-crm ya aplica estos topes en el editor del borrador (8/11).
 
 ### Aprobar un borrador y encolar el envío
 `POST /conversations/:id/assistant-drafts/:draftId/approve`
@@ -9890,9 +10825,10 @@ Content-Type: application/json
   "reviewedById": "9a7b5c3d-1e2f-4a6b-8c9d-0e1f2a3b4c5d",
   "editedById": "9a7b5c3d-1e2f-4a6b-8c9d-0e1f2a3b4c5d",
   "status": "APPROVED",
+  "mode": "MANUAL",
   "revision": 2,
   "model": "gpt-6-luna",
-  "promptVersion": "samanta-drafts-v1",
+  "promptVersion": "samanta-v4",
   "knowledgeHash": "3f9a1c7e5b2d4f6081a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7",
   "originalContent": "¡Hola! Con gusto te ayudamos con tu solicitud para 4 personas este sábado a las 8 p. m. ¿A nombre de quién la registramos? Un miembro del equipo confirmará la disponibilidad.",
   "content": "¡Hola, Lucía! Con gusto te ayudamos con tu solicitud para 4 personas este sábado a las 8 p. m. ¿A nombre de quién la registramos? En breve te confirmamos la disponibilidad.",
@@ -9902,10 +10838,15 @@ Content-Type: application/json
   "inputTokens": 2148,
   "outputTokens": 87,
   "errorCode": null,
+  "availableAt": null,
+  "generationStartedAt": "2026-11-03T02:32:50.058Z",
   "generationExpiresAt": "2026-11-03T02:33:20.051Z",
   "expiresAt": "2026-11-03T02:47:50.051Z",
   "reviewedAt": "2026-11-03T02:34:02.415Z",
   "outboundMessageId": "e2a4c6e8-0b1d-4f3a-8c5e-7a9b1d3f5c7e",
+  "reservationProposal": null,
+  "reservationRequestId": null,
+  "reservationOutcome": null,
   "createdAt": "2026-11-03T02:32:50.058Z",
   "updatedAt": "2026-11-03T02:34:02.418Z"
 }
@@ -9928,9 +10869,10 @@ Content-Type: application/json
 | 409 | `Borrador desactualizado o fallido; genera uno nuevo` | El borrador está `STALE` o `FAILED`, o queda `STALE` en esta llamada (mensaje nuevo, pausa, `expiresAt` vencido o cambio en la información comercial). |
 | 409 | `El borrador no está disponible para revisión` | El borrador está `GENERATING` o `REJECTED`, o ya lo aprobó otra persona. |
 | 409 | `Idempotency-Key ya utilizada con otros datos` | Ya hay en la conversación un mensaje con la clave `samanta-<draftId>` de otro autor o con otro texto (alguien envió a mano con ese prefijo). El borrador sigue `READY`. |
-| 503 | `WhatsApp no está habilitado` | WhatsApp está apagado en el servidor. El borrador sigue `READY`. |
-| 400 | `Conversación sin destinatario habilitado` | El cliente ya no tiene un teléfono internacional válido. El borrador sigue `READY`. |
-| 409 | `Ventana de WhatsApp cerrada; se requiere una plantilla aprobada` | No hay un `INBOUND` del cliente en las últimas 24 h. El borrador sigue `READY`. |
+| 503 | `WhatsApp no está habilitado` · `Messenger no está habilitado` · `Instagram no está habilitado` · `El envío por Instagram no está configurado` | El canal de la conversación está apagado en el servidor, o Instagram no tiene `INSTAGRAM_ACCESS_TOKEN`. El borrador sigue `READY`. |
+| 400 | `WhatsApp admite hasta 4096 caracteres por respuesta` · `Messenger admite hasta 2000 caracteres por respuesta` · `Instagram admite hasta 1000 caracteres por respuesta` · `Instagram admite hasta 1000 bytes por respuesta; las tildes y los emojis ocupan más de uno` | El `content` del borrador (admite hasta 4096) no cabe en el canal. El borrador sigue `READY`: edítalo y vuelve a aprobar. |
+| 400 | `Conversación sin destinatario habilitado` | El cliente ya no tiene destinatario en el canal: en WhatsApp, sin teléfono internacional válido; en Messenger o Instagram, es una identidad de otra página o cuenta. El borrador sigue `READY`. |
+| 409 | `Ventana de WhatsApp cerrada; se requiere una plantilla aprobada` · `Ventana de Messenger cerrada; el cliente debe enviar un nuevo mensaje` · `Ventana de Instagram cerrada; el cliente debe enviar un nuevo mensaje` | No hay un `INBOUND` del cliente en las últimas 24 h. El borrador sigue `READY`. |
 | 409 | `Conflicto de mensajería; vuelve a intentarlo` | Contención en la base de datos. Reintenta. |
 | 413 | `El cuerpo de la petición supera el tamaño máximo permitido` | El body supera 100 kb. |
 | 415 | `unsupported charset "<CHARSET>"` | `Content-Type` con un charset que no empieza por `utf-` (p. ej. `latin1`, o `utf8` sin guion). `apiFetch` no envía `charset`, así que desde ft-crm no ocurre. |
@@ -9941,7 +10883,7 @@ Content-Type: application/json
   - crea un mensaje `OUTBOUND` `TEXT` en `QUEUED` con el `content` actual del borrador (el editado, si se editó), con quien aprueba como autor y la clave interna `samanta-<draftId>`;
   - pasa el borrador a `APPROVED` con `reviewedById`, `reviewedAt` y `outboundMessageId`.
 - El mensaje nuevo suma 1 a la secuencia de la conversación: los demás borradores `READY` pasan a `STALE` al consultarlos, y la conversación sube en la bandeja (`lastMessageAt`).
-- Si el encolado falla (clave usada, WhatsApp apagado, sin destinatario o ventana cerrada), no se crea nada y el borrador sigue `READY`.
+- Si el encolado falla (clave usada, canal apagado, texto más largo que el tope del canal, sin destinatario o ventana cerrada), no se crea nada y el borrador sigue `READY`.
 
 **Notas para el frontend**
 
@@ -10001,9 +10943,10 @@ Content-Type: application/json
   "reviewedById": "2e4a6c8e-0b2d-4f6a-8c1e-3a5c7e9b1d3f",
   "editedById": null,
   "status": "REJECTED",
+  "mode": "MANUAL",
   "revision": 1,
   "model": "gpt-6-luna",
-  "promptVersion": "samanta-drafts-v1",
+  "promptVersion": "samanta-v4",
   "knowledgeHash": "3f9a1c7e5b2d4f6081a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7",
   "originalContent": "¡Hola! Gracias por escribirnos. ¿Para qué fecha y cuántas personas deseas la reserva?",
   "content": "¡Hola! Gracias por escribirnos. ¿Para qué fecha y cuántas personas deseas la reserva?",
@@ -10013,10 +10956,15 @@ Content-Type: application/json
   "inputTokens": 1984,
   "outputTokens": 41,
   "errorCode": null,
+  "availableAt": null,
+  "generationStartedAt": "2026-11-03T03:05:11.337Z",
   "generationExpiresAt": "2026-11-03T03:05:41.330Z",
   "expiresAt": "2026-11-03T03:20:11.330Z",
   "reviewedAt": "2026-11-03T03:06:02.904Z",
   "outboundMessageId": null,
+  "reservationProposal": null,
+  "reservationRequestId": null,
+  "reservationOutcome": null,
   "createdAt": "2026-11-03T03:05:11.337Z",
   "updatedAt": "2026-11-03T03:06:02.907Z"
 }
@@ -10052,10 +11000,123 @@ Content-Type: application/json
 - Repetirlo con el mismo usuario y la misma `revision` responde 200 con el mismo borrador.
 - No hace falta rechazar para descartar: un borrador sin usar deja de servir con el siguiente mensaje o a los 15 min, y queda `STALE` en la siguiente consulta. Rechazar deja constancia de quién lo descartó.
 
+### Samanta automática
+
+No hay rutas nuevas. Con `SAMANTA_AUTO_ENABLED=true` en el servidor, Samanta responde sola a cada mensaje de texto del cliente en las conversaciones sin pausa de los canales configurados (`SAMANTA_AUTO_CHANNELS`: WhatsApp, Messenger e Instagram). El frontend lo ve en las rutas que ya usa.
+
+**Flujo**
+
+1. Llega un mensaje de texto. Al procesarlo, el backend crea un borrador `mode: "AUTO"` en `SCHEDULED` con `availableAt` = llegada + `SAMANTA_AUTO_DELAY_MS` (8 s por defecto). Aparece en [Listar borradores](#listar-borradores-de-samanta).
+2. Si el cliente escribe otra vez antes de `availableAt`, ese borrador pasa a `STALE` y se crea otro para el mensaje nuevo: una sola respuesta para varios mensajes seguidos. Las reacciones, stickers y audios no programan respuesta ni cancelan la pendiente.
+3. Llegado `availableAt`, pasa a `GENERATING` y la IA responde con el historial.
+4. Con envío activo, pasa a `APPROVED`: el mensaje se encola como cualquier envío, con `authorUserId` y `reviewedById` = `SAMANTA_USER_ID`, y aparece en el historial. En modo sombra (`SAMANTA_AUTO_SEND=false`) queda en `READY` y no se envía nada: el equipo lo revisa y lo aprueba o rechaza como uno manual.
+
+**Cuándo deja de responder (pausa automática)**
+
+| Situación | Qué pasa | `assistantPauseReason` |
+|---|---|---|
+| El cliente pide una persona, reclama, cancela o cambia una reserva existente, menciona alergias o temas de salud, pide un evento privado o pagos | Samanta envía su respuesta (p. ej. «Te comunico con una persona del equipo») y pausa la conversación | `SAMANTA_HANDOFF` |
+| El cliente dice «sí» a una reserva sin un resumen previo de Samanta que confirmar (`reservationOutcome: "NO_PROPOSAL"`) | Samanta envía «Una persona del equipo revisará tu solicitud y continuará la atención en breve.» y pausa | `SAMANTA_HANDOFF` |
+| Falla la IA, el envío se rechaza o se supera un límite | Pausa sin enviar nada. El borrador queda `FAILED` con su `errorCode` | `SAMANTA_HANDOFF` |
+| Un operador envía un mensaje a mano | Pausa; la respuesta automática pendiente se descarta (`STALE`) | `OPERATOR_REPLIED` |
+| Alguien pausa con `PATCH :id/assistant` | Pausa | `MANUAL` |
+
+Una conversación pausada no se reanuda sola. Al reanudarla (`{ "paused": false }`), Samanta responde desde el siguiente mensaje del cliente; los que llegaron durante la pausa los atiende la persona.
+
+**Aviso al propietario (desde el 21/12, con `HANDOFF_NOTIFY_ENABLED=true`).** Cuando Samanta pausa una conversación con `SAMANTA_HANDOFF` (solo en ese momento: una vez por pausa), el backend escribe al WhatsApp personal del propietario por su conversación «Propietario». Con la ventana de 24 h del propietario abierta va un texto que termina en `Abrir conversación: https://panel.perucheck.cloud/bandeja?c=<conversationId>`; cerrada, la plantilla `aviso_atencion_personal` (`templateName`), con el motivo, el último mensaje del cliente y el botón «Abrir conversación» hacia esa misma URL. En la Bandeja son mensajes salientes normales de la conversación «Propietario», firmados por Samanta. El contrato no cambia: `?c=<id>` ya abre la conversación y el login conserva la dirección. Las pausas `OPERATOR_REPLIED` y `MANUAL` no avisan, ni la que provoca la decisión «Proponer cambio» del propietario.
+
+Desde el 10/11, que el cliente confirme los datos de una reserva **ya no** pausa la conversación: Samanta registra la solicitud y sigue atendiendo (ver abajo).
+
+**`errorCode` de las respuestas automáticas**
+
+| `errorCode` | Causa | ¿Pausa? |
+|---|---|---|
+| `AUTO_DAILY_LIMIT` | Se agotó `SAMANTA_DAILY_LIMIT` (compartido con los borradores manuales) | Sí |
+| `AUTO_CONVERSATION_LIMIT` | Se superó `SAMANTA_AUTO_MAX_PER_HOUR` respuestas en la conversación en una hora | Sí |
+| `AUTO_SEND_REJECTED` | El canal rechazó el texto: más largo que su tope (en Instagram, también más de 1000 bytes) o la ventana se cerró mientras se generaba | Sí |
+| `AI_CONTEXT_UNAVAILABLE` | Falta la configuración del restaurante o no cabe en el contexto | Sí |
+| `AUTO_EXPIRED` · `AUTO_INTERNAL_ERROR` | La respuesta quedó demasiado tiempo pendiente, o hubo un error interno | Sí |
+| `AUTO_CANNOT_REPLY` | El canal está apagado, el cliente no tiene destinatario o la ventana de 24 h está cerrada. No se llama a la IA | No |
+| `AI_*` | Igual que en los manuales ([Generar](#generar-un-borrador-con-samanta)) | Sí |
+
+**Notas para el frontend**
+
+- **Mensajes de Samanta:** `authorUserId === SAMANTA_USER_ID`. Muéstralos como «Samanta», no como «Equipo».
+- **Panel de Samanta:**
+  - Un borrador `AUTO` en `SCHEDULED` o `GENERATING` es «Samanta está respondiendo».
+  - En `APPROVED` ya se envió: no ofrezcas aprobarlo.
+  - En `READY` (modo sombra), ofrece revisarlo, aprobarlo o rechazarlo igual que uno manual.
+  - Sigue en pie la regla de aprobación: un OPERATOR sin ADMIN solo puede en conversaciones libres o suyas.
+- **Bandeja:**
+  - Destaca las conversaciones con `assistantPauseReason: "SAMANTA_HANDOFF"`: Samanta pidió que las atienda una persona.
+  - El motivo concreto está en el último borrador `AUTO` (`intent`, `requiresHuman`, `errorCode`).
+  - El `conversationMode` actual sigue sirviendo: sin pausa es «Samanta».
+- **Actualización:** no hay eventos. El polling que ya existe trae la pausa (lista y detalle de conversaciones), los mensajes de Samanta (historial) y los borradores (`qk.assistantDrafts(id)`).
+- **Reservas:** desde el 10/11, Samanta recoge fecha, hora y personas, envía un resumen y, si el cliente lo confirma, registra la solicitud ([Solicitudes que registra Samanta](#solicitudes-que-registra-samanta)). No confirma ni crea reservas. En el panel, muestra `reservationOutcome` del borrador («Resumen enviado», «Solicitud registrada»…) y, con `CREATED`, enlaza la solicitud de la conversación (`GET /reservation-requests?conversationId=…`). Tras un `CREATED`, invalida `qk.requestsAll`. Desde el 9/11 conoce las solicitudes abiertas y las próximas reservas del cliente ([Generar › Efectos](#generar-un-borrador-con-samanta)): si el cliente ya pidió la reserva en la web, la menciona por su código y no vuelve a pedirle los datos.
+
+#### Solicitudes que registra Samanta
+
+Desde el 10/11 (M8.2), solo con envío activo (`SAMANTA_AUTO_SEND=true`). En dos pasos, y en ambos el texto que recibe el cliente lo escribe el backend, no la IA:
+
+1. **Resumen.** Cuando el cliente quiere reservar y ya dio fecha, hora y número de personas, la IA propone los datos (y el servicio y los requerimientos, si los mencionó). El backend los valida:
+   - fecha y hora reales en la zona del restaurante (`America/Lima`) y estrictamente futuras;
+   - personas: un entero de 1 en adelante;
+   - el servicio, si lo hay: un elemento activo y aprobado, de una categoría activa, buscado por su nombre en español o inglés sin distinguir mayúsculas;
+   - que el cliente no tenga ya una solicitud abierta para ese mismo momento.
+
+   Si todo es válido, envía este resumen y lo guarda en el borrador (`reservationProposal`, `reservationOutcome: "PROPOSED"`). **No crea nada.**
+
+   ```text
+   Estos son los datos de tu solicitud de reserva:
+   • Fecha: viernes 20/11/2026
+   • Hora: 19:30
+   • Personas: 4
+   • Servicio: Menú degustación
+   • Requerimientos: Mesa junto a la ventana
+   ¿Registro la solicitud con estos datos? Responde «sí» para confirmarlos o dime qué quieres cambiar. Después el restaurante revisará la solicitud.
+   ```
+
+   Si algo no es válido, en lugar del resumen envía una pregunta fija y sigue conversando, sin pausar. `reservationOutcome` dice cuál fue: `MISSING_DATA`, `INVALID_DATE`, `PAST_DATE`, `INVALID_PEOPLE`, `UNKNOWN_SERVICE` o `ALREADY_REGISTERED`.
+2. **Confirmación.** Si el cliente acepta el resumen de forma explícita y sin cambios, el backend comprueba que el último mensaje que se le envió antes de su respuesta sea ese resumen, que el canal lo haya aceptado (`SENT`, `DELIVERED` o `READ`), que tenga menos de 24 h y que no se haya usado. Si se cumple, vuelve a validar los datos guardados y, en la misma transacción que la respuesta:
+   - crea la solicitud con los datos **del resumen guardado** (nunca con lo que escriba la IA en ese turno): el cliente de la conversación, `conversationId` de la conversación, `sourceChannel` = canal de la conversación, `status: "READY_TO_SEND"` y en `comments` la nota `CRM: registrada por Samanta con la confirmación del cliente en la conversación.`;
+   - pasa al cliente a `REQUESTED_RESERVATION` si estaba en `NEW`, `INTERESTED` o `IN_CONVERSATION` (la misma regla que las solicitudes de la web);
+   - deja en el borrador del resumen `reservationRequestId` y en el de la respuesta `reservationOutcome: "CREATED"`;
+   - responde, sin pausar: «Listo, registré tu solicitud de reserva RES-2026-000043 para el viernes 20/11/2026 a las 19:30 (4 personas). Está pendiente de aprobación del restaurante: te avisaremos por aquí cuando la revisen.»
+
+   No crea ninguna reserva en el calendario ni avisa al dueño (eso es M9). La solicitud aparece en `GET /reservation-requests` y en `GET /reservation-requests?conversationId=…`.
+
+| Caso | Qué pasa | `reservationOutcome` |
+|---|---|---|
+| «Sí» o un mensaje repetido después del registro | Responde que la solicitud `RES-…` ya está registrada. No crea otra | `ALREADY_REGISTERED` |
+| «Sí» después de que el propietario decidió (M9.3) | Repite la decisión: aprobada (con el código de la reserva), no aprobada, o cambio propuesto. En este último caso, además pasa la conversación a una persona. Nunca vuelve a decir «pendiente de aprobación». No crea otra | `ALREADY_DECIDED` |
+| Dos confirmaciones procesadas a la vez | Se crea una sola solicitud: el resumen solo puede producir una | `CREATED` en una |
+| La fecha del resumen pasó o el servicio se retiró antes de confirmar | Pregunta otra vez, sin crear nada | `PAST_DATE` · `UNKNOWN_SERVICE` |
+| El resumen tiene más de 24 h | Vuelve a enviar el resumen en lugar de darlo por confirmado | `PROPOSED` |
+| «Sí» sin resumen previo, o el resumen no se entregó | No crea nada. Pasa a una persona | `NO_PROPOSAL` |
+| La IA marca un caso para una persona (p. ej. «sí, pero soy alérgico al maní») | Gana la transferencia. No crea nada | `null` |
+| Modo sombra (`SAMANTA_AUTO_SEND=false`) | La respuesta queda `READY` con el texto de la IA. No se valida ni se registra nada | `null` |
+
+Los textos fijos existen en español y en inglés, según el idioma de la conversación que detecta la IA. Ninguno dice que la reserva está confirmada.
+
+**Texto vacío de la IA.** Con un resumen o una confirmación, la IA a veces no escribe texto, porque sabe que el backend lo reemplaza. En ese caso se acepta, `originalContent` queda en `""` y lo que se envía o se muestra nunca va vacío:
+
+| Caso | `content` |
+|---|---|
+| Resumen o confirmación procesados | El texto fijo de la tabla de arriba |
+| La IA pide una persona (`requiresHuman`) | «Gracias por escribirnos. Una persona del equipo continuará la atención en breve.» |
+| Modo sombra o borrador manual | «Gracias. Estoy revisando los datos de tu solicitud de reserva y te escribo en breve.» |
+
+Sin una acción de resumen o confirmación, un texto vacío sigue siendo `AI_INVALID_RESPONSE`.
+
 ### Webhooks de Meta (no usar desde el frontend)
-`GET /webhooks/whatsapp` · `POST /webhooks/whatsapp` · `GET /webhooks/messenger` · `POST /webhooks/messenger`
+`GET /webhooks/whatsapp` · `POST /webhooks/whatsapp` · `GET /webhooks/messenger` · `POST /webhooks/messenger` · `GET /webhooks/instagram` · `POST /webhooks/instagram`
 
 Los llama Meta, directo a bk-crm, para verificar la suscripción y para entregar mensajes y recibos. El frontend nunca los usa: el BFF responde 404 `Ruta no disponible.` a `/api/backend/webhooks/*`. Se documentan para entender qué llega a la Bandeja y cuándo. Para el frontend, su efecto visible son conversaciones, mensajes y cambios de estado nuevos en el siguiente polling.
+
+**Instagram.** `GET /webhooks/instagram` y `POST /webhooks/instagram` siguen las reglas de los de Messenger: verificación con `INSTAGRAM_VERIFY_TOKEN`, firma `X-Hub-Signature-256` con `META_APP_SECRET`, 200 `{ "received": true }` y 503 `Instagram no está habilitado` con el canal apagado. La activación está en `bk-crm/docs/instagram-webhook.md`. Lo que llega a la Bandeja:
+- Cada mensaje directo crea o reutiliza el cliente por cuenta e IGSID, sin `phone` ni `email`, y su conversación `INSTAGRAM`. El texto se guarda como `TEXT`, y un adjunto sin texto, como `OTHER` con `[Adjunto de Instagram no compatible todavía]`.
+- Si el cliente no tiene `firstName` ni `lastName` y el servidor tiene `INSTAGRAM_ACCESS_TOKEN`, bk-crm pide a Meta el nombre del perfil y lo guarda en `firstName`; si el perfil no tiene nombre, guarda `@usuario`.
+- Se ignoran los ecos, los mensajes borrados o no compatibles, las reacciones, los postbacks y los recibos. Por eso los salientes de Instagram nunca pasan de `SENT`, y lo que el restaurante responda desde la app de Instagram no aparece en la Bandeja.
 
 #### Verificar el webhook de WhatsApp
 `GET /webhooks/whatsapp`
@@ -10125,7 +11186,7 @@ Ninguno.
 | `entry[].id` | string | Sí | Tiene que ser `WHATSAPP_BUSINESS_ACCOUNT_ID`; si no, la entrada se ignora. |
 | `entry[].changes[].field` | string | Sí | Solo se procesa `messages`. |
 | `entry[].changes[].value.metadata.phone_number_id` | string | Sí | Tiene que ser `WHATSAPP_PHONE_NUMBER_ID`. |
-| `…value.messages[]` | array | No | `from`: teléfono internacional sin `+` (7 a 15 dígitos, sin 0 inicial). `id`: wamid, hasta 255 caracteres. `timestamp`: segundos Unix, como mucho 60 s en el futuro. `type`. `text.body`: hasta 16 000 caracteres. `image` y `document`: `id`, `mime_type`, `filename` y `caption`. |
+| `…value.messages[]` | array | No | `from`: teléfono internacional sin `+` (7 a 15 dígitos, sin 0 inicial). `id`: wamid, hasta 255 caracteres. `timestamp`: segundos Unix, como mucho 60 s en el futuro. `type`. `text.body`: hasta 16 000 caracteres. `image` y `document`: `id`, `mime_type`, `filename` y `caption`. `button.text` (tipo `button`: botón de respuesta rápida de una plantilla) e `interactive.button_reply.title` o `interactive.list_reply.title` (tipo `interactive`): el texto que eligió el cliente. |
 | `…value.statuses[]` | array | No | `id` (wamid de un saliente), `status` (`sent`, `delivered`, `read` o `failed`; los demás se ignoran) y `timestamp`. |
 
 **Ejemplo de petición**
@@ -10191,9 +11252,11 @@ Ninguno.
   - busca o crea el cliente por teléfono (`+<from>`). Si el teléfono ya era de un cliente, usa ese cliente y actualiza su `lastContactAt`;
   - crea la conversación `WHATSAPP` del cliente si no existe;
   - guarda el `INBOUND` en `RECEIVED` con su entrada en la cola, suma 1 a la secuencia y actualiza `lastMessageAt`.
-- `text` se guarda como `TEXT`; `image` como `IMAGE` y `document` como `FILE`, con la metadata en `attachments` y el pie en `content`; cualquier otro tipo, como `OTHER` con `[Mensaje de WhatsApp no compatible todavía]`.
+- `text` se guarda como `TEXT`; `image` como `IMAGE` y `document` como `FILE`, con la metadata en `attachments` y el pie en `content`.
+- Desde el 9/11, el toque de un botón se guarda como `TEXT`, con el texto del botón en `content` (hasta 1000 caracteres): tipo `button` (botón de respuesta rápida de una plantilla, `button.text`) o tipo `interactive` (`button_reply.title` o `list_reply.title`). Samanta lo responde como cualquier mensaje de texto.
+- Cualquier otro tipo, o un botón sin texto, se guarda como `OTHER` con `[Mensaje de WhatsApp no compatible todavía]`.
 - Un wamid repetido no se duplica ni toca el cliente.
-- Los recibos se guardan y el worker los aplica cada 2 s ([Estados y transiciones](#estados-y-transiciones-3)). Si el mensaje aún no llegó a `SENT`, el recibo se vuelve a mirar cada 60 s.
+- Los recibos se guardan y el worker los aplica cada 2 s ([Estados y transiciones](#estados-y-transiciones)). Si el mensaje aún no llegó a `SENT`, el recibo se vuelve a mirar cada 60 s.
 - Se ignoran, con 200: otro `object`, otra cuenta, otro número u otro `field`.
 - Quedan en cuarentena (solo se guarda una huella, con el código `WHATSAPP_EVENT_INVALID`), también con 200: eventos mal formados, fechas futuras, un `from` que `libphonenumber` no reconoce como teléfono válido y un wamid ya guardado con otro teléfono. Ese mensaje no llega a la Bandeja.
 - No guarda el nombre de perfil del cliente: un cliente nuevo de WhatsApp queda sin nombre.
@@ -10349,11 +11412,13 @@ Respuesta de cada fila de `GET /conversations`, de `GET /conversations/:id` y de
 |---|---|---|---|
 | `id` | `Uuid` | No | Id de la conversación. |
 | `customerId` | `Uuid` | No | Cliente. Hay una sola conversación por cliente y canal. |
-| `channel` | `ContactChannel` | No | Canal. Messenger es `FACEBOOK`. Hoy solo se crean conversaciones al llegar un mensaje de WhatsApp o Messenger. |
-| `isAssistantPaused` | boolean | No | `true`: no se pueden generar ni usar borradores de Samanta. Por defecto, `false`. |
+| `channel` | `ContactChannel` | No | Canal. Messenger es `FACEBOOK`. Las conversaciones se crean al llegar un mensaje de WhatsApp, Messenger o Instagram y, desde el 9/11, la `WHATSAPP` de un cliente de la web cuando el backend le envía la plantilla de su solicitud ([03](#solicitudes-que-llegan-de-la-web)). |
+| `isAssistantPaused` | boolean | No | `true`: Samanta no responde sola ni se pueden generar o usar borradores. Por defecto, `false`. |
+| `assistantPauseReason` | `AssistantPauseReason` | Sí | Por qué está en pausa: `MANUAL` (alguien la pausó con `PATCH :id/assistant`), `OPERATOR_REPLIED` (un operador escribió a mano con el modo automático activo) o `SAMANTA_HANDOFF` (Samanta transfirió la conversación a una persona). `null` si no está en pausa. Las pausas anteriores al 8/11 tienen `MANUAL`. |
+| `assistantPausedAt` | `IsoDateTime` | Sí | Desde cuándo está en pausa. `null` si no lo está. |
 | `assignedUserId` | `Uuid` | Sí | Responsable. `null`: conversación libre. |
 | `lastMessageAt` | `IsoDateTime` | Sí | Hora de llegada (del servidor) del último `INBOUND` o de encolado del último `OUTBOUND`. Ordena la bandeja. `null` si la conversación no tiene mensajes. |
-| `createdAt` | `IsoDateTime` | No | Creación: el primer mensaje del cliente por ese canal. |
+| `createdAt` | `IsoDateTime` | No | Creación: el primer mensaje del cliente por ese canal, o la plantilla de WhatsApp que avisa de una solicitud de la web. |
 | `updatedAt` | `IsoDateTime` | No | Última escritura: mensaje nuevo, pausa o asignación. Marcar como leído no lo cambia. |
 | `customer` | `ConversationCustomer` | No | Datos básicos del cliente. |
 | `assignedUser` | `ConversationAssignedUser` | Sí | Responsable; `null` si no hay. |
@@ -10366,12 +11431,13 @@ No se exponen `externalConversationId` ni `lastSequence`.
 | Campo | Tipo | Null | Significado |
 |---|---|---|---|
 | `id` | `Uuid` | No | Id del cliente (para `GET /customers/:id`). |
-| `firstName` | string | Sí | Nombre. Cliente nuevo de WhatsApp: `null` hasta que alguien lo edite en Clientes (si el teléfono ya era de un cliente, trae el nombre que tenía). Messenger: el nombre visible que da Meta, completo, si lo da. |
-| `lastName` | string | Sí | Apellido. Messenger nunca lo completa solo. |
-| `phone` | string | Sí | Teléfono tal como se guardó (WhatsApp: `+51987654321`). Messenger: `null`, salvo que alguien lo agregue en Clientes. |
-| `email` | string | Sí | Correo. `null` en los clientes creados por WhatsApp o Messenger, salvo que alguien lo agregue. |
+| `firstName` | string | Sí | Nombre. Cliente nuevo de WhatsApp: `null` hasta que alguien lo edite en Clientes (si el teléfono ya era de un cliente, trae el nombre que tenía). Messenger: el nombre visible que da Meta, completo, si lo da. Instagram: el nombre del perfil o, si no tiene, `@usuario`. Cliente nuevo de la web: el nombre del formulario. |
+| `lastName` | string | Sí | Apellido. Messenger e Instagram nunca lo completan solos. |
+| `phone` | string | Sí | Teléfono tal como se guardó (WhatsApp: `+51987654321`). Messenger e Instagram: `null`, salvo que alguien lo agregue en Clientes. No hace falta para responder en esos canales. |
+| `email` | string | Sí | Correo. `null` en los clientes creados por WhatsApp, Messenger o Instagram, salvo que alguien lo agregue. |
+| `profilePhoto` | `ProfilePhoto` | Sí | Desde el 11/11. Foto de perfil de Instagram (y de Messenger con permiso), con su caducidad; `null` en WhatsApp. Ver [03 › `ProfilePhoto`](#profilephoto). |
 
-No incluye el canal de origen, el estado ni las notas (están en `GET /customers/:id`). El identificador de Messenger (PSID) no se expone en ninguna ruta.
+No incluye el canal de origen, el estado ni las notas (están en `GET /customers/:id`). Los identificadores de Messenger (PSID) e Instagram (IGSID), que son el destinatario de las respuestas, no se exponen en ninguna ruta.
 
 #### ConversationAssignedUser (`Conversation.assignedUser`)
 
@@ -10393,21 +11459,22 @@ Respuesta de cada fila de `GET /conversations/:id/messages` y de `POST /conversa
 | `conversationId` | `Uuid` | No | Conversación. |
 | `channel` | `ContactChannel` | No | Canal de la conversación. |
 | `sequence` | number | No | Correlativo por conversación desde 1: orden real del chat. |
-| `externalMessageId` | string | Sí | wamid (WhatsApp) o mid (Messenger). `INBOUND`: siempre viene. `OUTBOUND`: desde `SENT`. |
+| `externalMessageId` | string | Sí | wamid (WhatsApp) o mid (Messenger e Instagram). `INBOUND`: siempre viene. `OUTBOUND`: desde `SENT`. |
 | `direction` | `MessageDirection` | No | `INBOUND` (cliente → CRM) u `OUTBOUND` (CRM → cliente). |
-| `status` | `MessageStatus` | No | Ver [Estados y transiciones](#estados-y-transiciones-3). |
-| `type` | `MessageType` | No | `TEXT`, `IMAGE`, `FILE` u `OTHER`. Los salientes siempre son `TEXT`. |
-| `content` | string | Sí | Texto. `null` solo en `IMAGE` o `FILE` sin pie de foto. |
-| `authorUserId` | `Uuid` | Sí | `INBOUND`: `null`. `OUTBOUND`: quien envió o aprobó el borrador; nunca `null`. |
+| `status` | `MessageStatus` | No | Ver [Estados y transiciones](#estados-y-transiciones). |
+| `type` | `MessageType` | No | `TEXT`, `IMAGE`, `FILE` u `OTHER`. Los salientes siempre son `TEXT`. Un toque del cliente en un botón (de una plantilla o un mensaje interactivo) llega como `INBOUND` `TEXT` con el texto del botón, p. ej. «Sí, continuar». |
+| `content` | string | Sí | Texto. `null` solo en `IMAGE` o `FILE` sin pie de foto. En una plantilla, es la versión del CRM del texto enviado. |
+| `templateName` | string | Sí | Solo `OUTBOUND` de WhatsApp: nombre de la plantilla aprobada en Meta con que se envió (p. ej. `solicitud_reserva_web`), el único tipo de mensaje que puede escribir primero o con la ventana de 24 h cerrada. `null` en los demás. Desde el 9/11. |
+| `authorUserId` | `Uuid` | Sí | `INBOUND`: `null`. `OUTBOUND`: quien envió o aprobó el borrador, o `SAMANTA_USER_ID` si Samanta respondió sola o avisó al cliente de una reserva de la web; nunca `null`. |
 | `occurredAt` | `IsoDateTime` | Sí | `INBOUND`: hora que informa Meta. `OUTBOUND`: `null`. |
 | `receivedAt` | `IsoDateTime` | Sí | `INBOUND`: llegada a bk-crm. `OUTBOUND`: `null`. |
 | `processedAt` | `IsoDateTime` | Sí | `INBOUND` en `PROCESSED`: fin del procesamiento. |
 | `sentAt` | `IsoDateTime` | Sí | `OUTBOUND`: Meta aceptó el envío. |
-| `deliveredAt` | `IsoDateTime` | Sí | `OUTBOUND`: entregado. |
+| `deliveredAt` | `IsoDateTime` | Sí | `OUTBOUND`: entregado (WhatsApp y Messenger). En Instagram siempre es `null`. |
 | `providerReadAt` | `IsoDateTime` | Sí | `OUTBOUND` de WhatsApp: leído por el cliente. |
 | `failedAt` | `IsoDateTime` | Sí | Momento del fallo (`FAILED`). |
 | `readAt` | `IsoDateTime` | Sí | `INBOUND`: leído por el equipo en el CRM. `OUTBOUND`: siempre `null`. |
-| `errorCode` | `MessageErrorCode` | Sí | Motivo del estado. Ver [Estados y transiciones](#estados-y-transiciones-3). |
+| `errorCode` | `MessageErrorCode` | Sí | Motivo del estado. Ver [Estados y transiciones](#estados-y-transiciones). |
 | `createdAt` | `IsoDateTime` | No | Creación del registro. |
 | `updatedAt` | `IsoDateTime` | No | Cambia con cada cambio de estado, de `errorCode` o de `readAt`. |
 | `attachments` | `MessageAttachment[]` | No | Metadata de adjuntos, por `id` ascendente. Vacío salvo en `IMAGE` y `FILE`. |
@@ -10441,30 +11508,36 @@ Respuesta de todas las rutas de borradores: la fila completa del borrador.
 | Campo | Tipo | Null | Significado |
 |---|---|---|---|
 | `id` | `Uuid` | No | Id del borrador. |
-| `conversationId` | `Uuid` | No | Conversación (siempre `WHATSAPP`). |
-| `sourceMessageId` | `Uuid` | No | Mensaje `INBOUND` al que responde. |
-| `baselineSequence` | number | No | `sequence` del último mensaje al generar. Si llega otro, el borrador queda desactualizado. |
-| `idempotencyKey` | string | No | Clave usada al generar. |
-| `createdById` | `Uuid` | No | Quien pidió la generación. |
-| `reviewedById` | `Uuid` | Sí | Quien aprobó o rechazó. |
+| `conversationId` | `Uuid` | No | Conversación (`WHATSAPP`, `FACEBOOK` o `INSTAGRAM`). |
+| `sourceMessageId` | `Uuid` | No | Mensaje `INBOUND` de texto al que responde. |
+| `baselineSequence` | number | No | `sequence` de `sourceMessageId`. Si después llega un mensaje que cuenta (cualquier `OUTBOUND`, o un `INBOUND` que no sea `OTHER`), el borrador queda desactualizado. |
+| `idempotencyKey` | string | No | Clave usada al generar. En los automáticos, `auto-<sourceMessageId>`. |
+| `createdById` | `Uuid` | No | Quien pidió la generación; `SAMANTA_USER_ID` en los automáticos. |
+| `reviewedById` | `Uuid` | Sí | Quien aprobó o rechazó; `SAMANTA_USER_ID` si Samanta lo envió sola. |
 | `editedById` | `Uuid` | Sí | Último usuario que editó el texto. |
-| `status` | `SamantaDraftStatus` | No | Ver [Estados y transiciones](#estados-y-transiciones-3). |
+| `status` | `SamantaDraftStatus` | No | Ver [Estados y transiciones](#estados-y-transiciones). |
+| `mode` | `SamantaDraftMode` | No | `MANUAL`: lo pidió una persona con [Generar](#generar-un-borrador-con-samanta). `AUTO`: lo creó Samanta al llegar un mensaje ([Samanta automática](#samanta-automática)). |
 | `revision` | number | No | Empieza en 1 y suma 1 con cada edición. |
 | `model` | string | No | Modelo de IA (`SAMANTA_MODEL`; por defecto, `gpt-6-luna`). |
-| `promptVersion` | string | No | Versión del prompt (`samanta-drafts-v1`). |
-| `knowledgeHash` | string | No | SHA-256 (hex) de la configuración y el catálogo usados. Si cambian, el borrador queda `STALE` al editar o aprobar. |
-| `originalContent` | string | Sí | Texto que dio la IA. `null` mientras está `GENERATING`, si falló, o si quedó `STALE` durante la generación por un mensaje nuevo, una pausa o el vencimiento. |
+| `promptVersion` | string | No | Versión del prompt: `samanta-v4` desde el 10/11 (acción de reserva y resumen que espera confirmación). Los anteriores traen `samanta-v3` (9/11, solicitudes y reservas del cliente en el contexto), `samanta-v2` (8/11) o `samanta-drafts-v1`. |
+| `knowledgeHash` | string | No | SHA-256 (hex) de la configuración y el catálogo usados. Si cambian, el borrador queda `STALE` al editar o aprobar. `""` mientras un automático espera en `SCHEDULED`. |
+| `originalContent` | string | Sí | Texto que dio la IA. `null` mientras está `GENERATING`, si falló, o si quedó `STALE` durante la generación por un mensaje nuevo, una pausa o el vencimiento. Desde el 10/11 puede ser `""` en una respuesta con resumen o confirmación: entonces `content` trae el texto fijo o uno de respaldo ([Solicitudes que registra Samanta](#solicitudes-que-registra-samanta)). |
 | `content` | string | Sí | Texto actual (el editado, si se editó). Mismos casos de `null`. Nunca es `null` en `READY` ni en `APPROVED`. |
 | `intent` | `SamantaIntent` | Sí | Intención detectada. Se guarda junto con el texto de la IA: es `null` en los mismos casos que `originalContent`, aunque la IA haya respondido. |
 | `requiresHuman` | boolean | No | `true` por defecto. Toma el valor de la IA solo cuando se guarda su texto; si no, se queda en `true`. No se recalcula al editar. |
 | `missingFields` | string[] | No | Datos que faltan, en texto libre (hasta 8, de hasta 80 caracteres). `[]` mientras no se guarde el texto de la IA. |
-| `inputTokens` | number | Sí | Tokens de entrada. `null` si la IA no respondió. Si respondió, se guardan aunque el texto se descarte (`STALE` o `FAILED`). |
-| `outputTokens` | number | Sí | Tokens de salida. `null` si la IA no respondió. |
+| `inputTokens` | number | Sí | Tokens de entrada. `null` si OpenAI no cobró la llamada. Si la cobró, se guardan aunque el texto se descarte (`STALE` o `FAILED`). |
+| `outputTokens` | number | Sí | Tokens de salida. `null` si OpenAI no cobró la llamada. |
 | `errorCode` | `SamantaErrorCode` | Sí | Solo en `FAILED`. |
-| `generationExpiresAt` | `IsoDateTime` | No | Inicio + `SAMANTA_TIMEOUT_MS` + 10 s. Después, un `GENERATING` pasa a `FAILED`. |
-| `expiresAt` | `IsoDateTime` | No | Inicio + 15 min. Después, un `READY` pasa a `STALE`. |
+| `availableAt` | `IsoDateTime` | Sí | Solo en los automáticos: cuándo se responde (llegada del mensaje + `SAMANTA_AUTO_DELAY_MS`). `null` en los manuales. |
+| `generationStartedAt` | `IsoDateTime` | Sí | Cuándo se llamó a la IA. Es lo que cuenta para el límite diario. `null` si nunca llegó a generarse (un automático descartado en `SCHEDULED`). |
+| `generationExpiresAt` | `IsoDateTime` | Sí | Inicio de la generación + `SAMANTA_TIMEOUT_MS` + 10 s. Después, un `GENERATING` pasa a `FAILED`. `null` mientras un automático espera en `SCHEDULED`. |
+| `expiresAt` | `IsoDateTime` | No | Creación + 15 min. Después, un `READY` pasa a `STALE`. |
 | `reviewedAt` | `IsoDateTime` | Sí | Momento de la aprobación o el rechazo. |
 | `outboundMessageId` | `Uuid` | Sí | Mensaje creado al aprobar. Siempre presente en `APPROVED`, y solo en ese estado. |
+| `reservationProposal` | `SamantaReservationProposal` | Sí | Desde el 10/11, solo en automáticos con `reservationOutcome: "PROPOSED"`: los datos validados del resumen enviado (`date` `AAAA-MM-DD` y `time` `HH:MM` locales, `people`, `commercialItemId`, `service`, `specialRequirements`, `language`). `null` en los demás. |
+| `reservationRequestId` | `Uuid` | Sí | Desde el 10/11, en el borrador del resumen: la solicitud que se creó cuando el cliente lo confirmó. Única: un resumen produce como mucho una solicitud. |
+| `reservationOutcome` | `SamantaReservationOutcome` | Sí | Desde el 10/11, solo en automáticos: qué hizo la acción de reserva de esa respuesta (`PROPOSED`, `CREATED`, `ALREADY_REGISTERED`, `ALREADY_DECIDED` (M9.3), `MISSING_DATA`, `INVALID_DATE`, `PAST_DATE`, `INVALID_PEOPLE`, `UNKNOWN_SERVICE`, `NO_PROPOSAL`). Con un valor, `content` es el texto fijo del backend y `originalContent` el de la IA. `null` si no hubo acción. |
 | `createdAt` | `IsoDateTime` | No | Creación. |
 | `updatedAt` | `IsoDateTime` | No | Último cambio. |
 
@@ -10497,13 +11570,13 @@ Ninguna ruta cambia estos estados: los mueve el worker de procesamiento (necesit
 
 #### Mensajes salientes (`direction: "OUTBOUND"`)
 
-Se crean en `QUEUED` con [Enviar un mensaje](#enviar-un-mensaje-de-texto) o con [Aprobar un borrador](#aprobar-un-borrador-y-encolar-el-envío) (ADMIN u OPERATOR). Después solo los mueve el sistema: el worker de envío y los recibos de Meta. No hay ruta para reintentar, cancelar ni cambiar el estado de un mensaje.
+Se crean en `QUEUED` con [Enviar un mensaje](#enviar-un-mensaje-de-texto) o con [Aprobar un borrador](#aprobar-un-borrador-y-encolar-el-envío) (ADMIN u OPERATOR). El backend crea además los suyos, con `authorUserId` = `SAMANTA_USER_ID`: las respuestas de [Samanta automática](#samanta-automática) y, desde el 9/11, el aviso al cliente de una reserva de la web, que es un mensaje normal o, con la ventana de 24 h cerrada, una plantilla de WhatsApp con `templateName` ([03](#solicitudes-que-llegan-de-la-web)). Las plantillas no dependen de la ventana. Después solo los mueve el sistema: el worker de envío y los recibos de Meta. No hay ruta para reintentar, cancelar ni cambiar el estado de un mensaje.
 
 | Estado | Significado | Pasa a |
 |---|---|---|
-| `QUEUED` | En cola. Con `*_RATE_LIMITED`, Meta respondió 429 y se reintentará tras la mayor de dos esperas: la que pidió Meta y una que crece desde 1 s con cada intento. Si su canal está apagado, se queda aquí hasta que se encienda. | `SENDING`; `FAILED` con `*_SEND_INVALID` o `*_WINDOW_CLOSED` |
+| `QUEUED` | En cola. Con `*_RATE_LIMITED`, Meta respondió 429 y se reintentará tras la mayor de dos esperas: la que pidió Meta y una que crece desde 1 s con cada intento. Si su canal está apagado, se queda aquí hasta que se encienda. | `SENDING`; `FAILED` con `*_SEND_INVALID`, `*_WINDOW_CLOSED` o, en una plantilla con más de 6 h en cola, `WHATSAPP_TEMPLATE_EXPIRED` |
 | `SENDING` | Un worker está llamando a Meta. En un reintento conserva el `*_RATE_LIMITED` anterior hasta terminar. | `SENT` (borra `errorCode`); `QUEUED` (429, hasta 5 intentos); `UNKNOWN`; `FAILED` con `*_SEND_REJECTED` |
-| `SENT` | Meta lo aceptó: hay `externalMessageId` y `sentAt`. | `DELIVERED`, `READ` (WhatsApp) o `FAILED` con `*_DELIVERY_FAILED` |
+| `SENT` | Meta lo aceptó: hay `externalMessageId` y `sentAt`. | `DELIVERED`, `READ` (WhatsApp) o `FAILED` con `*_DELIVERY_FAILED`. En Instagram es final: bk-crm no procesa sus recibos. |
 | `DELIVERED` | Meta confirmó la entrega. | `READ` (WhatsApp) |
 | `READ` | Final. El cliente lo leyó (solo WhatsApp). | — |
 | `UNKNOWN` | Envío incierto: timeout, error de red, HTTP 5xx o 408, respuesta sin id, o el worker se cayó durante el envío. Meta pudo recibirlo. Nunca se reenvía solo. | `SENT` o `FAILED`, solo si llega tarde la respuesta del mismo intento |
@@ -10515,16 +11588,17 @@ Reglas de los recibos de Meta:
 - Un recibo que llega antes de que el mensaje esté `SENT` espera y se vuelve a revisar cada 60 s.
 - Las fechas (`sentAt`, `deliveredAt`, `providerReadAt`, `failedAt`) conservan la más temprana entre los recibos.
 
-`errorCode` de los salientes (con prefijo `WHATSAPP_` o `MESSENGER_`):
+`errorCode` de los salientes (con prefijo `WHATSAPP_`, `MESSENGER_` o `INSTAGRAM_`; `INSTAGRAM_DELIVERY_FAILED` no se produce, porque Instagram no tiene recibos):
 
 | Código | Estado | Significado | Texto sugerido |
 |---|---|---|---|
 | `*_RATE_LIMITED` | `QUEUED` o `SENDING` | Meta limitó el envío (429); hay un reintento programado o en curso. | «Reintentando…» |
 | `*_SEND_UNKNOWN` | `UNKNOWN` | No se sabe si Meta lo recibió. | «Estado incierto: verifica antes de reenviar» |
-| `*_SEND_INVALID` | `FAILED` | No se podía enviar: sin destinatario, texto vacío o más largo que el tope, cambió el número o la página del negocio, o intentos agotados. | «No se envió» |
-| `*_WINDOW_CLOSED` | `FAILED` | La ventana de 24 h se cerró antes de enviar. | «No se envió: pasaron más de 24 h desde el último mensaje del cliente» |
-| `*_SEND_REJECTED` | `FAILED` | Meta lo rechazó (4xx) o siguió limitando tras 5 intentos. | «No se envió: el canal lo rechazó» |
-| `*_DELIVERY_FAILED` | `FAILED` | Meta lo aceptó, pero después informó que no pudo entregarlo. | «No se pudo entregar» |
+| `*_SEND_INVALID` | `FAILED` | No se podía enviar: sin destinatario, texto vacío o más largo que el tope (en Instagram, también con más de 1000 bytes), una plantilla sin idioma, cambió el número, la página o la cuenta de Instagram del negocio, o intentos agotados. | «No se envió» |
+| `*_WINDOW_CLOSED` | `FAILED` | La ventana de 24 h se cerró antes de enviar. No aplica a las plantillas. | «No se envió: pasaron más de 24 h desde el último mensaje del cliente» |
+| `*_SEND_REJECTED` | `FAILED` | Meta lo rechazó (4xx) o siguió limitando tras 5 intentos. En Instagram, también cuando la cuenta del cliente no tiene un rol en la app de Meta y la app solo tiene acceso estándar. | «No se envió: el canal lo rechazó» |
+| `*_DELIVERY_FAILED` | `FAILED` | Meta lo aceptó, pero después informó que no pudo entregarlo. Solo WhatsApp y Messenger. | «No se pudo entregar» |
+| `WHATSAPP_TEMPLATE_EXPIRED` | `FAILED` | Solo plantillas de WhatsApp (desde el 9/11): pasaron más de 6 h en cola sin poder enviarse, por ejemplo con WhatsApp o Redis caídos. Se descarta para no avisar tarde al cliente. | «No se envió: la plantilla esperó demasiado en cola» |
 
 #### Conversación: pausa y responsable
 
@@ -10533,12 +11607,20 @@ Reglas de los recibos de Meta:
 | `isAssistantPaused` | `false` (por defecto) o `true`, en cualquier dirección | [`PATCH /conversations/:id/assistant`](#pausar-o-reanudar-a-samanta-en-la-conversación) | ADMIN, OPERATOR | 403 `No tienes permisos para realizar esta acción` (OWNER, SUPPORT) |
 | `assignedUserId` | `null` (libre) o el id de un usuario elegible | [`PATCH /conversations/:id/assignee`](#asignar-tomar-o-liberar-una-conversación) | ADMIN: cualquier cambio. OPERATOR: tomar una libre o liberar la suya | 403 `Solo puedes tomar conversaciones libres o desasignarte de las propias`; 404 `Usuario no encontrado`; 400 `Responsable no elegible` |
 
-No hay cambios automáticos: ni los mensajes ni Samanta tocan la pausa o el responsable. Si el responsable se desactiva o pierde sus roles, sigue asignado con `isEligible: false`.
+Cambios automáticos de la pausa, solo con el [modo automático](#samanta-automática) activo:
+
+| Cuándo | Resultado |
+|---|---|
+| Un operador envía un mensaje a mano ([Enviar](#enviar-un-mensaje-de-texto)) y la conversación no estaba en pausa | `isAssistantPaused: true`, `assistantPauseReason: "OPERATOR_REPLIED"` |
+| Samanta transfiere la conversación: el cliente pide una persona, hay un reclamo o una cancelación, confirma los datos de una reserva, falla la IA o el envío, o se supera un límite | `isAssistantPaused: true`, `assistantPauseReason: "SAMANTA_HANDOFF"` |
+
+Nadie reanuda solo: para que Samanta vuelva a atender, alguien llama a `PATCH :id/assistant` con `{ "paused": false }`. Ningún cambio automático toca el responsable. Si el responsable se desactiva o pierde sus roles, sigue asignado con `isEligible: false`.
 
 #### Borradores de Samanta (`SamantaDraft.status`)
 
 | Estado | Significado | ¿Final? | Qué mostrar |
 |---|---|---|---|
+| `SCHEDULED` | Solo automáticos: Samanta responderá a partir de `availableAt`. Espera unos segundos por si el cliente sigue escribiendo. | No | «Samanta está por responder». |
 | `GENERATING` | La IA está generando. | No | Indicador de carga y polling del borrador. |
 | `READY` | Texto listo para editar, aprobar o rechazar. | No | Texto editable, `intent`, aviso de `requiresHuman`, `missingFields` y cuenta atrás hasta `expiresAt`. |
 | `APPROVED` | Aprobado: se encoló el mensaje `outboundMessageId`. | Sí | «Enviado a la cola», con el estado del mensaje `outboundMessageId`. |
@@ -10550,14 +11632,26 @@ No hay cambios automáticos: ni los mensajes ni Samanta tocan la pausa o el resp
 |---|---|---|---|
 | — | `GENERATING` | [Generar](#generar-un-borrador-con-samanta) crea el borrador antes de llamar a la IA. | ADMIN u OPERATOR (no asignado a otra persona) |
 | `GENERATING` | `READY` | La IA da un texto válido y la información comercial no cambió. | Sistema, en la misma petición |
-| `GENERATING` | `STALE` | Al terminar o al consultarlo: llegó otro mensaje, Samanta está en pausa o venció `expiresAt`. Al terminar, además, si cambió la información comercial. | Sistema |
+| `GENERATING` | `STALE` | Solo al terminar (consultarlo ya no lo cambia, para no liberar su plaza antes de tiempo): llegó otro mensaje que cuenta, Samanta está en pausa o venció `expiresAt`. Los manuales, además, si cambió la información comercial. | Sistema |
 | `GENERATING` | `FAILED` | La IA falló (`AI_*`), o se consulta o actúa después de `generationExpiresAt` (`AI_GENERATION_EXPIRED`). | Sistema |
+| — | `SCHEDULED` | Automático: el worker procesó un mensaje de texto del cliente en una conversación sin pausa. Si ya había otro `SCHEDULED` en la conversación, ese pasa a `STALE` (una sola respuesta para varios mensajes seguidos). | Sistema |
+| `SCHEDULED` | `GENERATING` | Automático: llegó `availableAt`, hay cupo y la ventana de 24 h está abierta. | Sistema |
+| `SCHEDULED` | `STALE` | Automático: llegó un mensaje más nuevo, alguien escribió, se pausó a Samanta o se apagó el canal. | Sistema |
+| `SCHEDULED` | `FAILED` | Automático: límite diario (`AUTO_DAILY_LIMIT`) o por conversación (`AUTO_CONVERSATION_LIMIT`), canal sin envío o ventana cerrada (`AUTO_CANNOT_REPLY`), contexto inválido (`AI_CONTEXT_UNAVAILABLE`) o venció (`AUTO_EXPIRED`). | Sistema |
+| `GENERATING` | `APPROVED` | Automático con envío activo: Samanta encola la respuesta, con `reviewedById` = `SAMANTA_USER_ID`. | Sistema |
+| `GENERATING` | `READY` | Automático en modo sombra (`SAMANTA_AUTO_SEND=false`): queda para revisión, igual que uno manual. | Sistema |
 | `READY` | `READY` (`revision` + 1) | [Editar](#editar-un-borrador). | ADMIN u OPERATOR (no asignado a otra persona) |
 | `READY` | `APPROVED` | [Aprobar](#aprobar-un-borrador-y-encolar-el-envío). | ADMIN u OPERATOR (no asignado a otra persona) |
 | `READY` | `REJECTED` | [Rechazar](#rechazar-un-borrador). | ADMIN u OPERATOR (no asignado a otra persona) |
-| `READY` | `STALE` | Al consultarlo o actuar: llegó otro mensaje (de cualquier dirección), Samanta está en pausa o venció `expiresAt`. Al editar o aprobar, además, si cambió la información comercial. | Sistema |
+| `READY` | `STALE` | Al consultarlo o actuar: llegó otro mensaje que cuenta (cualquier `OUTBOUND`, o un `INBOUND` que no sea `OTHER`), Samanta está en pausa o venció `expiresAt`. Las reacciones, stickers y audios (`INBOUND` `OTHER`) no lo invalidan. Al editar o aprobar, además, si cambió la información comercial. | Sistema |
 
-Los cambios del sistema no ocurren en segundo plano: se calculan y se guardan cuando alguien consulta el borrador (lista o detalle) o actúa sobre él. Mientras tanto, un borrador que todavía dice `READY` ya no se puede usar si la página 1 del historial tiene un `sequence` mayor que `baselineSequence`, si `isAssistantPaused` es `true` o si pasó `expiresAt`.
+Los borradores manuales no cambian en segundo plano: el sistema los recalcula y guarda cuando alguien los consulta (lista o detalle) o actúa sobre ellos. Mientras tanto, un borrador que todavía dice `READY` ya no se puede usar si:
+
+- en la página 1 del historial hay, con `sequence` mayor que `baselineSequence`, un `OUTBOUND` o un `INBOUND` que no sea `OTHER`;
+- `isAssistantPaused` es `true`;
+- o pasó `expiresAt`.
+
+Los automáticos (`SCHEDULED` y `GENERATING`) los avanza un proceso en segundo plano del backend.
 
 Errores de una acción no permitida:
 
@@ -10580,10 +11674,10 @@ Lo que el código no resuelve. Las respuestas dependen del equipo de backend o d
 5. **Mensaje individual:** no existe `GET /conversations/:id/messages/:messageId`, útil para seguir el `outboundMessageId` de un borrador aprobado. ¿Se necesita?
 6. **Tiempo real:** no hay WebSockets ni SSE, ni límite de peticiones en estas rutas. ¿Son aceptables para el backend los intervalos actuales de ft-crm (6 s la lista, 4 s el chat, 1,5 s con envíos pendientes y una consulta por fila para la vista previa) y los 2 o 3 s sugeridos para un borrador en `GENERATING`? ¿Se planea un canal en tiempo real?
 7. **Vista previa del último mensaje:** la lista no la incluye y ft-crm hace una llamada por fila. ¿Se agregará a `GET /conversations`?
-8. **Samanta en Messenger:** v1 responde 400 `Samanta v1 admite WhatsApp`. ¿Se habilitará para `FACEBOOK`?
-9. **Lecturas en Messenger:** v1 ignora los eventos `read`, así que un saliente de Messenger nunca pasa de `DELIVERED`. ¿Se procesarán?
+8. ~~**Samanta en Messenger:**~~ Resuelta el 8/11: Samanta atiende en `WHATSAPP`, `FACEBOOK` e `INSTAGRAM`, con borradores manuales y en modo automático.
+9. **Recibos en Messenger e Instagram:** v1 ignora los eventos `read` de Messenger, así que un saliente de Messenger nunca pasa de `DELIVERED`. De Instagram no procesa ningún recibo (ni entrega ni lectura): sus salientes terminan en `SENT`. ¿Se procesarán?
 10. **Mensajes `UNKNOWN`:** la API no permite resolverlos (marcarlos como enviados o no enviados) ni reintentarlos. ¿Se agregará algo para eso?
-11. **Estado de las integraciones:** el frontend solo se entera de que WhatsApp, Messenger o Samanta están apagados por el 503 al intentar usarlos. ¿Se expondrá un endpoint de capacidades para ocultar esos botones de antemano?
+11. **Estado de las integraciones:** el frontend solo se entera de que WhatsApp, Messenger, Instagram o Samanta están apagados (o de que Instagram no tiene token de envío) por el 503 al intentar usarlos. ¿Se expondrá un endpoint de capacidades para ocultar esos botones de antemano?
 12. **Cuota de Samanta:** el límite diario es global y no hay forma de consultar cuántas generaciones quedan. ¿Se expondrá?
 13. **Nombre en WhatsApp:** bk-crm no guarda un nombre para los clientes nuevos de WhatsApp (el adaptador solo lee el teléfono). ¿Se tomará el nombre del perfil, como en Messenger?
 14. **Búsqueda con dígitos:** cualquier dígito del texto activa la búsqueda por teléfono solo con esos dígitos («Mesa 4» encuentra todos los teléfonos con un 4). ¿Es el comportamiento deseado?
@@ -10595,15 +11689,18 @@ Bloque autocontenido: compila con `tsc --strict` y repite los tipos compartidos 
 Qué cambia respecto de `src/lib/api/types.ts` de ft-crm:
 - `ApiErrorBody` usa la forma ampliada de [05](#22-typests): `code` pasa a `BffErrorCode` y se añaden `path`, `method` y `timestamp`, opcionales.
 - `Message.errorCode` pasa de `string | null` a `MessageErrorCode | null`, con los códigos que produce el backend.
-- `Message.authorUserId`: el comentario «`null` = automático (Samanta)» es incorrecto. Un `OUTBOUND` siempre tiene autor; los de Samanta llevan el de quien aprobó.
-- `SendMessageRequest.content` no tiene un único tope de 4096: es 4096 en WhatsApp y 2000 en Messenger, medido con `content.length` (`OUTBOUND_TEXT_MAX_LENGTH`). `OUTBOUND_CONTENT_MAX_LENGTH` (4096) es solo el tope del DTO.
-- Son nuevos `InternalErrorResponse`, `SendableChannel`, `SENDABLE_CHANNELS`, `OUTBOUND_TEXT_MAX_LENGTH`, `RESERVED_IDEMPOTENCY_PREFIX`, `IdempotencyHeaders`, los códigos de error de los mensajes y todos los tipos de Samanta y de los webhooks. Este `SENDABLE_CHANNELS` reemplaza al de `src/lib/domain/channels.ts`, que solo incluye `WHATSAPP`.
+- `Message.authorUserId`: el comentario «`null` = automático (Samanta)» es incorrecto. Un `OUTBOUND` siempre tiene autor: los que envió Samanta sola llevan `SAMANTA_USER_ID`, y los de un borrador aprobado, el de quien aprobó.
+- Son nuevos del 8/11: `SAMANTA_USER_ID`, `AssistantPauseReason`, `SamantaDraftMode`, `Conversation.assistantPauseReason`, `Conversation.assistantPausedAt`, el estado `SCHEDULED`, los códigos `AI_QUOTA_EXCEEDED`, `AI_AUTH_FAILED`, `AI_MODEL_NOT_FOUND`, `AI_CONTEXT_UNAVAILABLE` y `AUTO_*`, y los campos `mode`, `availableAt` y `generationStartedAt` de `SamantaDraft`. `generationExpiresAt` admite `null`.
+- Son nuevos del 9/11: `Message.templateName`, el código `WHATSAPP_TEMPLATE_EXPIRED` y los campos `button` e `interactive` de `WhatsAppWebhookPayload`.
+- `SendMessageRequest.content` no tiene un único tope de 4096: es 4096 en WhatsApp, 2000 en Messenger y 1000 en Instagram, medido con `content.length` (`OUTBOUND_TEXT_MAX_LENGTH`). Instagram exige además ≤ 1000 bytes UTF-8 (`OUTBOUND_TEXT_MAX_BYTES`). `OUTBOUND_CONTENT_MAX_LENGTH` (4096) es solo el tope del DTO.
+- Son nuevos `InternalErrorResponse`, `SendableChannel`, `SENDABLE_CHANNELS`, `OUTBOUND_TEXT_MAX_LENGTH`, `OUTBOUND_TEXT_MAX_BYTES`, `RESERVED_IDEMPOTENCY_PREFIX`, `IdempotencyHeaders`, los códigos de error de los mensajes y todos los tipos de Samanta y de los webhooks. `SENDABLE_CHANNELS` incluye `WHATSAPP`, `FACEBOOK` e `INSTAGRAM`. El ft-crm actual ya tiene los de envío: su `SENDABLE_CHANNELS` (`src/lib/api/types.ts`) incluye `INSTAGRAM` y tiene `OUTBOUND_TEXT_MAX_BYTES` desde el commit `28ba0ed` (8/11).
 - `ConversationCustomer`, `ConversationAssignedUser`, `Conversation`, `MessageAttachment`, `ListConversationsQuery`, `ListMessagesQuery`, `MarkConversationReadRequest`, `MarkConversationReadResponse`, `UpdateAssistantPauseRequest` y `AssignConversationRequest` no cambian de forma.
 
 ```ts
 /* ==========================================================================
- * Bandeja: conversaciones, mensajes (WhatsApp y Messenger), borradores de
- * Samanta y webhooks de Meta. Reflejan las respuestas de bk-crm al 3/11/2026.
+ * Bandeja: conversaciones, mensajes (WhatsApp, Messenger e Instagram),
+ * borradores de Samanta y webhooks de Meta. Reflejan las respuestas de bk-crm
+ * al 3/11/2026, con los cambios del 8/11 y del 9/11.
  * Fechas: string ISO 8601 en UTC ("2026-11-03T02:32:11.984Z").
  * ========================================================================== */
 
@@ -10677,13 +11774,19 @@ export interface CustomerSummary {
  * -------------------------------------------------------------------------- */
 
 /** Canales en los que bk-crm puede enviar (tienen transporte registrado). */
-export type SendableChannel = Extract<ContactChannel, "WHATSAPP" | "FACEBOOK">;
-export const SENDABLE_CHANNELS: readonly SendableChannel[] = ["WHATSAPP", "FACEBOOK"];
+export type SendableChannel = Extract<ContactChannel, "WHATSAPP" | "FACEBOOK" | "INSTAGRAM">;
+export const SENDABLE_CHANNELS: readonly SendableChannel[] = ["WHATSAPP", "FACEBOOK", "INSTAGRAM"];
 
 /** Máximo de `content.length` (unidades UTF-16, igual que String.length) por canal. */
 export const OUTBOUND_TEXT_MAX_LENGTH: Readonly<Record<SendableChannel, number>> = {
   WHATSAPP: 4096,
   FACEBOOK: 2000,
+  INSTAGRAM: 1000,
+};
+
+/** Tope en bytes UTF-8 (new TextEncoder().encode(texto).length): solo Instagram. Las tildes ocupan 2 y los emojis 4. */
+export const OUTBOUND_TEXT_MAX_BYTES: Readonly<Partial<Record<SendableChannel, number>>> = {
+  INSTAGRAM: 1000,
 };
 
 /** Tope del DTO de envío (cuenta cada emoji como 1). El límite real es OUTBOUND_TEXT_MAX_LENGTH. */
@@ -10710,13 +11813,13 @@ export type MessageDirection = "INBOUND" | "OUTBOUND";
 /** Estados de un mensaje entrante (informativos: el contenido se muestra desde RECEIVED). */
 export type InboundMessageStatus = "RECEIVED" | "PROCESSING" | "PROCESSED" | "FAILED";
 
-/** Estados de un mensaje saliente. Flujo normal: QUEUED → SENDING → SENT → DELIVERED → READ. */
+/** Estados de un mensaje saliente. Flujo normal: QUEUED → SENDING → SENT → DELIVERED → READ (Instagram termina en SENT). */
 export type OutboundMessageStatus =
   | "QUEUED"
   | "SENDING"
   | "SENT"
   | "DELIVERED"
-  /** Solo WhatsApp: Messenger v1 nunca llega a READ. */
+  /** Solo WhatsApp: Messenger nunca llega a READ, e Instagram nunca pasa de SENT (bk-crm no procesa sus recibos). */
   | "READ"
   /** Envío incierto: Meta pudo recibirlo. No se reenvía solo. */
   | "UNKNOWN"
@@ -10724,7 +11827,10 @@ export type OutboundMessageStatus =
 
 export type MessageStatus = InboundMessageStatus | OutboundMessageStatus;
 
-/** Los salientes siempre son TEXT. IMAGE y FILE solo llegan por WhatsApp. */
+/**
+ * Los salientes siempre son TEXT, también las plantillas. IMAGE y FILE solo llegan por WhatsApp.
+ * El toque de un botón de WhatsApp (plantilla o mensaje interactivo) llega como TEXT con el texto del botón.
+ */
 export type MessageType = "TEXT" | "IMAGE" | "FILE" | "OTHER";
 
 /** Códigos de `Message.errorCode` en mensajes entrantes. */
@@ -10737,8 +11843,9 @@ export type InboundMessageErrorCode =
   | "MESSAGE_ATTEMPTS_EXHAUSTED";
 
 /**
- * Códigos de `Message.errorCode` en mensajes salientes (prefijo WHATSAPP_ o MESSENGER_).
+ * Códigos de `Message.errorCode` en mensajes salientes (prefijo WHATSAPP_, MESSENGER_ o INSTAGRAM_).
  * *_RATE_LIMITED aparece en QUEUED y también en el SENDING del reintento.
+ * Instagram no tiene *_DELIVERY_FAILED: bk-crm no procesa sus recibos.
  */
 export type OutboundMessageErrorCode =
   | "WHATSAPP_RATE_LIMITED"
@@ -10747,12 +11854,19 @@ export type OutboundMessageErrorCode =
   | "WHATSAPP_WINDOW_CLOSED"
   | "WHATSAPP_SEND_REJECTED"
   | "WHATSAPP_DELIVERY_FAILED"
+  /** FAILED: una plantilla pasó más de 6 h en cola sin poder enviarse (desde el 9/11). */
+  | "WHATSAPP_TEMPLATE_EXPIRED"
   | "MESSENGER_RATE_LIMITED"
   | "MESSENGER_SEND_UNKNOWN"
   | "MESSENGER_SEND_INVALID"
   | "MESSENGER_WINDOW_CLOSED"
   | "MESSENGER_SEND_REJECTED"
-  | "MESSENGER_DELIVERY_FAILED";
+  | "MESSENGER_DELIVERY_FAILED"
+  | "INSTAGRAM_RATE_LIMITED"
+  | "INSTAGRAM_SEND_UNKNOWN"
+  | "INSTAGRAM_SEND_INVALID"
+  | "INSTAGRAM_WINDOW_CLOSED"
+  | "INSTAGRAM_SEND_REJECTED";
 
 export type MessageErrorCode = InboundMessageErrorCode | OutboundMessageErrorCode;
 
@@ -10778,13 +11892,15 @@ export interface Message {
   channel: ContactChannel;
   /** Correlativo por conversación (1, 2, 3…): orden real del chat y corte de lectura. */
   sequence: number;
-  /** wamid (WhatsApp) o mid (Messenger). En OUTBOUND es null hasta SENT. */
+  /** wamid (WhatsApp) o mid (Messenger e Instagram). En OUTBOUND es null hasta SENT. */
   externalMessageId: string | null;
   direction: MessageDirection;
   status: MessageStatus;
   type: MessageType;
-  /** null en IMAGE/FILE sin pie de foto. Entrantes: hasta 16 000 caracteres. */
+  /** null en IMAGE/FILE sin pie de foto. Entrantes: hasta 16 000 caracteres. En una plantilla, la versión del CRM del texto enviado. */
   content: string | null;
+  /** Solo OUTBOUND de WhatsApp: plantilla aprobada en Meta con que se envió (p. ej. "solicitud_reserva_web"); null en los demás mensajes. */
+  templateName: string | null;
   /**
    * INBOUND: siempre null. OUTBOUND: usuario que lo envió o que aprobó el borrador de Samanta.
    * Un OUTBOUND creado por la API nunca tiene autor null.
@@ -10798,7 +11914,7 @@ export interface Message {
   processedAt: IsoDateTime | null;
   /** OUTBOUND: Meta aceptó el envío. INBOUND: null. */
   sentAt: IsoDateTime | null;
-  /** OUTBOUND: recibo de entrega. INBOUND: null. */
+  /** OUTBOUND: recibo de entrega (WhatsApp y Messenger; en Instagram siempre null). INBOUND: null. */
   deliveredAt: IsoDateTime | null;
   /** OUTBOUND (solo WhatsApp): el cliente lo leyó. INBOUND: null. */
   providerReadAt: IsoDateTime | null;
@@ -10817,8 +11933,11 @@ export interface Message {
  * Conversaciones
  * -------------------------------------------------------------------------- */
 
-/** Cliente de la conversación. En Messenger no hay phone ni email; el nombre puede faltar. */
-export interface ConversationCustomer extends CustomerSummary {}
+/** Cliente de la conversación. En Messenger e Instagram no hay phone ni email (no hacen falta para responder); el nombre puede faltar. */
+export interface ConversationCustomer extends CustomerSummary {
+  /** Desde el 11/11. Foto de Meta con caducidad (ProfilePhoto, en 03); null en WhatsApp. */
+  profilePhoto: ProfilePhoto | null;
+}
 
 /** Responsable de la conversación. */
 export interface ConversationAssignedUser {
@@ -10830,13 +11949,26 @@ export interface ConversationAssignedUser {
   isEligible: boolean;
 }
 
+/**
+ * Por qué Samanta está en pausa: MANUAL (PATCH /assistant), OPERATOR_REPLIED (un operador
+ * escribió con el modo automático activo) o SAMANTA_HANDOFF (Samanta pasó la conversación a una persona).
+ */
+export type AssistantPauseReason = "MANUAL" | "OPERATOR_REPLIED" | "SAMANTA_HANDOFF";
+
+/** Usuario de sistema que firma las respuestas automáticas de Samanta (inactivo; no aparece en GET /users). */
+export const SAMANTA_USER_ID: Uuid = "00000000-0000-4000-8000-00000000a0a1";
+
 /** Misma forma en el listado, el detalle y las respuestas de PATCH /assistant y /assignee. */
 export interface Conversation {
   id: Uuid;
   customerId: Uuid;
   channel: ContactChannel;
-  /** Samanta pausada: no se pueden generar ni usar borradores. */
+  /** Samanta pausada: no responde sola ni se pueden generar o usar borradores. */
   isAssistantPaused: boolean;
+  /** null si no está en pausa. */
+  assistantPauseReason: AssistantPauseReason | null;
+  /** Desde cuándo está en pausa; null si no lo está. */
+  assistantPausedAt: IsoDateTime | null;
   assignedUserId: Uuid | null;
   /** Última actividad: llegada de un INBOUND o encolado de un OUTBOUND. Orden de la bandeja. */
   lastMessageAt: IsoDateTime | null;
@@ -10878,7 +12010,7 @@ export interface ListMessagesQuery {
 /** Body de POST /conversations/:id/messages (+ IdempotencyHeaders). */
 export interface SendMessageRequest {
   type: "TEXT";
-  /** Al menos un carácter no blanco. content.length ≤ 4096 en WhatsApp y ≤ 2000 en Messenger. */
+  /** Al menos un carácter no blanco. content.length ≤ 4096 en WhatsApp, ≤ 2000 en Messenger y ≤ 1000 en Instagram, que además admite ≤ 1000 bytes UTF-8. */
   content: string;
 }
 
@@ -10911,13 +12043,17 @@ export interface AssignConversationRequest {
  * Borradores de Samanta
  * -------------------------------------------------------------------------- */
 
-/** APPROVED, REJECTED, STALE y FAILED son finales. */
-export type SamantaDraftStatus = "GENERATING" | "READY" | "APPROVED" | "REJECTED" | "STALE" | "FAILED";
+/** APPROVED, REJECTED, STALE y FAILED son finales. SCHEDULED solo existe en los automáticos. */
+export type SamantaDraftStatus = "SCHEDULED" | "GENERATING" | "READY" | "APPROVED" | "REJECTED" | "STALE" | "FAILED";
 
 export const SAMANTA_DRAFT_FINAL_STATUSES: readonly SamantaDraftStatus[] = ["APPROVED", "REJECTED", "STALE", "FAILED"];
 
+/** MANUAL: lo pidió una persona. AUTO: lo creó Samanta al llegar un mensaje del cliente. */
+export type SamantaDraftMode = "MANUAL" | "AUTO";
+
 /** Acciones que admite cada estado (todas exigen la `revision` actual). */
 export const SAMANTA_DRAFT_ACTIONS: Readonly<Record<SamantaDraftStatus, readonly ("edit" | "approve" | "reject")[]>> = {
+  SCHEDULED: [],
   GENERATING: [],
   READY: ["edit", "approve", "reject"],
   APPROVED: [],
@@ -10929,24 +12065,37 @@ export const SAMANTA_DRAFT_ACTIONS: Readonly<Record<SamantaDraftStatus, readonly
 /** Intención que detecta la IA. */
 export type SamantaIntent = "GENERAL" | "RESERVATION" | "CANCELLATION" | "HUMAN" | "OTHER";
 
-/** Códigos de error de un borrador FAILED. */
+/** Códigos de error de un borrador FAILED. Los AUTO_* y AI_CONTEXT_UNAVAILABLE solo aparecen en los automáticos. */
 export type SamantaErrorCode =
   | "AI_TIMEOUT"
   | "AI_RATE_LIMITED"
+  | "AI_QUOTA_EXCEEDED"
+  | "AI_AUTH_FAILED"
+  | "AI_MODEL_NOT_FOUND"
   | "AI_REQUEST_REJECTED"
   | "AI_INVALID_RESPONSE"
   | "AI_INCOMPLETE_RESPONSE"
   | "AI_REFUSED_RESPONSE"
   | "AI_RESPONSE_TOO_LARGE"
   | "AI_UNAVAILABLE"
-  | "AI_GENERATION_EXPIRED";
+  | "AI_GENERATION_EXPIRED"
+  | "AI_CONTEXT_UNAVAILABLE"
+  | "AUTO_DAILY_LIMIT"
+  | "AUTO_CONVERSATION_LIMIT"
+  | "AUTO_CANNOT_REPLY"
+  | "AUTO_SEND_REJECTED"
+  | "AUTO_EXPIRED"
+  | "AUTO_INTERNAL_ERROR";
 
 /** Máximo de content.length de un borrador (texto de la IA y texto editado). */
 export const SAMANTA_DRAFT_MAX_LENGTH = 4096;
 
 /** Body de POST /conversations/:id/assistant-drafts (+ IdempotencyHeaders). */
 export interface GenerateSamantaDraftRequest {
-  /** Id del último mensaje de la conversación: INBOUND, TEXT, no vacío, content.length ≤ 4096. */
+  /**
+   * Id del último mensaje de texto del cliente: INBOUND, TEXT, no vacío, content.length ≤ 4096.
+   * Después solo puede haber INBOUND de tipo OTHER (reacciones, stickers, audios).
+   */
   sourceMessageId: Uuid;
 }
 
@@ -10963,26 +12112,58 @@ export interface EditSamantaDraftRequest extends ReviewSamantaDraftRequest {
 }
 
 /** Borrador de Samanta: fila completa que devuelven todas sus rutas. */
+export const SAMANTA_RESERVATION_OUTCOMES = [
+  "PROPOSED",
+  "CREATED",
+  "ALREADY_REGISTERED",
+  "ALREADY_DECIDED",
+  "MISSING_DATA",
+  "INVALID_DATE",
+  "PAST_DATE",
+  "INVALID_PEOPLE",
+  "UNKNOWN_SERVICE",
+  "NO_PROPOSAL",
+] as const;
+/** Qué hizo la acción de reserva de una respuesta automática (10/11). */
+export type SamantaReservationOutcome = (typeof SAMANTA_RESERVATION_OUTCOMES)[number];
+
+/** Datos validados del resumen que Samanta envió para que el cliente confirme (10/11). */
+export interface SamantaReservationProposal {
+  /** Fecha local del restaurante, AAAA-MM-DD. */
+  date: string;
+  /** Hora local, HH:MM (24 h). */
+  time: string;
+  people: number;
+  commercialItemId: Uuid | null;
+  service: string | null;
+  specialRequirements: string | null;
+  language: "es" | "en";
+}
 export interface SamantaDraft {
   id: Uuid;
   conversationId: Uuid;
-  /** Mensaje INBOUND al que responde. */
+  /** Mensaje INBOUND de texto al que responde. */
   sourceMessageId: Uuid;
-  /** `sequence` del último mensaje al generar. Si llega otro mensaje, el borrador queda STALE. */
+  /**
+   * `sequence` de sourceMessageId. Si después llega un OUTBOUND o un INBOUND que no sea OTHER,
+   * el borrador queda STALE.
+   */
   baselineSequence: number;
-  /** Clave Idempotency-Key usada al generar. */
+  /** Clave Idempotency-Key usada al generar; "auto-<sourceMessageId>" en los automáticos. */
   idempotencyKey: string;
+  /** Quien pidió la generación; SAMANTA_USER_ID en los automáticos. */
   createdById: Uuid;
-  /** Quien aprobó o rechazó. */
+  /** Quien aprobó o rechazó; SAMANTA_USER_ID si Samanta lo envió sola. */
   reviewedById: Uuid | null;
   /** Último usuario que editó el texto. */
   editedById: Uuid | null;
   status: SamantaDraftStatus;
+  mode: SamantaDraftMode;
   /** Empieza en 1 y suma 1 con cada edición. Se envía en editar, aprobar y rechazar. */
   revision: number;
   /** Modelo de IA (SAMANTA_MODEL). */
   model: string;
-  /** Versión del prompt ("samanta-drafts-v1"). */
+  /** Versión del prompt: "samanta-v4" desde el 10/11; antes, "samanta-v3" (9/11), "samanta-v2" (8/11) o "samanta-drafts-v1". */
   promptVersion: string;
   /** SHA-256 (hex) de la información comercial usada. */
   knowledgeHash: string;
@@ -10999,17 +12180,27 @@ export interface SamantaDraft {
   requiresHuman: boolean;
   /** Datos que faltan, en texto libre (máx. 8 de hasta 80 caracteres). [] si no se guardó el texto. */
   missingFields: string[];
-  /** null hasta que la IA responde. Pueden venir en STALE o FAILED si la IA respondió tarde. */
+  /** null si OpenAI no cobró la llamada. Pueden venir en STALE o FAILED: se guardan aunque el texto se descarte. */
   inputTokens: number | null;
   outputTokens: number | null;
   errorCode: SamantaErrorCode | null;
-  /** Límite de la generación (inicio + SAMANTA_TIMEOUT_MS + 10 s). Después pasa a FAILED. */
-  generationExpiresAt: IsoDateTime;
-  /** Inicio + 15 min. Después pasa a STALE. */
+  /** Automáticos: cuándo se responde (llegada + SAMANTA_AUTO_DELAY_MS). null en los manuales. */
+  availableAt: IsoDateTime | null;
+  /** Cuándo se llamó a la IA (cuenta para el límite diario). null si nunca se generó. */
+  generationStartedAt: IsoDateTime | null;
+  /** Límite de la generación (inicio + SAMANTA_TIMEOUT_MS + 10 s). Después pasa a FAILED. null en SCHEDULED. */
+  generationExpiresAt: IsoDateTime | null;
+  /** Creación + 15 min. Después pasa a STALE. */
   expiresAt: IsoDateTime;
   reviewedAt: IsoDateTime | null;
   /** Mensaje OUTBOUND creado al aprobar. */
   outboundMessageId: Uuid | null;
+  /** Solo en automáticos con reservationOutcome PROPOSED: el resumen enviado (10/11). */
+  reservationProposal: SamantaReservationProposal | null;
+  /** En el borrador del resumen: la solicitud creada al confirmarlo (como mucho una). */
+  reservationRequestId: Uuid | null;
+  /** Solo en automáticos con acción de reserva; entonces content es el texto fijo del backend. */
+  reservationOutcome: SamantaReservationOutcome | null;
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
 }
@@ -11023,14 +12214,14 @@ export interface SamantaDraftListResponse {
  * Webhooks de Meta (solo los llama Meta; el BFF los bloquea)
  * -------------------------------------------------------------------------- */
 
-/** Query de GET /webhooks/whatsapp y GET /webhooks/messenger. */
+/** Query de GET /webhooks/whatsapp, GET /webhooks/messenger y GET /webhooks/instagram. */
 export interface MetaWebhookVerifyQuery {
   "hub.mode": "subscribe";
   "hub.verify_token": string;
   "hub.challenge": string;
 }
 
-/** Respuesta 200 de POST /webhooks/whatsapp y POST /webhooks/messenger. */
+/** Respuesta 200 de POST /webhooks/whatsapp, POST /webhooks/messenger y POST /webhooks/instagram. */
 export interface MetaWebhookAck {
   received: true;
 }
@@ -11058,6 +12249,14 @@ export interface WhatsAppWebhookPayload {
           text?: { body: string };
           image?: { id: string; mime_type?: string; caption?: string };
           document?: { id: string; mime_type?: string; filename?: string; caption?: string };
+          /** type "button": botón de respuesta rápida de una plantilla. Se guarda como TEXT con `text`. */
+          button?: { text: string; payload?: string };
+          /** type "interactive": botón o fila elegidos. Se guarda como TEXT con su `title`. */
+          interactive?: {
+            type: string;
+            button_reply?: { id: string; title: string };
+            list_reply?: { id: string; title: string; description?: string };
+          };
         }>;
         statuses?: Array<{
           id: string;
@@ -11098,11 +12297,14 @@ export interface MessengerWebhookPayload {
 }
 ```
 
+
 ## Parte 05: Implementación en ft-crm: de mock a live
 
 > Parte de la [referencia de la API de bk-crm para el frontend](#readme-api-de-bk-crm-para-el-frontend). Estado: 3 de noviembre de 2026.
 >
 > Código revisado: bk-crm en `main` (`9538556`) y ft-crm en `main` (`aaeb85e`), los dos con sus cambios sin commit del 3/11. Las rutas de archivo de ft-crm empiezan en `ft-crm/src`.
+>
+> Revisión del 8/11: el envío por Instagram y los cambios de bk-crm del 9/11 (plantillas, `templateName`, `externalReference`) se comprobaron contra bk-crm en la rama `whatsapp-identidad` (`7c5b1c7`) y contra ft-crm en `main` (`28ba0ed`, «Despliegue_v1»), que ya responde en Instagram.
 
 Esta guía es el plan para conectar ft-crm con bk-crm en modo live (`CRM_BACKEND_MODE=live`). Reúne por pantalla lo que los módulos 01 a 04 explican por ruta, propone el código de `src/lib/api/` y lista lo que el mock hace distinto del backend real.
 
@@ -11118,7 +12320,7 @@ Esta guía es el plan para conectar ft-crm con bk-crm en modo live (`CRM_BACKEND
 
 ### 1. Cómo usar esta guía
 
-- **Detalle por ruta.** Body, query, respuesta, errores exactos y efectos están en los módulos: [01](#parte-01-autenticación-sesión-usuarios-y-salud), [02](#parte-02-configuración-del-restaurante-y-catálogo-comercial), [03](#parte-03-clientes-solicitudes-de-reserva-y-reservas-calendario) y [04](#parte-04-bandeja-conversaciones-mensajes-whatsapp-y-messenger-y-borradores-de-samanta). Aquí no se repiten: se enlazan.
+- **Detalle por ruta.** Body, query, respuesta, errores exactos y efectos están en los módulos: [01](#parte-01-autenticación-sesión-usuarios-y-salud), [02](#parte-02-configuración-del-restaurante-y-catálogo-comercial), [03](#parte-03-clientes-solicitudes-de-reserva-y-reservas-calendario) y [04](#parte-04-bandeja-conversaciones-mensajes-whatsapp-messenger-e-instagram-y-borradores-de-samanta). Aquí no se repiten: se enlazan.
 - **Filas ft-crm y Caché.** Cada ruta de los módulos tiene una fila **ft-crm** (función y firma) y una fila **Caché** (clave y qué invalidar). Esta guía las reúne por pantalla y en el [mapa de invalidaciones](#mapa-de-invalidaciones).
 - **Estados de una función:**
   - **existe**: ya está en `src/lib/api/endpoints.ts`;
@@ -11137,13 +12339,13 @@ Esta guía es el plan para conectar ft-crm con bk-crm en modo live (`CRM_BACKEND
 | 1 | Aplica la capa de API: `types.ts`, `endpoints.ts`, `query-keys.ts` y el nuevo `errors.ts`. | `npm run typecheck` y `npm test` pasan, con el ajuste de `servicios-logic.test.ts`. | [§2](#2-capa-de-api) |
 | 2 | Ajusta el manejo de errores: «sin conexión» frente a «función apagada», y errores de validación por campo. | Las acciones nuevas usan `isConnectionError` e `isDisabledInServer` (no `ApiError.isUnavailable`), y los formularios llevan los 400 de validación a su campo con `serverFormErrors`. | [§4](#4-manejo-de-errores-en-la-ui) |
 | 3 | Prepara los datos del primer arranque: configuración del restaurante, catálogo aprobado y un usuario por rol. | Empresa guarda, Servicios aprueba y puedes entrar con ADMIN, OWNER y OPERATOR. | [Ajustes](#ajustes--empresa) |
-| 4 | Habilita Messenger (canal `FACEBOOK`) en la Bandeja. | Puedes responder en Messenger con tope de 2000 caracteres y los fallos `MESSENGER_*` tienen texto. | [Bandeja](#bandeja) |
+| 4 | Habilita Messenger (canal `FACEBOOK`) e Instagram (canal `INSTAGRAM`) en la Bandeja. Ya aplicado en ft-crm: Messenger en `56519b5` e Instagram en `28ba0ed` (8/11). | Puedes responder en Messenger con tope de 2000 caracteres y en Instagram con tope de 1000 caracteres y 1000 bytes UTF-8, y los fallos `MESSENGER_*` e `INSTAGRAM_*` tienen texto. | [Bandeja](#bandeja) |
 | 5 | Añade los borradores de Samanta al chat. | Puedes generar, esperar, editar, aprobar y rechazar un borrador. | [Bandeja](#bandeja) |
 | 6 | Crea las altas y ediciones que faltan en clientes, solicitudes y reservas. | Las 11 funciones nuevas de [03](#funciones-y-claves-de-caché-en-ft-crm) tienen pantalla o formulario. | [Clientes](#clientes), [Solicitudes](#solicitudes), [Calendario](#calendario) |
 | 7 | Corrige los textos del flujo del dueño, que bk-crm aún no tiene. | Ninguna pantalla promete algo que el backend no hace. | [§3](#3-guía-por-pantalla) y [§6](#6-de-mock-a-live-lista-de-comprobación) |
 | 8 | Pon al día el mock y las pruebas. | El mock responde como bk-crm en las rutas nuevas, y `npm test` y `npm run test:e2e` pasan. | [§6](#6-de-mock-a-live-lista-de-comprobación) |
 
-Si hay que recortar, empieza por los pasos 0 a 4: con datos reales es lo que más se nota, porque hoy la Bandeja no deja responder en Messenger.
+Si hay que recortar, empieza por los pasos 0 a 4: con datos reales es lo que más se nota. La Bandeja ya responde en Messenger e Instagram (paso 4): falta probarla en live, en Instagram con una cuenta que tenga un rol en la app de Meta.
 
 ### 2. Capa de API
 
@@ -11152,7 +12354,7 @@ Son tres archivos de `src/lib/api/` y uno nuevo. `client.ts` no cambia: `apiFetc
 | Archivo | Qué cambia |
 |---|---|
 | `endpoints.ts` | Se añaden 25 funciones, 6 de ellas en el objeto nuevo `assistantDraftsApi`. Cambia el tipo del body de `catalogApi.create`. |
-| `types.ts` | Se reemplazan 6 declaraciones y se añaden los tipos de las rutas nuevas. |
+| `types.ts` | Se reemplazan 7 declaraciones y se añaden los tipos de las rutas nuevas. |
 | `query-keys.ts` | Se añaden 7 claves. |
 | `errors.ts` (nuevo) | Ayudas para clasificar errores y llevar los de validación a cada campo ([§4](#4-manejo-de-errores-en-la-ui)). |
 
@@ -11224,6 +12426,8 @@ import type {
   ReservationListQuery,
   ReservationNote,
   ReservationRequest,
+  ReservationRequestApproval,
+  ReservationRequestDetail,
   ReservationRequestListQuery,
   ReservationStatusTarget,
   RestaurantConfig,
@@ -11345,15 +12549,29 @@ export const customersApi = {
 export const requestsApi = {
   list: (query: ReservationRequestListQuery) =>
     apiFetch<Paginated<ReservationRequest>>("/reservation-requests", { query }),
-  get: (id: string) => apiFetch<ReservationRequest>(`/reservation-requests/${id}`),
-  cancel: (id: string) =>
-    apiFetch<ReservationRequest>(`/reservation-requests/${id}/status`, { method: "PATCH", body: { status: "CANCELLED" } }),
+  /** Desde el 10/11 trae statusHistory (ReservationRequestDetail). */
+  get: (id: string) => apiFetch<ReservationRequestDetail>(`/reservation-requests/${id}`),
+  /** reason (10/11, opcional, 1–1000) queda en statusHistory. */
+  cancel: (id: string, reason?: string) =>
+    apiFetch<ReservationRequest>(`/reservation-requests/${id}/status`, {
+      method: "PATCH",
+      body: reason ? { status: "CANCELLED", reason } : { status: "CANCELLED" },
+    }),
   /** NUEVA · POST /reservation-requests (no es idempotente: un reintento crea otra solicitud). */
   create: (body: CreateReservationRequestBody) =>
     apiFetch<ReservationRequest>("/reservation-requests", { method: "POST", body }),
   /** NUEVA · PATCH /reservation-requests/:id (solo en INCOMPLETE_DATA o READY_TO_SEND). */
   update: (id: string, body: UpdateReservationRequestBody) =>
     apiFetch<ReservationRequest>(`/reservation-requests/${id}`, { method: "PATCH", body }),
+  /** NUEVA (10/11) · POST /reservation-requests/:id/approve (ADMIN, OWNER). Idempotente: devuelve la misma reserva. */
+  approve: (id: string) =>
+    apiFetch<ReservationRequestApproval>(`/reservation-requests/${id}/approve`, { method: "POST" }),
+  /** NUEVA (10/11) · POST /reservation-requests/:id/reject (ADMIN, OWNER). */
+  reject: (id: string, reason?: string) =>
+    apiFetch<ReservationRequest>(`/reservation-requests/${id}/reject`, {
+      method: "POST",
+      body: reason ? { reason } : {},
+    }),
 };
 
 // ---------------------------------------------------------------- reservas
@@ -11458,19 +12676,20 @@ Los tipos coinciden con los bloques **Tipos TypeScript** de cada módulo. Aquí 
 | `ApiErrorBody` | `code` pasa a `BffErrorCode` (nuevo). Se añaden `path`, `method` y `timestamp`, opcionales. | El BFF solo pone `NO_SESSION`, `SESSION_EXPIRED` o `BACKEND_UNAVAILABLE`. El 500 de bk-crm trae `path`, `method` y `timestamp`. | No. `ApiError.code` sigue siendo `string`. |
 | `CommercialItem` | `category`, `images`, `faqs`, `schedules`, `promotionDetail` y `eventDetail` pasan a tener tipos completos. | ft-crm los declaraba como `unknown[]` o con campos de menos ([02 · Modelos](#commercialitem)). | Sí: `src/features/ajustes/servicios/servicios-logic.test.ts` (líneas 116 y 137) arma `promotionDetail` sin `id`, `createdAt` ni `updatedAt`. Complétalos. |
 | `CreateCommercialItemRequest` | Pasa a admitir todos los campos del DTO. `nameEs` deja de ser obligatorio: basta con `nameEs` o `nameEn`. | El alta mínima de Servicios sigue valiendo; un editor completo necesita el resto. | No. `buildCreateItemBody` sigue compilando. |
-| `Message` | `errorCode` pasa a `MessageErrorCode \| null`. Se corrige el comentario de `authorUserId`. | bk-crm solo produce esos códigos. Un `OUTBOUND` creado por la API siempre tiene autor: `null` no significa «Samanta». | No. `inbox-utils.test.ts` usa `WHATSAPP_WINDOW_CLOSED`, que es válido. |
-| `SendMessageRequest` | Solo el comentario. | El tope es por canal: 4096 en WhatsApp y 2000 en Messenger, medido con `content.length`. | No |
+| `Message` | `errorCode` pasa a `MessageErrorCode \| null`. Se añade `templateName: string \| null` (9/11). Se corrige el comentario de `authorUserId`. | bk-crm solo produce esos códigos. Desde el 9/11 todo `Message` trae `templateName`: el nombre de la plantilla de WhatsApp con que salió, o `null`. Un `OUTBOUND` creado por la API siempre tiene autor: `null` no significa «Samanta». | Sí: los `Message` que arman el mock (`src/lib/mock/routes/inbox.ts`, `seed.ts` y `simulator.ts`) y las pruebas necesitan `templateName: null`. `inbox-utils.test.ts` usa `WHATSAPP_WINDOW_CLOSED`, que es válido. |
+| `ReservationRequest` | Se añade `externalReference: string \| null` (9/11). | Código de origen de las solicitudes que el backend crea desde la web (`SM-…`); `null` en las creadas en el CRM. | Sí: los `ReservationRequest` que arman el mock (`src/lib/mock/routes/reservations.ts`, `seed.ts` y `simulator.ts`) y las pruebas necesitan `externalReference: null`. |
+| `SendMessageRequest` | Solo el comentario. | El tope es por canal: 4096 en WhatsApp, 2000 en Messenger y 1000 en Instagram, medido con `content.length`. Instagram admite además como máximo 1000 bytes UTF-8. | No |
 | `OUTBOUND_CONTENT_MAX_LENGTH` | Solo el comentario. | Es el tope del DTO, no el del canal. | No |
 
 No cambian, porque coinciden con el backend:
-- `Customer`, `CustomerDetail`, `CustomerSummary`, `ReservationRequest`, `Reservation`, `ReservationDetail` y los demás tipos de [03](#tipos-typescript-2);
-- `Conversation`, `ConversationAssignedUser`, `MessageAttachment` y las query de [04](#tipos-typescript-3);
+- `Customer`, `CustomerDetail`, `CustomerSummary`, `Reservation`, `ReservationDetail` y los demás tipos de [03](#tipos-typescript), salvo `ReservationRequest`;
+- `Conversation`, `ConversationAssignedUser`, `MessageAttachment` y las query de [04](#tipos-typescript);
 - `User`, `LoginUser`, `MeResponse`, `RestaurantConfig` y `CommercialCategory`;
 - `CommercialItemListQuery`: sus uniones `sort` y `order` son las mismas que `CommercialItemSortField` y `SortOrder`.
 
 Los bloques de tipos de los cuatro módulos declaran `ApiErrorBody` y `BffErrorCode` igual que este bloque.
 
-`PutRestaurantConfigRequest` y `RestaurantScheduleInput` tampoco cambian. El backend además acepta omitir los opcionales ([02](#tipos-typescript-1)), pero la forma de ft-crm, con `null` explícito, es válida y `toPutRequest` siempre la arma completa.
+`PutRestaurantConfigRequest` y `RestaurantScheduleInput` tampoco cambian. El backend además acepta omitir los opcionales ([02](#tipos-typescript)), pero la forma de ft-crm, con `null` explícito, es válida y `toPutRequest` siempre la arma completa.
 
 **Declaraciones que se reemplazan.** Cada bloque sustituye las declaraciones que nombra en su primera línea.
 
@@ -11551,16 +12770,19 @@ export interface Message {
   channel: ContactChannel;
   /** Orden total dentro de la conversación: ordenar siempre por sequence. */
   sequence: number;
-  /** wamid (WhatsApp) o mid (Messenger). En OUTBOUND es null hasta SENT. */
+  /** wamid (WhatsApp) o mid (Messenger e Instagram). En OUTBOUND es null hasta SENT. */
   externalMessageId: string | null;
   direction: MessageDirection;
   status: MessageStatus;
+  /** El toque de un botón de WhatsApp llega como TEXT, con el texto del botón. */
   type: MessageType;
-  /** null en IMAGE o FILE sin pie de foto. */
+  /** null en IMAGE o FILE sin pie de foto. En una plantilla, la versión del CRM del texto enviado. */
   content: string | null;
+  /** Solo OUTBOUND de WhatsApp: plantilla aprobada en Meta con que se envió (p. ej. "solicitud_reserva_web"); null en los demás. */
+  templateName: string | null;
   /**
-   * INBOUND: null. OUTBOUND: usuario que lo envió o que aprobó el borrador de Samanta.
-   * Un OUTBOUND creado por la API nunca tiene autor null: null no significa «Samanta».
+   * INBOUND: null. OUTBOUND: usuario que lo envió o que aprobó el borrador de Samanta, o SAMANTA_USER_ID
+   * si Samanta respondió sola o avisó de una reserva de la web. Un OUTBOUND nunca tiene autor null: null no significa «Samanta».
    */
   authorUserId: Uuid | null;
   /** INBOUND: hora del proveedor. OUTBOUND: null. */
@@ -11568,8 +12790,9 @@ export interface Message {
   receivedAt: IsoDateTime | null;
   processedAt: IsoDateTime | null;
   sentAt: IsoDateTime | null;
+  /** Instagram no informa entregas: siempre null. */
   deliveredAt: IsoDateTime | null;
-  /** Solo WhatsApp: Messenger no informa lecturas. */
+  /** Solo WhatsApp: Messenger e Instagram no informan lecturas. */
   providerReadAt: IsoDateTime | null;
   failedAt: IsoDateTime | null;
   /** INBOUND: leído por el equipo en el CRM. OUTBOUND: siempre null. */
@@ -11582,12 +12805,50 @@ export interface Message {
 
 export interface SendMessageRequest {
   type: "TEXT";
-  /** Al menos un carácter no blanco. content.length ≤ OUTBOUND_TEXT_MAX_LENGTH del canal (4096 WhatsApp, 2000 Messenger). */
+  /**
+   * Al menos un carácter no blanco. content.length ≤ OUTBOUND_TEXT_MAX_LENGTH del canal (4096 WhatsApp, 2000 Messenger,
+   * 1000 Instagram) y, en Instagram, ≤ 1000 bytes UTF-8 (OUTBOUND_TEXT_MAX_BYTES).
+   */
   content: string;
 }
 
 /** Tope del DTO de envío (cuenta cada emoji como 1). Para el textarea y el contador usa OUTBOUND_TEXT_MAX_LENGTH. */
 export const OUTBOUND_CONTENT_MAX_LENGTH = 4096;
+```
+
+```ts
+// src/lib/api/types.ts · reemplaza: ReservationRequest
+export interface ReservationRequest {
+  id: Uuid;
+  /** "RES-2026-000042" */
+  code: string;
+  /** Código de origen (9/11), p. ej. el de la web ("SM-20261029-B65A25"); null si se creó en el CRM. */
+  externalReference: string | null;
+  customerId: Uuid;
+  commercialItemId: Uuid | null;
+  /** Conversación vinculada (10/11), siempre del mismo cliente; null si no hay. */
+  conversationId: Uuid | null;
+  sourceChannel: ContactChannel;
+  /** null mientras faltan datos. */
+  reservationAt: IsoDateTime | null;
+  numberOfPeople: number | null;
+  quotedPrice: MoneyString | null;
+  currency: CurrencyCode | null;
+  /** En las de la web: «Mensaje», "País: …", datos no entendidos y notas "CRM: ", una por línea. */
+  comments: string | null;
+  specialRequirements: string | null;
+  status: ReservationRequestStatus;
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+  customer: CustomerSummary;
+  commercialItem: CommercialItemSummary | null;
+}
+```
+
+```ts
+// src/lib/api/types.ts · añade a ReservationRequestListQuery (10/11)
+  /** Solicitudes vinculadas a esa conversación. */
+  conversationId?: Uuid;
 ```
 
 **Declaraciones nuevas.** Añádelas en la sección correspondiente de `types.ts`; el orden no importa para el compilador.
@@ -11886,7 +13147,7 @@ export interface CreateCustomerRequest {
 
 /** Body de PATCH /customers/:id. Omitir = conservar; null = borrar. Al menos un campo. */
 export interface UpdateCustomerRequest {
-  /** No admite null. En una identidad de Messenger solo se acepta "FACEBOOK". */
+  /** No admite null. En una identidad del proveedor solo se acepta su canal: "FACEBOOK" (Messenger) o "INSTAGRAM". */
   sourceChannel?: ContactChannel;
   firstName?: string | null;
   lastName?: string | null;
@@ -11911,12 +13172,54 @@ export const RESERVATION_REQUEST_EDITABLE_STATUSES: readonly ReservationRequestS
   "READY_TO_SEND",
 ];
 
+export const RESERVATION_REQUEST_ACTOR_TYPES = ["USER", "SAMANTA", "OWNER", "SYSTEM"] as const;
+/** Quién cambió el estado (10/11). Hoy solo se genera USER. */
+export type ReservationRequestActorType = (typeof RESERVATION_REQUEST_ACTOR_TYPES)[number];
+
+/** Un cambio de estado de la solicitud (previousStatus !== newStatus). */
+export interface ReservationRequestStatusEntry {
+  id: Uuid;
+  previousStatus: ReservationRequestStatus;
+  newStatus: ReservationRequestStatus;
+  actorType: ReservationRequestActorType;
+  /** null solo con actorType SYSTEM. */
+  actorId: Uuid | null;
+  reason: string | null;
+  createdAt: IsoDateTime;
+  actor: PublicUser | null;
+}
+
+/** GET /reservation-requests/:id (10/11). statusHistory: createdAt ascendente, sin paginar. */
+export interface ReservationRequestDetail extends ReservationRequest {
+  statusHistory: ReservationRequestStatusEntry[];
+  /** Reserva creada al aprobar (10/11), con su estado actual; null si no se aprobó. */
+  reservation: { id: Uuid; code: string; status: ReservationStatus; reservationAt: IsoDateTime } | null;
+  /** Mensaje de WhatsApp que pidió la aprobación al propietario (10/11); null si no se envió. */
+  ownerMessage: {
+    id: Uuid;
+    status: MessageStatus;
+    errorCode: string | null;
+    createdAt: IsoDateTime;
+    sentAt: IsoDateTime | null;
+    deliveredAt: IsoDateTime | null;
+    providerReadAt: IsoDateTime | null;
+  } | null;
+}
+
+/** POST /reservation-requests/:id/approve (10/11): la solicitud ACCEPTED y su reserva CONFIRMED. */
+export interface ReservationRequestApproval {
+  request: ReservationRequest;
+  reservation: Reservation;
+}
+
 /** Body de POST /reservation-requests. */
 export interface CreateReservationRequestBody {
   customerId: Uuid;
   sourceChannel: ContactChannel;
   /** Activo y APPROVED. */
   commercialItemId?: Uuid | null;
+  /** Conversación del mismo cliente (10/11). */
+  conversationId?: Uuid | null;
   /** Estrictamente futura. */
   reservationAt?: IsoDateTime | null;
   /** Entero >= 1 (número JSON, no texto). */
@@ -11935,6 +13238,8 @@ export interface UpdateReservationRequestBody {
   /** No admite null. */
   sourceChannel?: ContactChannel;
   commercialItemId?: Uuid | null;
+  /** Conversación del cliente de la solicitud (10/11); null desvincula. */
+  conversationId?: Uuid | null;
   /** Si llega, tiene que ser futura aunque no cambie. */
   reservationAt?: IsoDateTime | null;
   numberOfPeople?: number | null;
@@ -12020,8 +13325,8 @@ export interface RescheduleReservationBody {
 ```ts
 // src/lib/api/types.ts · añade (bandeja y Samanta)
 /** Canales en los que bk-crm puede enviar (tienen transporte registrado). */
-export type SendableChannel = Extract<ContactChannel, "WHATSAPP" | "FACEBOOK">;
-export const SENDABLE_CHANNELS: readonly SendableChannel[] = ["WHATSAPP", "FACEBOOK"];
+export type SendableChannel = Extract<ContactChannel, "WHATSAPP" | "FACEBOOK" | "INSTAGRAM">;
+export const SENDABLE_CHANNELS: readonly SendableChannel[] = ["WHATSAPP", "FACEBOOK", "INSTAGRAM"];
 
 /** Acota un ContactChannel a los canales con envío. */
 export function isSendableChannel(channel: ContactChannel): channel is SendableChannel {
@@ -12032,6 +13337,12 @@ export function isSendableChannel(channel: ContactChannel): channel is SendableC
 export const OUTBOUND_TEXT_MAX_LENGTH: Readonly<Record<SendableChannel, number>> = {
   WHATSAPP: 4096,
   FACEBOOK: 2000,
+  INSTAGRAM: 1000,
+};
+
+/** Instagram además limita los bytes UTF-8 (new TextEncoder().encode(texto).length): las tildes ocupan 2 y los emojis 4. */
+export const OUTBOUND_TEXT_MAX_BYTES: Readonly<Partial<Record<SendableChannel, number>>> = {
+  INSTAGRAM: 1000,
 };
 
 /** Prefijo reservado: el backend usa "samanta-<draftId>" al aprobar un borrador. */
@@ -12046,7 +13357,10 @@ export type InboundMessageErrorCode =
   /** FAILED: se agotaron los 5 intentos de procesamiento. */
   | "MESSAGE_ATTEMPTS_EXHAUSTED";
 
-/** Códigos de `Message.errorCode` en mensajes salientes (prefijo WHATSAPP_ o MESSENGER_). */
+/**
+ * Códigos de `Message.errorCode` en mensajes salientes (prefijo WHATSAPP_, MESSENGER_ o INSTAGRAM_).
+ * Instagram no informa entregas: nunca llega a DELIVERED ni tiene DELIVERY_FAILED.
+ */
 export type OutboundMessageErrorCode =
   | "WHATSAPP_RATE_LIMITED"
   | "WHATSAPP_SEND_UNKNOWN"
@@ -12054,12 +13368,19 @@ export type OutboundMessageErrorCode =
   | "WHATSAPP_WINDOW_CLOSED"
   | "WHATSAPP_SEND_REJECTED"
   | "WHATSAPP_DELIVERY_FAILED"
+  /** FAILED: una plantilla pasó más de 6 h en cola sin poder enviarse (9/11). */
+  | "WHATSAPP_TEMPLATE_EXPIRED"
   | "MESSENGER_RATE_LIMITED"
   | "MESSENGER_SEND_UNKNOWN"
   | "MESSENGER_SEND_INVALID"
   | "MESSENGER_WINDOW_CLOSED"
   | "MESSENGER_SEND_REJECTED"
-  | "MESSENGER_DELIVERY_FAILED";
+  | "MESSENGER_DELIVERY_FAILED"
+  | "INSTAGRAM_RATE_LIMITED"
+  | "INSTAGRAM_SEND_UNKNOWN"
+  | "INSTAGRAM_SEND_INVALID"
+  | "INSTAGRAM_WINDOW_CLOSED"
+  | "INSTAGRAM_SEND_REJECTED";
 
 export type MessageErrorCode = InboundMessageErrorCode | OutboundMessageErrorCode;
 
@@ -12115,6 +13436,32 @@ export interface EditSamantaDraftRequest extends ReviewSamantaDraftRequest {
 }
 
 /** Borrador de Samanta: fila completa que devuelven todas sus rutas. */
+export const SAMANTA_RESERVATION_OUTCOMES = [
+  "PROPOSED",
+  "CREATED",
+  "ALREADY_REGISTERED",
+  "MISSING_DATA",
+  "INVALID_DATE",
+  "PAST_DATE",
+  "INVALID_PEOPLE",
+  "UNKNOWN_SERVICE",
+  "NO_PROPOSAL",
+] as const;
+/** Qué hizo la acción de reserva de una respuesta automática (10/11). */
+export type SamantaReservationOutcome = (typeof SAMANTA_RESERVATION_OUTCOMES)[number];
+
+/** Datos validados del resumen que Samanta envió para que el cliente confirme (10/11). */
+export interface SamantaReservationProposal {
+  /** Fecha local del restaurante, AAAA-MM-DD. */
+  date: string;
+  /** Hora local, HH:MM (24 h). */
+  time: string;
+  people: number;
+  commercialItemId: Uuid | null;
+  service: string | null;
+  specialRequirements: string | null;
+  language: "es" | "en";
+}
 export interface SamantaDraft {
   id: Uuid;
   conversationId: Uuid;
@@ -12134,7 +13481,7 @@ export interface SamantaDraft {
   revision: number;
   /** Modelo de IA (SAMANTA_MODEL). */
   model: string;
-  /** Versión del prompt ("samanta-drafts-v1"). */
+  /** Versión del prompt: "samanta-v4" desde el 10/11; antes, "samanta-v3" (9/11), "samanta-v2" (8/11) o "samanta-drafts-v1". */
   promptVersion: string;
   /** SHA-256 (hex) de la información comercial usada. */
   knowledgeHash: string;
@@ -12159,6 +13506,12 @@ export interface SamantaDraft {
   reviewedAt: IsoDateTime | null;
   /** Mensaje OUTBOUND creado al aprobar. */
   outboundMessageId: Uuid | null;
+  /** Solo en automáticos con reservationOutcome PROPOSED: el resumen enviado (10/11). */
+  reservationProposal: SamantaReservationProposal | null;
+  /** En el borrador del resumen: la solicitud creada al confirmarlo (como mucho una). */
+  reservationRequestId: Uuid | null;
+  /** Solo en automáticos con acción de reserva; entonces content es el texto fijo del backend. */
+  reservationOutcome: SamantaReservationOutcome | null;
   createdAt: IsoDateTime;
   updatedAt: IsoDateTime;
 }
@@ -12182,9 +13535,9 @@ Lo que no se añade a `types.ts`, aunque esté en los bloques de los módulos:
 
 Ajustes fuera de `src/lib/api/` que implica este cambio:
 - `src/features/ajustes/servicios/servicios-logic.test.ts`: completa los dos `promotionDetail` del test con `id`, `createdAt` y `updatedAt`.
-- `src/lib/domain/channels.ts`: elimina su `SENDABLE_CHANNELS`, que solo incluye `WHATSAPP`. En `composerState` (`src/features/bandeja/inbox-utils.ts`), cambia `SENDABLE_CHANNELS.includes(conversation.channel)` por `isSendableChannel(conversation.channel)`. Con el nuevo tipo `readonly SendableChannel[]`, `includes` no acepta un `ContactChannel`.
+- `src/lib/domain/channels.ts`: ya no tiene `SENDABLE_CHANNELS` (ft-crm `56519b5`). `composerState` (`src/features/bandeja/inbox-utils.ts`) usa `isSendableChannel(conversation.channel)` y, desde el 8/11, ya no tiene el caso que bloqueaba `INSTAGRAM` («Instagram por ahora solo recibe mensajes…»).
 - `src/features/ajustes/servicios/servicios-logic.ts`: su `MONEY_PATTERN` es la misma expresión que la de `types.ts`. Importa la de `types.ts` para no tener dos.
-- El mock no necesita cambios para compilar: arma `images: []`, `promotionDetail: null` y `errorCode: null`.
+- `templateName` y `externalReference` (9/11): agrega `templateName: null` a los `Message` y `externalReference: null` a los `ReservationRequest` que arman el mock (`src/lib/mock/routes/*.ts`, `seed.ts` y `simulator.ts`) y las pruebas. Aparte de eso, el mock no necesita cambios para compilar: arma `images: []`, `promotionDetail: null` y `errorCode: null`.
 
 #### 2.3 `query-keys.ts`
 
@@ -12248,7 +13601,7 @@ Qué guarda cada clave hoy y quién la usa:
 | `qk.customers(query)` | `["customers", "list", query]` | `Paginated<Customer>` | `ClientesView` |
 | `qk.customer(id)` | `["customers", "detail", id]` | `CustomerDetail` | Clientes (columna CONSULTÓ), panel de la Bandeja, detalle de reserva |
 | `qk.requests(query)` | `["reservation-requests", "list", query]` | Varía (ver abajo) | Solicitudes, Bandeja y su panel |
-| `qk.request(id)` · nueva | `["reservation-requests", "detail", id]` | `ReservationRequest` | Detalle o edición de solicitud |
+| `qk.request(id)` · nueva | `["reservation-requests", "detail", id]` | `ReservationRequestDetail` | Detalle o edición de solicitud |
 | `qk.reservations(query)` | `["reservations", "list", query]` | Varía (ver abajo) | Calendario, Clientes y panel de la Bandeja |
 | `qk.reservation(id)` | `["reservations", "detail", id]` | `ReservationDetail` | Detalle del Calendario |
 | `qk.conversations(query)` | `["conversations", "list", query]` | `Paginated<Conversation>`; el contador de no leídos guarda `{ messages, partial }` | Bandeja |
@@ -12288,7 +13641,9 @@ Qué hacer en la caché tras cada mutación. «Mezcla» significa `setQueryData(
 | `customersApi.setStatus` | Mezcla en `qk.customer(id)` | `qk.customersAll` |
 | `customersApi.addInterest`, `removeInterest` | — | `qk.customersAll` |
 | `requestsApi.create` | — | `qk.requestsAll`, `qk.statsAll` |
-| `requestsApi.update`, `cancel` | `setQueryData(qk.request(id))` | `qk.requestsAll`, `qk.statsAll` |
+| `requestsApi.update`, `cancel` | — (la respuesta no trae `statusHistory`: no la guardes en `qk.request(id)`) | `qk.requestsAll` (incluye `qk.request(id)`), `qk.statsAll` |
+| `requestsApi.approve` (10/11) | — | `qk.requestsAll`, `qk.reservationsAll`, `qk.statsAll` |
+| `requestsApi.reject` (10/11) | — | `qk.requestsAll`, `qk.statsAll` |
 | `reservationsApi.create` | — | `qk.reservationsAll`, `qk.statsAll` |
 | `reservationsApi.update`, `setStatus`, `reschedule` | Mezcla en `qk.reservation(id)` | `qk.reservationsAll`, `qk.statsAll` |
 | `reservationsApi.assign` | Mezcla en `qk.reservation(id)` | `qk.reservationsAll` |
@@ -12310,6 +13665,7 @@ Las solicitudes y las reservas incluyen el resumen del cliente y del elemento, y
 - Los ejemplos `// ejemplo:` de las secciones 3 y 4 compilan contra esos archivos y contra `@tanstack/react-query` de ft-crm.
 - También se comprobó ft-crm completo, en memoria y sin escribir en el repo: su `tsconfig.json` y su TypeScript 5.9.3, con estos cuatro archivos en lugar de los actuales. Sin más cambios, solo fallan las líneas 116 y 137 de `servicios-logic.test.ts` (falta `id`, `createdAt` y `updatedAt` en `promotionDetail`). Con ellas completadas, compila sin errores, también tras quitar `SENDABLE_CHANNELS` de `channels.ts` y usar `isSendableChannel` en `composerState`, y con los cuatro ejemplos copiados en la ruta que indica su primera línea.
 - No se ejecutaron `next typegen` ni las pruebas. Después de aplicar los cambios, ejecuta `npm run typecheck` y `npm test`.
+- 8/11: se repitió la comprobación con los bloques actualizados (Instagram, `templateName`, `externalReference` y el bloque nuevo de `ReservationRequest`), sobre el `types.ts` de `aaeb85e`. Los cinco archivos y los cuatro ejemplos compilan con `tsc --strict`. Los ejemplos de petición de [03](#parte-03-clientes-solicitudes-de-reserva-y-reservas-calendario) y [04](#parte-04-bandeja-conversaciones-mensajes-whatsapp-messenger-e-instagram-y-borradores-de-samanta) también compilan contra ellos, declarando solo las variables de contexto (`conversationId`, `draft` y `edited`). `SendableChannel`, `SENDABLE_CHANNELS`, `OUTBOUND_TEXT_MAX_LENGTH`, `OUTBOUND_TEXT_MAX_BYTES` y `OutboundMessageErrorCode` son iguales a los de ft-crm `28ba0ed`; su `Message` solo difiere en `templateName`, que aún no tiene.
 
 ### 3. Guía por pantalla
 
@@ -12317,7 +13673,7 @@ Cada ficha dice qué rutas usa la pantalla, con qué función y clave de caché,
 
 Índice de pantallas:
 - [Marco del CRM](#marco-del-crm) (todas las pantallas con sesión)
-- [Login](#login) · [Olvidé mi contraseña](#olvidé-mi-contraseña) · [Restablecer contraseña](#restablecer-contraseña-1)
+- [Login](#login) · [Olvidé mi contraseña](#olvidé-mi-contraseña) · [Restablecer contraseña](#restablecer-contraseña)
 - [Bandeja](#bandeja) · [Calendario](#calendario) · [Clientes](#clientes) · [Solicitudes](#solicitudes) · [Estadísticas](#estadísticas)
 - [Ajustes](#ajustes): [Empresa](#ajustes--empresa) · [Horarios](#ajustes--horarios) · [Políticas](#ajustes--políticas) · [Samanta](#ajustes--samanta) · [Servicios](#ajustes--servicios) · [Usuarios](#ajustes--usuarios)
 
@@ -12348,7 +13704,7 @@ Las acciones de catálogo (`catalog.edit`) y de usuarios (`users.manage`) ya cub
 - **SUPPORT.** No tiene ninguna vista: `homePathFor` devuelve `null` y el marco muestra «Tu rol no tiene vistas habilitadas». Es coherente con bk-crm, que solo le deja usar `/auth/me` y el logout.
 - **Configuración.** `useRestaurant()` solo consulta con la sesión lista y un rol que puede ver Ajustes (ADMIN, OWNER u OPERATOR). Un 404 significa que el restaurante no está configurado (`missing`), y no se reintenta. Mientras no hay configuración, las fechas se muestran en `America/Lima` y los importes en `PEN`.
 - **Errores.** Si `GET /auth/me` falla por otra causa que no sea 401, el marco muestra `ErrorState` con «Reintentar». Con un 503 o 504 `BACKEND_UNAVAILABLE`, el título es «No se pudo cargar tu sesión.».
-- **Falta en el backend.** No hay endpoint para saber qué está habilitado en el servidor (WhatsApp, Messenger, Samanta), ni para listar roles ni para cambiar la contraseña con la sesión abierta.
+- **Falta en el backend.** No hay endpoint para saber qué está habilitado en el servidor (WhatsApp, Messenger, Instagram, Samanta), ni para listar roles ni para cambiar la contraseña con la sesión abierta.
 
 #### Login
 
@@ -12398,7 +13754,7 @@ Las acciones de catálogo (`catalog.edit`) y de usuarios (`users.manage`) ya cub
 | Guardar la nueva contraseña | `POST /auth/reset-password`, vía `/api/auth/reset-password` | `sessionApi.resetPassword(token, newPassword)` | existe | Ninguna |
 
 - **Enlace.** bk-crm lo arma con `FRONTEND_RESET_PASSWORD_URL`, que debe apuntar a `<origen de ft-crm>/reset-password`. El formulario solo aparece si `token` tiene 64 caracteres hexadecimales.
-- **Reglas.** Contraseña de 8 a 72 caracteres, igual a la confirmación (esto último se comprueba solo en el cliente). bcrypt solo usa los primeros 72 bytes en UTF-8: con tildes, `ñ` o emojis, el final de una contraseña larga se ignora sin aviso. Si quieres evitarlo, limita en bytes (`new TextEncoder().encode(clave).length <= 72`); está pendiente de decisión ([01, Preguntas abiertas](#preguntas-abiertas-1)).
+- **Reglas.** Contraseña de 8 a 72 caracteres, igual a la confirmación (esto último se comprueba solo en el cliente). bcrypt solo usa los primeros 72 bytes en UTF-8: con tildes, `ñ` o emojis, el final de una contraseña larga se ignora sin aviso. Si quieres evitarlo, limita en bytes (`new TextEncoder().encode(clave).length <= 72`); está pendiente de decisión ([01, Preguntas abiertas](#preguntas-abiertas)).
 - **Mensajes del BFF:**
   - éxito: `Contraseña restablecida correctamente.` y redirección a `/login?motivo=restablecida`;
   - 400 de formato: `El enlace no es válido o la contraseña no cumple el largo (8 a 72 caracteres).`;
@@ -12443,35 +13799,62 @@ Las acciones de catálogo (`catalog.edit`) y de usuarios (`users.manage`) ya cub
 | Tomar una libre o liberar la propia | Sí (también tomar o liberar la de otra persona) | Sí | No | `conversationControls` |
 | Generar, editar, aprobar o rechazar borradores | Sí | Sí, salvo si la conversación está asignada a otra persona (403 `Conversación asignada a otro operador`) | No | `can("draft.review")` (nueva) |
 
-**Messenger (canal `FACEBOOK`).** Hoy no se puede responder en Messenger. Cambios:
-- **Canal.** En `composerState`, usa `isSendableChannel(conversation.channel)`. Exige `customer.phone` solo en `WHATSAPP`: en Messenger no hay teléfono, y el backend resuelve el destinatario con el PSID, que no se expone.
-- **Tope.** Usa `OUTBOUND_TEXT_MAX_LENGTH[channel]` en el `maxLength` del textarea y en el contador. Hoy ambos usan `OUTBOUND_CONTENT_MAX_LENGTH` (4096) y el contador aparece a 300 del tope.
-- **Ventana de 24 h.** Aplica `estimateReplyWindow` también a `FACEBOOK`: `chat-panel.tsx` hoy solo lo hace en `WHATSAPP`. El texto de ventana cerrada es distinto por canal: en Messenger hay que esperar a que el cliente escriba.
-- **Fallos.** `FAILED_TEXT` y `outboundStatusView` solo conocen códigos `WHATSAPP_*`. Usa el sufijo del código, como en el ejemplo de abajo. Messenger nunca llega a `READ`: su último estado posible es `DELIVERED`.
-- **Errores al enviar.** Hoy `sendErrorText` ya muestra con el texto del backend un 503 `Messenger no está habilitado` y un 400 `Messenger admite hasta 2000 caracteres por respuesta`: solo trata como falta de conexión los status 0, 502 y 504. Lo que falla es que describe todo 409 de ventana (también `Ventana de Messenger cerrada; el cliente debe enviar un nuevo mensaje`) y todo 400 de destinatario (`Conversación sin destinatario habilitado`) como si fueran de WhatsApp. Elige el texto según `conversation.channel`.
-- **Nombre.** `customerName` termina en «Cliente sin nombre». Los clientes de Messenger no tienen teléfono ni email; normalmente traen en `firstName` el nombre que da Meta, pero puede faltar. Usa «Cliente de Messenger» como respaldo.
+**Messenger e Instagram (canales `FACEBOOK` e `INSTAGRAM`).** Ya aplicado en ft-crm: Messenger desde `56519b5` e Instagram desde `28ba0ed` (8/11). Lo que hace hoy, y lo que hay que conservar:
+- **Canal.** `composerState` usa `isSendableChannel(conversation.channel)`, con `INSTAGRAM` en `SENDABLE_CHANNELS`, y exige `customer.phone` solo en `WHATSAPP`: en Messenger e Instagram no hay teléfono, y el backend resuelve el destinatario con el PSID o el IGSID, que no se exponen. En `WEBSITE`, `PHONE`, `EMAIL` y `OTHER` el editor sigue deshabilitado.
+- **Tope.** El textarea y el contador usan `replyMaxLength` (`OUTBOUND_TEXT_MAX_LENGTH[channel]`: 4096, 2000 y 1000). En Instagram mandan los bytes: el contador muestra `bytes/1000 bytes` (`replyMaxBytes` y `utf8Length`) y, con más de 1000 bytes, avisa «Instagram admite hasta 1000 bytes por respuesta…» y no deja enviar. El editor del borrador de Samanta aplica los mismos topes y no deja aprobar un texto que no cabe.
+- **Ventana de 24 h.** `chat-panel.tsx` aplica `estimateReplyWindow` en los canales de `SENDABLE_CHANNELS`. El texto de ventana cerrada es distinto por canal (`windowClosedText`): en Messenger e Instagram hay que esperar a que el cliente escriba.
+- **Fallos.** `outboundErrorKind` quita el prefijo (`WHATSAPP_`, `MESSENGER_` o `INSTAGRAM_`) y `OUTBOUND_ERROR_TEXT` da el texto por sufijo, como en el ejemplo de abajo. Messenger nunca llega a `READ` (su último estado posible es `DELIVERED`), e Instagram nunca pasa de `SENT`: «✓ Enviado» es su estado final.
+- **Errores al enviar.** `sendErrorText` elige el texto según `conversation.channel` (`sendChannelName` y `windowClosedText`) y solo trata como falta de conexión lo que `isConnectionError` reconoce: el status 0, el 502 y los `BACKEND_UNAVAILABLE` del BFF. En Instagram llegan:
+  - 503 `Instagram no está habilitado` o `El envío por Instagram no está configurado` (sin `INSTAGRAM_ACCESS_TOKEN`: solo recibe), que se muestran como «El envío por Instagram no está habilitado en el servidor.»;
+  - 400 `Instagram admite hasta 1000 caracteres por respuesta`;
+  - 400 `Instagram admite hasta 1000 bytes por respuesta; las tildes y los emojis ocupan más de uno`;
+  - 400 `Conversación sin destinatario habilitado`;
+  - 409 `Ventana de Instagram cerrada; el cliente debe enviar un nuevo mensaje`.
+- **Entrega.** Con acceso estándar a la API de Meta, Instagram solo entrega a cuentas que tienen un rol en la app. A otra cuenta, el envío responde 202 y el mensaje termina `FAILED` con `INSTAGRAM_SEND_REJECTED` («No se envió: el canal lo rechazó»).
+- **Nombre.** `customerName` (`src/lib/domain/conversation.ts`) termina en «Cliente de Messenger» o «Cliente de Instagram» según el canal y, si no, en «Cliente sin nombre». Los clientes de Messenger e Instagram no tienen teléfono ni email; normalmente traen en `firstName` el nombre que da Meta (en Instagram, el nombre del perfil o `@usuario`), pero puede faltar.
 
 ```ts
-// ejemplo: src/features/bandeja/channel-utils.ts — tope, textos de fallo y nombre según el canal
+// ejemplo: src/features/bandeja/channel-utils.ts — topes, textos de fallo y de ventana según el canal (así está en ft-crm desde el 8/11)
 import {
   isSendableChannel,
+  OUTBOUND_TEXT_MAX_BYTES,
   OUTBOUND_TEXT_MAX_LENGTH,
   type ContactChannel,
-  type CustomerSummary,
   type Message,
   type OutboundMessageErrorCode,
 } from "@/lib/api/types";
 
-/** Tope de content.length del Composer, o null si el canal no tiene envío. */
+/** Tope de content.length del cuadro de texto, o null si el canal no tiene envío. */
 export function replyMaxLength(channel: ContactChannel): number | null {
   return isSendableChannel(channel) ? OUTBOUND_TEXT_MAX_LENGTH[channel] : null;
 }
 
-type Suffix<T> = T extends `${"WHATSAPP" | "MESSENGER"}_${infer S}` ? S : never;
-/** "RATE_LIMITED" | "SEND_UNKNOWN" | "SEND_INVALID" | "WINDOW_CLOSED" | "SEND_REJECTED" | "DELIVERY_FAILED" */
+/** Tope de bytes UTF-8 del cuadro de texto (solo Instagram), o null si el canal no cuenta bytes. */
+export function replyMaxBytes(channel: ContactChannel): number | null {
+  return isSendableChannel(channel) ? (OUTBOUND_TEXT_MAX_BYTES[channel] ?? null) : null;
+}
+
+/** Bytes UTF-8 de un texto, como los cuenta Instagram: «á» ocupa 2 y un emoji 4. */
+export function utf8Length(text: string): number {
+  return new TextEncoder().encode(text).length;
+}
+
+/** Nombre del canal en los textos de envío. */
+export function sendChannelName(channel: ContactChannel): string {
+  return channel === "FACEBOOK" ? "Messenger" : channel === "INSTAGRAM" ? "Instagram" : "WhatsApp";
+}
+
+type Suffix<T> = T extends `${"WHATSAPP" | "MESSENGER" | "INSTAGRAM"}_${infer S}` ? S : never;
+/** "RATE_LIMITED" | "SEND_UNKNOWN" | "SEND_INVALID" | "WINDOW_CLOSED" | "SEND_REJECTED" | "DELIVERY_FAILED" | "TEMPLATE_EXPIRED" */
 export type OutboundErrorKind = Suffix<OutboundMessageErrorCode>;
 
-/** Textos sugeridos en 04 (Estados y transiciones), válidos para los dos canales. */
+/** Tipo de fallo de un saliente, sin el prefijo del canal; null si el código no es de envío. */
+export function outboundErrorKind(code: Message["errorCode"]): OutboundErrorKind | null {
+  const kind = code?.replace(/^(?:WHATSAPP|MESSENGER|INSTAGRAM)_/, "");
+  return kind && kind in OUTBOUND_ERROR_TEXT ? (kind as OutboundErrorKind) : null;
+}
+
+/** Textos sugeridos en 04 (Estados y transiciones), válidos para los tres canales con envío. */
 export const OUTBOUND_ERROR_TEXT: Record<OutboundErrorKind, string> = {
   RATE_LIMITED: "Reintentando…",
   SEND_UNKNOWN: "Estado incierto: verifica antes de reenviar",
@@ -12479,29 +13862,32 @@ export const OUTBOUND_ERROR_TEXT: Record<OutboundErrorKind, string> = {
   WINDOW_CLOSED: "No se envió: pasaron más de 24 h desde el último mensaje del cliente",
   SEND_REJECTED: "No se envió: el canal lo rechazó",
   DELIVERY_FAILED: "No se pudo entregar",
+  TEMPLATE_EXPIRED: "No se envió: la plantilla esperó demasiado en cola",
 };
 
 export function outboundErrorText(code: Message["errorCode"]): string | null {
-  const kind = code?.replace(/^(?:WHATSAPP|MESSENGER)_/, "");
-  return kind && kind in OUTBOUND_ERROR_TEXT ? OUTBOUND_ERROR_TEXT[kind as OutboundErrorKind] : null;
+  const kind = outboundErrorKind(code);
+  return kind ? OUTBOUND_ERROR_TEXT[kind] : null;
 }
 
-/** Nombre visible: nombre y apellido, teléfono, email o un respaldo según el canal. */
-export function customerDisplayName(customer: CustomerSummary, channel: ContactChannel): string {
-  const name = [customer.firstName, customer.lastName]
-    .map((part) => part?.trim())
-    .filter(Boolean)
-    .join(" ");
-  return name || customer.phone || customer.email || (channel === "FACEBOOK" ? "Cliente de Messenger" : "Cliente sin nombre");
+/** Texto de la ventana de 24 h cerrada, según el canal. */
+export function windowClosedText(channel: ContactChannel): string {
+  if (channel === "FACEBOOK" || channel === "INSTAGRAM")
+    return `Pasaron más de 24 h desde el último mensaje del cliente en ${sendChannelName(channel)}: podrás responder cuando vuelva a escribir.`;
+  return "La ventana de 24 h de WhatsApp está cerrada: podrás responder cuando el cliente vuelva a escribir.";
 }
 ```
 
-**Samanta con borradores.** Samanta v1 no responde sola: una persona pide un borrador, lo revisa y lo aprueba ([Samanta](#samanta-borradores-con-revisión-humana) y [04](#generar-un-borrador-con-samanta)). Flujo en el chat:
-1. **Cuándo ofrecer «Generar».** Solo si la conversación es de `WHATSAPP`, no está en pausa, el último mensaje cargado es un `INBOUND` de texto y el usuario tiene `draft.review`. Un OPERATOR, además, solo si la conversación está libre o es suya.
+**Samanta con borradores.** Una persona pide un borrador, lo revisa y lo aprueba ([Samanta](#samanta-borradores-con-revisión-humana) y [04](#generar-un-borrador-con-samanta)). Si el servidor tiene el modo automático, Samanta además responde sola, y sus mensajes y borradores `AUTO` llegan por las mismas rutas ([04 › Samanta automática](#samanta-automática)). Flujo en el chat:
+1. **Cuándo ofrecer «Generar».** Solo si la conversación es de `WHATSAPP`, `FACEBOOK` o `INSTAGRAM` (`isSendableChannel`), no está en pausa, el último mensaje cargado es un `INBOUND` de texto y el usuario tiene `draft.review`. Un OPERATOR, además, solo si la conversación está libre o es suya. ft-crm ya muestra el panel de Samanta en los tres canales (8/11).
 2. **Generar.** `assistantDraftsApi.generate(id, ultimoMensaje.id, clave)`. Genera la clave al hacer clic y reutilízala solo para reintentar esa misma generación, por ejemplo tras un 504: el BFF corta a los 65 s y bk-crm devuelve el mismo borrador sin generar otro.
 3. **Esperar.** Si el borrador llega en `GENERATING`, consulta su detalle cada 2–3 s hasta que cambie.
-4. **Revisar.** En `READY`, muestra el texto editable, `intent`, el aviso de `requiresHuman`, `missingFields` y una cuenta atrás hasta `expiresAt` (15 min). Editar suma 1 a `revision`. Envía siempre la `revision` que tienes en pantalla al editar, aprobar o rechazar.
-5. **Aprobar o rechazar.** Al aprobar, bk-crm encola un `OUTBOUND` cuyo autor es quien aprueba y lo guarda en `outboundMessageId`. Invalida el chat para verlo. Aprobar hace las mismas comprobaciones que enviar: puede responder 503 `WhatsApp no está habilitado`, 409 de ventana cerrada o 400 `Conversación sin destinatario habilitado`, y en esos casos el borrador sigue en `READY` ([Aprobar un borrador](#aprobar-un-borrador-y-encolar-el-envío)).
+4. **Revisar.** En `READY`, muestra el texto editable, `intent`, el aviso de `requiresHuman`, `missingFields` y una cuenta atrás hasta `expiresAt` (15 min). Editar suma 1 a `revision`. Envía siempre la `revision` que tienes en pantalla al editar, aprobar o rechazar. El editor debe aplicar el tope del canal: en Instagram, 1000 caracteres y 1000 bytes UTF-8 (la IA recibe un tope de 800 caracteres, pero no lo garantiza). ft-crm ya lo hace (`maxLength` y `maxBytes` del editor).
+5. **Aprobar o rechazar.** Al aprobar, bk-crm encola un `OUTBOUND` cuyo autor es quien aprueba y lo guarda en `outboundMessageId`. Invalida el chat para verlo. Aprobar hace las mismas comprobaciones que enviar, y en todos estos casos el borrador sigue en `READY` ([Aprobar un borrador](#aprobar-un-borrador-y-encolar-el-envío)):
+   - 503 con el canal apagado: `WhatsApp no está habilitado`, `Messenger no está habilitado`, `Instagram no está habilitado` o `El envío por Instagram no está configurado`;
+   - 400 si el texto no cabe en el canal (en Instagram, más de 1000 caracteres o de 1000 bytes UTF-8);
+   - 400 `Conversación sin destinatario habilitado`;
+   - 409 de ventana cerrada.
 6. **Desactualizado.** Un borrador pasa a `STALE` si llega otro mensaje, si se pausa a Samanta, si vence o si cambia la información comercial. Ofrece generar otro con una clave nueva.
 
 ```ts
@@ -12590,12 +13976,12 @@ Ajustes de la Bandeja que dependen de Samanta:
 - **Modo de la conversación.** La píldora «Samanta» y el aviso «Samanta está respondiendo» dan a entender que Samanta contesta sola. En v1, `isAssistantPaused` solo impide generar y usar borradores. Ajusta los textos con producto.
 - **«Quien escribe toma el control».** Al enviar, el Composer pausa a Samanta (`plan.pause`). Con la conversación en pausa, generar responde 409 `Samanta está pausada en esta conversación` y los borradores quedan `STALE`. Decide con producto si enviar debe seguir pausando, o muestra «Reanudar» junto a «Generar».
 - **Samanta apagada.** Si `SAMANTA_ENABLED` no es `true`, generar, editar y aprobar responden 503 `Samanta está desactivada`. Como no hay endpoint de capacidades, tras el primer 503 muestra el aviso y deshabilita el botón hasta recargar.
-- **Otros errores al generar:** 400 `Samanta v1 admite WhatsApp`; 409 `Selecciona el último mensaje entrante de texto (máximo 4096 caracteres)`; 429 `Límite de generación de Samanta alcanzado` (100 al día en total y 2 a la vez, por defecto); 409 `Ya hay un borrador en generación`.
+- **Otros errores al generar:** los del envío cuando la ventana de 24 h está cerrada, el canal apagado o no hay destinatario (409, 503 o 400, sin llamar a la IA); 409 `Selecciona el último mensaje entrante de texto (máximo 4096 caracteres)`; 429 `Límite de generación de Samanta alcanzado` (100 al día en total y 2 a la vez, por defecto); 409 `Ya hay un borrador en generación`.
 
 **Panel derecho.**
 - El texto «Aún no hay solicitud. Samanta la crea cuando el cliente confirma fecha, hora y personas.» no se cumple: Samanta no crea solicitudes. Cámbialo y, para ADMIN y OPERATOR, ofrece «Nueva solicitud» con `requestsApi.create({ customerId, sourceChannel: conversation.channel, … })` ([Solicitudes](#solicitudes)).
 - Los pasos «Enviada al dueño» y «Respuesta del dueño» de la línea de tiempo nunca se alcanzan. Además, con una solicitud `CANCELLED`, `requestTimeline` (`src/lib/domain/statuses.ts`) marca los tres pasos como completados, también «Enviada al dueño», aunque nunca se envió. Ajusta la línea de tiempo para ese estado.
-- En los clientes de Messenger, «Teléfono» y «Correo» quedan en «—».
+- En los clientes de Messenger e Instagram, «Teléfono» y «Correo» quedan en «—».
 
 **Estados vacíos y errores.** Ya están resueltos: carga, error sin datos, aviso «Sin conexión…» si falla un sondeo con datos, «Aún no hay conversaciones.» y «Sin conversaciones para este filtro.». Un `c` que no es UUID o que da 404 muestra «No se encontró la conversación». Al enviar:
 - un 503 de canal apagado no es «sin conexión» ([§4](#44-qué-hacer-según-el-código));
@@ -12607,7 +13993,7 @@ Ajustes de la Bandeja que dependen de Samanta:
 - un filtro «sin asignar»;
 - el vencimiento de la ventana de 24 h;
 - un endpoint de capacidades;
-- Samanta en Messenger y las lecturas de Messenger;
+- las lecturas de Messenger y los recibos de Instagram (entrega y lectura); Samanta ya atiende en Messenger e Instagram;
 - resolver o reintentar mensajes `UNKNOWN`;
 - descargar adjuntos (solo hay metadata);
 - los nombres de los autores para OWNER y OPERATOR;
@@ -12698,9 +14084,9 @@ export function storeReservationNote(queryClient: QueryClient, note: Reservation
 **Permisos.** Ven ADMIN, OWNER y OPERATOR. Escriben ADMIN y OPERATOR: `can("customer.edit")` ya cubre esos roles.
 
 **Cambios para live:**
-- **Nombre.** Los clientes de WhatsApp llegan sin nombre y con teléfono. Los de Messenger, sin teléfono ni email, y con el nombre de Meta en `firstName` cuando Meta lo da. Hoy `customerIdentity` muestra «Cliente sin nombre» si no hay nada: usa «Cliente de Messenger» cuando `sourceChannel` es `FACEBOOK`.
-- **Estado comercial.** El backend acepta cualquier transición y nunca lo cambia solo: todos los clientes nuevos quedan en `NEW`. Decide con producto qué estados ofrecer.
-- **Canal de Messenger.** No se puede cambiar el canal de un cliente de Messenger: responde 400 `No se puede cambiar el canal de una identidad de Messenger`, y la respuesta no indica de antemano si el cliente es de Messenger. Para `sourceChannel: "FACEBOOK"`, no ofrezcas cambiar el canal.
+- **Nombre.** Los clientes de WhatsApp llegan sin nombre y con teléfono. Los de Messenger e Instagram, sin teléfono ni email, y con el nombre de Meta en `firstName` cuando Meta lo da (en Instagram, el nombre del perfil o `@usuario`). Los nuevos de la web, con el nombre del formulario. Sin nombre ni contacto, `customerIdentity` ya muestra «Cliente de Messenger» o «Cliente de Instagram» según `sourceChannel`.
+- **Estado comercial.** El backend acepta cualquier transición y solo lo cambia por su cuenta con las reservas de la web (desde el 9/11): un cliente nuevo de la web nace en `REQUESTED_RESERVATION`, y uno existente en `NEW`, `INTERESTED` o `IN_CONVERSATION` pasa a ese estado. Los demás clientes nuevos quedan en `NEW`. Decide con producto qué estados ofrecer.
+- **Canal de Messenger o Instagram.** No se puede cambiar el canal de un cliente creado por el webhook de Messenger o de Instagram: responde 400 `No se puede cambiar el canal de una identidad del proveedor`, y la respuesta no indica de antemano si el cliente es una de esas identidades. Para `sourceChannel: "FACEBOOK"` o `"INSTAGRAM"`, no ofrezcas cambiar el canal.
 - **Teléfono.** Cambiar el teléfono de un cliente con conversación de WhatsApp cambia el destinatario de las respuestas ([Editar cliente](#editar-cliente)). Avísalo en el formulario.
 - **Duplicados.** Un teléfono o email que ya tiene otro cliente responde 409. Muéstralo en el campo.
 - **Rendimiento.** Cada fila hace dos llamadas (RESERVAS y CONSULTÓ): hasta 40 por página de 20.
@@ -12711,7 +14097,7 @@ export function storeReservationNote(queryClient: QueryClient, note: Reservation
 - el número de reservas y el último interés en el listado;
 - buscar por nombre completo;
 - la fusión de clientes;
-- un indicador de identidad de Messenger.
+- un indicador de identidad de Messenger o Instagram.
 
 #### Solicitudes
 
@@ -12725,14 +14111,20 @@ export function storeReservationNote(queryClient: QueryClient, note: Reservation
 | Abrir el chat | `GET /conversations?customerId=…&channel=…&limit=1` y, si no hay, sin `channel` | `conversationsApi.list` (`useOpenChat`) | existe | Sin caché |
 | Detalle | `GET /reservation-requests/:id` | `requestsApi.get` | existe, sin pantalla | `qk.request(id)` (nueva) |
 | Nueva solicitud | `POST /reservation-requests` | `requestsApi.create` | nueva | Invalida `qk.requestsAll` y `qk.statsAll` |
-| Editar | `PATCH /reservation-requests/:id` | `requestsApi.update` | nueva | `setQueryData(qk.request(id))`; invalida `qk.requestsAll` y `qk.statsAll` |
+| Editar | `PATCH /reservation-requests/:id` | `requestsApi.update` | nueva | Invalida `qk.requestsAll` (incluye `qk.request(id)`, que vuelve con su `statusHistory`) y `qk.statsAll` |
 | Cancelar | `PATCH /reservation-requests/:id/status` | `requestsApi.cancel` | existe, sin pantalla | Igual que editar |
+| Aprobar (10/11) | `POST /reservation-requests/:id/approve` | `requestsApi.approve` | nueva | Invalida `qk.requestsAll`, `qk.reservationsAll` y `qk.statsAll` |
+| Rechazar (10/11) | `POST /reservation-requests/:id/reject` | `requestsApi.reject` | nueva | Invalida `qk.requestsAll` y `qk.statsAll` |
 
-**Permisos.** Ven ADMIN, OWNER y OPERATOR. Crean, editan y cancelan ADMIN y OPERATOR: `can("request.cancel")` ya existe; añade `request.edit`.
+**Permisos.** Ven ADMIN, OWNER y OPERATOR. Crean, editan y cancelan ADMIN y OPERATOR: `can("request.cancel")` ya existe; añade `request.edit`. Aprueban y rechazan ADMIN y OWNER (desde el 10/11): añade `request.approve` con esos dos roles. Muestra «Aprobar» en `READY_TO_SEND` y «Rechazar» en `INCOMPLETE_DATA` o `READY_TO_SEND`, con confirmación (no se deshacen).
 
 **Cambios para live:**
 - **Flujo del dueño.** Con las rutas actuales solo se alcanzan `INCOMPLETE_DATA` y `READY_TO_SEND` (los calcula el backend según haya fecha y personas) y `CANCELLED`. Las pestañas Esperando, Aceptadas y Rechazadas, y sus tres KPI, siempre estarán en 0. Ocúltalos o márcalos como «Próximamente».
 - **Subtítulo.** «Samanta envía cada solicitud al WhatsApp del dueño…» no se cumple: cámbialo.
+- **Solicitudes de la web (9/11).** El backend crea solicitudes `WEBSITE` con las reservas que llegan por correo ([03 › Solicitudes que llegan de la web](#solicitudes-que-llegan-de-la-web)):
+  - Muestra `externalReference` como «Código web» y el canal `WEBSITE` como «Página web». El buscador no busca por `externalReference`.
+  - `comments` trae una línea por dato: el «Mensaje», `País: …`, los datos que no se entendieron («Personas: 2-3») y las notas del sistema, que empiezan con `CRM: ` (WhatsApp sin validar, correo de otro cliente, fecha inválida o por qué no se le escribió al cliente). Muestra los saltos de línea y destaca esas notas.
+  - Samanta ve `comments` y `specialRequirements` de las solicitudes web abiertas, salvo las líneas `CRM: `. Si el formulario de edición deja agregar notas internas, pide que empiecen con `CRM: `.
 - **Formulario nuevo.**
   - Campos: cliente, canal, elemento (activo y aprobado), fecha futura, personas (entero ≥ 1), precio con moneda, comentarios y requisitos.
   - Si mandas precio sin moneda, el backend usa la del restaurante.
@@ -12788,6 +14180,7 @@ export function storeReservationNote(queryClient: QueryClient, note: Reservation
   - email de hasta 254 caracteres en la práctica;
   - `logoUrl` y `website` con `http(s)` y un dominio o una IP;
   - `whatsappNumber` en E.164 (`E164_PATTERN`);
+  - `ownerWhatsappNumber` (10/11), WhatsApp personal del propietario, en E.164 y distinto de `whatsappNumber`. Agrégalo a `RestaurantConfig` (`string | null`) y a `PutRestaurantConfigRequest` (`ownerWhatsappNumber?: string | null`). Si `toPutRequest()` no lo envía, el backend conserva el guardado; envía `null` solo para borrarlo;
   - `timeZone` IANA;
   - de 1 a 3 idiomas.
 - **Coordenadas.** Una distinta de 0 con valor absoluto menor que 0,000001 que JavaScript escribe sin punto decimal (`1e-7`) provoca un 500; con punto (`1.5e-7`) pasa. `normalizeCoordinate` ya lo evita: redondea a 7 decimales y deja en 0 esos valores.
@@ -12816,7 +14209,7 @@ export function storeReservationNote(queryClient: QueryClient, note: Reservation
 
 - **Responsable.** `approvalResponsibleId` debe ser un usuario activo con rol OWNER. Si se desactiva o pierde OWNER, cualquier guardado de Ajustes responde 400 hasta elegir otro. `OwnerValidationCard` ya lo avisa (`staleSelected`).
 - **Datos sin uso.** `responseTimeoutMinutes` y `approvalResponsibleId` se guardan, pero ningún proceso del backend los usa todavía.
-- **Tarjetas «Canales donde atiende» y «Reglas».** No existen en el backend: son estáticas y lo dicen. Con Samanta v1, la nota correcta es que Samanta prepara borradores solo en WhatsApp y solo si el servidor la tiene habilitada (`SAMANTA_ENABLED`, que el frontend no puede consultar).
+- **Tarjetas «Canales donde atiende» y «Reglas».** No hay rutas para editarlas: los canales del modo automático se configuran en el servidor (`SAMANTA_AUTO_CHANNELS`, por defecto WhatsApp, Messenger e Instagram) junto con `SAMANTA_ENABLED` y `SAMANTA_AUTO_ENABLED`, y el frontend no puede consultarlos. Muéstralas como informativas.
 - **Falta en el backend:** el endpoint de capacidades, las reglas de Samanta y el WhatsApp personal del dueño.
 
 #### Ajustes › Servicios
@@ -12859,7 +14252,7 @@ export function storeReservationNote(queryClient: QueryClient, note: Reservation
   - Si es el responsable de aprobación, después `PUT /restaurant-config` responde 400. Avísalo antes de desactivar.
 - **Último ADMIN.** 409 `No se puede desactivar al último administrador activo` y 409 `No se puede retirar el rol al último administrador activo`. `UsuariosView` ya revierte el interruptor.
 - **Roles.** El formulario de alta elige un solo rol, pero bk-crm admite varios por usuario.
-- **Contraseña temporal.** Hasta 72 caracteres, pero bcrypt solo usa los primeros 72 bytes: la misma advertencia que en [Restablecer contraseña](#restablecer-contraseña-1).
+- **Contraseña temporal.** Hasta 72 caracteres, pero bcrypt solo usa los primeros 72 bytes: la misma advertencia que en [Restablecer contraseña](#restablecer-contraseña).
 - **Invitación.** No hay invitación por correo: el formulario ya lo explica.
 - **Falta en el backend:** paginación y búsqueda de usuarios, un restablecimiento de contraseña hecho por un ADMIN e invitaciones por correo.
 
@@ -13034,7 +14427,7 @@ Los 400, 403, 404 y 409 con `message` de tipo string vienen en español y ya est
 |---|---|---|
 | `Configura el restaurante antes de crear solicitudes o reservas` | 409 | Enlaza a Ajustes › Empresa (solo ADMIN puede configurarlo). |
 | `El responsable de aprobación debe estar activo` · `El responsable de aprobación debe tener el rol OWNER` | 400 | Lleva a Ajustes › Samanta para elegir otro responsable. |
-| `Ventana de WhatsApp cerrada; se requiere una plantilla aprobada` · `Ventana de Messenger cerrada; el cliente debe enviar un nuevo mensaje` | 409 | Deshabilita el editor hasta que llegue otro `INBOUND`. |
+| `Ventana de WhatsApp cerrada; se requiere una plantilla aprobada` · `Ventana de Messenger cerrada; el cliente debe enviar un nuevo mensaje` · `Ventana de Instagram cerrada; el cliente debe enviar un nuevo mensaje` | 409 | Deshabilita el editor hasta que llegue otro `INBOUND`. |
 | `Idempotency-Key ya utilizada con otros datos` (enviar) · `Idempotency-Key utilizada con otros datos` (generar) | 409 | Genera una clave nueva: desde el primer intento cambió el texto, el mensaje fuente del borrador o el usuario. |
 | `El borrador cambió; vuelve a revisarlo` | 409 | Relee el borrador y muestra el texto nuevo antes de aprobar. |
 | `Borrador desactualizado o fallido; genera uno nuevo` | 409 | Ofrece «Generar otro». |
@@ -13071,7 +14464,7 @@ Conflictos de concurrencia: la operación chocó con otra. Refresca y deja que l
 | 429 | Login y recuperación (texto del BFF); `Límite de generación de Samanta alcanzado` | Muestra el texto y deshabilita la acción un rato. En Samanta no se sabe si se agotó el límite diario o el de generaciones simultáneas. |
 | 500 | `Ocurrió un error interno`, con `path`, `method` y `timestamp` | «El servidor tuvo un error interno» con «Reintentar». Guarda `timestamp` para soporte. |
 | 502 | Solo en `/api/auth/*` (bk-crm respondió algo inesperado) o en un proxy delante de ft-crm | Igual que la falta de conexión. |
-| 503 sin `code` | bk-crm: `WhatsApp no está habilitado`, `Messenger no está habilitado`, `Samanta está desactivada`, `La zona horaria del restaurante no es válida` | Una función está apagada en el servidor (`isDisabledInServer`): muestra el texto y deshabilita la acción. No digas «sin conexión». |
+| 503 sin `code` | bk-crm: `WhatsApp no está habilitado`, `Messenger no está habilitado`, `Instagram no está habilitado`, `El envío por Instagram no está configurado`, `Samanta está desactivada`, `La zona horaria del restaurante no es válida` | Una función está apagada en el servidor (`isDisabledInServer`): muestra el texto y deshabilita la acción. No digas «sin conexión». |
 | 503 o 504 con `BACKEND_UNAVAILABLE` | El BFF no llegó a bk-crm: red, servidor caído o más de 15 s (65 s al generar un borrador) | «No se pudo conectar» (`isConnectionError`). Antes de repetir un POST que no es idempotente, refresca: pudo completarse. |
 
 `ApiError.isUnavailable` es `true` con 0, 502, 503 y 504, sin mirar `code`. Hoy no causa errores visibles: ninguna consulta (`GET`) responde 503 sin `code`, y al enviar, `sendErrorText` ya separa el 503 (solo trata como falta de conexión 0, 502 y 504). El riesgo está en el código nuevo. Las rutas que sí responden 503 sin `code` (generar, editar y aprobar borradores de Samanta; crear solicitudes y reservas con una zona horaria inválida) no deben pasar por `isUnavailable` ni por `actionErrorText` (`use-conversation-actions.ts`), que ante cualquier 503 responde «No se pudo conectar con el servidor.». Usa `isConnectionError` e `isDisabledInServer`.
@@ -13179,11 +14572,11 @@ El mock (`src/lib/mock/server.ts`, `seed.ts` y `simulator.ts`) implementa 28 de 
 | Usuarios | `POST /users` con `roles: []` responde 400 con un string (`Debes asignar al menos un rol`). No valida el formato del email. `PATCH /users/:id/roles` cambia `updatedAt`. La regla del último ADMIN no mira si el usuario está activo. | Mensajes de class-validator en array (`roles must contain at least 1 elements`, `email must be an email`). Cambiar roles no toca `updatedAt`. La regla solo aplica a un ADMIN activo. | `createUserErrorTarget` y los errores por campo. |
 | Configuración | Arranca configurado. El PUT valida poco: URL con una regex simple; no valida email, zona horaria ni decimales de las coordenadas. | 404 hasta el primer PUT y DTO completo. | `SetupForm` y los errores por campo de Empresa. |
 | Catálogo | Elementos `APPROVED` por defecto. `POST /commercial-items` acepta solo 7 campos. Categorías ordenadas solo por `displayOrder`. | 86 elementos en `DRAFT` (9 sin `nameEs`), DTO completo y orden `displayOrder`, `nameEs`, `nameEn`. | Aprobar el catálogo y tener un editor. |
-| Clientes | Casi todos con nombre y todos con teléfono, también los de `FACEBOOK`. `PATCH /customers/:id/status` no valida el enum. | WhatsApp: sin nombre. Messenger: sin teléfono ni email. Enum validado. | Textos de respaldo del nombre. |
+| Clientes | Casi todos con nombre y todos con teléfono, también los de `FACEBOOK`. `PATCH /customers/:id/status` no valida el enum. | WhatsApp: sin nombre. Messenger e Instagram: sin teléfono ni email. Enum validado. | Textos de respaldo del nombre. |
 | Solicitudes | El simulador las lleva a `WAITING_RESPONSE`, `ACCEPTED` o `REJECTED`. | Solo `INCOMPLETE_DATA`, `READY_TO_SEND` y `CANCELLED`. | KPI y pestañas en 0. |
 | Reservas | Hay reservas que nacen de solicitudes aceptadas (`reservationRequestId` con valor). | Solo `POST /reservations` (ADMIN); `reservationRequestId` siempre `null`. | Calendario vacío y la píldora «Registrada en el CRM». |
-| Envío | Solo `WHATSAPP` con teléfono; si no, 400 `Conversación sin destinatario WhatsApp habilitado`. Tope de 4096 en todos los canales. Nunca 503 ni 409 `Conflicto de mensajería`. | `WHATSAPP` y `FACEBOOK`; 400 `Conversación sin destinatario habilitado`; 2000 en Messenger; 503 con el canal apagado. | Messenger y los textos de error. |
-| Estados de envío | Siempre `QUEUED` → `SENT` (1,2 s) → `DELIVERED` (2,6 s). | Dependen de `MESSAGING_ENABLED`, Redis y Meta. `READ` solo en WhatsApp; también `FAILED` y `UNKNOWN`. | Textos de `FAILED` y `UNKNOWN`. |
+| Envío | `WHATSAPP`, `FACEBOOK` e `INSTAGRAM` (`isSendableChannel`, desde el 8/11); en otro canal, 400 `Conversación sin destinatario habilitado`. Topes de 4096, 2000 y 1000 caracteres y, en Instagram, 1000 bytes, con los textos de bk-crm. Nunca 503 ni 409 `Conflicto de mensajería`. | Lo mismo, más el 503 con el canal apagado (o con Instagram sin `INSTAGRAM_ACCESS_TOKEN`). Instagram solo entrega a cuentas con un rol en la app de Meta (acceso estándar). | Los 503 y la entrega real en Instagram. |
+| Estados de envío | `QUEUED` → `SENT` (1,2 s) → `DELIVERED` (2,6 s); Instagram se queda en `SENT`. | Dependen de `MESSAGING_ENABLED`, Redis y Meta. `READ` solo en WhatsApp; Instagram termina en `SENT`; también `FAILED` y `UNKNOWN`. | Textos de `FAILED` y `UNKNOWN`. |
 | Samanta | El simulador escribe `OUTBOUND` sin autor y ya `DELIVERED`. Regla de «más de 20 personas». | Borradores revisados por una persona; todo `OUTBOUND` tiene autor; no existe la regla de 20 personas. | `messageAuthor` y el panel de borradores. |
 | Validación | Mensajes genéricos (p. ej. `page must not be less than 1` para cualquier página inválida). Nunca 413, 415 ni 429. | Mensajes exactos de class-validator. | `fieldErrors`. |
 | Salud | `/api/listo` responde `{ "estado": "ok", "backend": "simulado" }` sin consultar nada. | `/api/listo` consulta `GET /health`. | Que `/api/listo` dé `"disponible"`. |
@@ -13210,7 +14603,9 @@ Sesión:
 
 Bandeja:
 - [ ] Messenger: envío, tope de 2000, ventana de 24 h y textos `MESSENGER_*`.
-- [ ] Respaldo «Cliente de Messenger» en la lista, el chat, Clientes, Solicitudes y Calendario.
+- [ ] Instagram: envío sin teléfono, tope de 1000 caracteres y 1000 bytes UTF-8, ventana de 24 h, textos `INSTAGRAM_*`, los dos 503 de Instagram y último estado `SENT`. Pruébalo con una cuenta que tenga un rol en la app de Meta.
+- [ ] Plantillas de WhatsApp (9/11): el aviso de una reserva de la web se ve como de Samanta y `WHATSAPP_TEMPLATE_EXPIRED` tiene texto.
+- [ ] Respaldo «Cliente de Messenger» y «Cliente de Instagram» en la lista, el chat, Clientes, Solicitudes y Calendario.
 - [ ] `messageAuthor` ya no supone que un `OUTBOUND` sin autor es de Samanta.
 - [ ] Panel de borradores de Samanta, con el aviso de `Samanta está desactivada` cuando `SAMANTA_ENABLED=false`.
 - [ ] Con `WHATSAPP_ENABLED=false`, enviar avisa que WhatsApp no está habilitado (hoy `sendErrorText` muestra «El envío por WhatsApp no está habilitado en el servidor.») y no «sin conexión».
@@ -13225,21 +14620,22 @@ Solicitudes, Calendario, Clientes y Estadísticas:
 
 Mock y pruebas:
 - [ ] El mock responde las rutas nuevas como bk-crm, o al menos las pantallas nuevas muestran bien su 404.
-- [ ] El mock usa `Conversación sin destinatario habilitado`, acepta `FACEBOOK` con tope de 2000 y su `POST /users` con `roles: []` responde como bk-crm.
+- [ ] El mock usa `Conversación sin destinatario habilitado`, acepta `FACEBOOK` con tope de 2000 e `INSTAGRAM` con tope de 1000 caracteres y 1000 bytes (400 con los textos de Instagram), no lleva a `DELIVERED` los salientes de Instagram, y su `POST /users` con `roles: []` responde como bk-crm.
+- [ ] Los `Message` y los `ReservationRequest` del mock traen `templateName` y `externalReference` (9/11).
 - [ ] Las pruebas e2e siguen en modo mock; el modo live se prueba a mano con la [sección 7](#7-cómo-probar-contra-el-backend-real).
 
 ### 7. Cómo probar contra el backend real
 
 #### 7.1 bk-crm en local
 
-1. **Requisitos.** Node.js y PostgreSQL. Redis solo hace falta para encender WhatsApp o Messenger, que exigen `MESSAGING_ENABLED=true` y `REDIS_URL` (`bk-crm/docs/redis-docker.md`). Samanta genera borradores sin Redis, pero aprobar uno envía por WhatsApp, así que para probar el flujo completo también lo necesitas.
+1. **Requisitos.** Node.js y PostgreSQL. Redis solo hace falta para encender WhatsApp, Messenger o Instagram, que exigen `MESSAGING_ENABLED=true` y `REDIS_URL` (`bk-crm/docs/redis-docker.md`). Samanta necesita el canal encendido incluso para generar, porque comprueba el envío antes de llamar a la IA, y aprobar envía por el canal de la conversación: para probarla también necesitas Redis.
 2. **`.env`.** Cópialo de `.env.example` y ajusta:
    - `DATABASE_URL`: tu PostgreSQL local.
    - `JWT_SECRET` y `JWT_REFRESH_SECRET`: dos valores distintos.
    - `ADMIN_EMAIL` y `ADMIN_PASSWORD`: serán tu usuario ADMIN.
    - `WHATSAPP_ENABLED=false`. `.env.example` trae `true` con las credenciales vacías, y así bk-crm no arranca (`WHATSAPP_ACCESS_TOKEN requerida`).
-   - `MESSAGING_ENABLED=false` si no tienes Redis. Entonces WhatsApp y Messenger tienen que estar apagados (si no, bk-crm no arranca: `WhatsApp requiere MESSAGING_ENABLED y REDIS_URL`), y enviar responde 503.
-   - `MESSENGER_ENABLED=false` y `SAMANTA_ENABLED=false`, como en `.env.example`.
+   - `MESSAGING_ENABLED=false` si no tienes Redis. Entonces WhatsApp, Messenger e Instagram tienen que estar apagados (si no, bk-crm no arranca: `WhatsApp requiere MESSAGING_ENABLED y REDIS_URL` o `Instagram requiere MESSAGING_ENABLED y REDIS_URL`), y enviar responde 503.
+   - `MESSENGER_ENABLED=false`, `INSTAGRAM_ENABLED=false` y `SAMANTA_ENABLED=false`, como en `.env.example`. Para probar Instagram, configura `INSTAGRAM_ENABLED=true`, `INSTAGRAM_ACCOUNT_ID`, `INSTAGRAM_VERIFY_TOKEN` y `META_APP_SECRET`; para responder, además `INSTAGRAM_ACCESS_TOKEN` e `INSTAGRAM_API_VERSION` (p. ej. `v26.0`). Guía: `bk-crm/docs/instagram-webhook.md`.
    - `FRONTEND_RESET_PASSWORD_URL=http://localhost:5173/reset-password`, que ya es el valor del ejemplo.
    - `RESEND_API_KEY`: una clave real solo si quieres recibir el correo de recuperación (con el remitente de prueba `onboarding@resend.dev`, Resend solo entrega al dueño de la cuenta). No la dejes vacía: bk-crm no arranca (`RESEND_API_KEY no está configurada`). Con el valor del ejemplo arranca, pero el correo no sale y la respuesta de `forgot-password` es la misma.
 3. **Base de datos y arranque.**
@@ -13261,7 +14657,7 @@ Mock y pruebas:
    Remove-Item Env:ALLOW_MESSAGING_DEMO
    ```
 
-   Crea un cliente ficticio (`messaging.demo@example.com`) con una conversación de WhatsApp y dos mensajes entrantes. El script fuerza `MESSAGING_ENABLED=false`, así que solo funciona con `WHATSAPP_ENABLED=false` y `MESSENGER_ENABLED=false`; si no, falla con `No se pudo preparar la demo`. Ese cliente no tiene teléfono: con WhatsApp habilitado, responderle daría 400 `Conversación sin destinatario habilitado`.
+   Crea un cliente ficticio (`messaging.demo@example.com`) con una conversación de WhatsApp y dos mensajes entrantes. El script fuerza `MESSAGING_ENABLED=false`, así que solo funciona con `WHATSAPP_ENABLED=false`, `MESSENGER_ENABLED=false` e `INSTAGRAM_ENABLED=false`; si no, falla con `No se pudo preparar la demo`. Ese cliente no tiene teléfono: con WhatsApp habilitado, responderle daría 400 `Conversación sin destinatario habilitado`.
 
 #### 7.2 ft-crm en modo live
 
@@ -13298,6 +14694,8 @@ Variables del BFF (`src/lib/server/env.ts`; las `NEXT_PUBLIC_*` las lee `src/lib
 | Sesión revocada | Con un ADMIN, desactiva a otro usuario con sesión abierta | En su siguiente llamada, ese usuario vuelve a `/login?motivo=sesion`. |
 | Límite de login | Seis intentos con el mismo correo en 60 s | `Hiciste demasiados intentos…` |
 | Canal apagado | `WHATSAPP_ENABLED=false` y responde en una conversación de WhatsApp | El aviso de que WhatsApp no está habilitado (bk-crm responde 503 `WhatsApp no está habilitado`), no «sin conexión». |
+| Instagram sin token de envío | `INSTAGRAM_ENABLED=true` sin `INSTAGRAM_ACCESS_TOKEN` y responde en una conversación de Instagram | bk-crm responde 503 `El envío por Instagram no está configurado`: aviso de función apagada, no «sin conexión». |
+| Bytes en Instagram | Escribe en una conversación de Instagram un texto de menos de 1000 caracteres con muchas tildes o emojis (p. ej. 600 «á») | El contador cuenta bytes y no deja enviar más de 1000. Si llegara al backend, respondería 400 `Instagram admite hasta 1000 bytes por respuesta; las tildes y los emojis ocupan más de uno`. |
 | Samanta apagada | `SAMANTA_ENABLED=false` y pulsa «Generar» | Aviso de `Samanta está desactivada` y el botón deshabilitado. |
 | Backend caído | Detén bk-crm | `/api/listo` da 503. Las vistas muestran «No se pudo cargar» o conservan sus datos con un aviso, sin mostrar listas vacías. |
 | Restaurante sin configurar | Crea una solicitud antes de configurar | 409 `Configura el restaurante antes de crear solicitudes o reservas`, con enlace a Empresa. |
@@ -13314,8 +14712,107 @@ Sirven para separar un fallo del frontend de uno del backend: si Postman da la m
 | `messaging-postman.md` | Conversaciones, mensajes, lectura, pausa y asignación; script de demostración |
 | `whatsapp-postman.md` | WhatsApp Cloud API: webhook, envío y estados |
 | `messenger-postman.md` | Activación y prueba controlada de Messenger |
+| `instagram-webhook.md` | Activación del webhook de Instagram y respuestas desde el CRM |
 | `samanta-postman.md` | Borradores de Samanta |
 | `redis-docker.md` | Redis local para los workers |
 
-- Algunas guías son anteriores a los cambios del 3/11. Si contradicen este documento, sigue este documento y avisa al equipo de backend.
-- Con credenciales reales de WhatsApp o Messenger, enviar desde la Bandeja manda mensajes reales. Usa un número o una página de prueba.
+- Algunas guías son anteriores a los cambios del 3/11. Si contradicen esta carpeta, sigue esta carpeta y avisa al equipo de backend.
+- Con credenciales reales de WhatsApp, Messenger o Instagram, enviar desde la Bandeja manda mensajes reales. Usa un número, una página o una cuenta de Instagram de prueba. Con acceso estándar, Meta solo entrega en Instagram a cuentas con un rol en la app.
+
+
+## Parte 06: Estadísticas (M12)
+
+Dos rutas de solo lectura con los agregados de la pantalla Estadísticas. Todo se cuenta en PostgreSQL; las respuestas no traen datos de clientes.
+
+- `GET /statistics/reservations?period=` — pestaña Reservas.
+- `GET /statistics/samanta?period=` — pestaña Samanta IA.
+
+**Roles:** ADMIN, OWNER y OPERATOR (los mismos que leen reservas y solicitudes). SUPPORT recibe 403.
+
+### Periodo
+
+`period` es opcional: `today`, `week` o `month`. Por defecto, `month`. Otro valor responde 400.
+
+El backend calcula el periodo con la zona horaria de la configuración del restaurante (`timeZone`; `America/Lima` si no hay configuración):
+
+| `period` | Periodo actual | Periodo anterior | Intervalos del gráfico (`unit`) |
+| --- | --- | --- | --- |
+| `today` | Hoy, de 00:00 a 00:00 del día siguiente | Ayer | 24 horas (`hour`) |
+| `week` | De lunes 00:00 al lunes siguiente | La semana anterior | 7 días (`day`) |
+| `month` | Del día 1 al día 1 del mes siguiente (mes calendario, no 30 días) | El mes calendario anterior | Un día por cada día del mes (`day`) |
+
+Toda respuesta incluye el periodo calculado: `period`, `timeZone`, `unit`, `from`, `to`, `previousFrom` y `previousTo` (instantes UTC; `to` y `previousTo` excluidos).
+
+En las series, `key` es la fecha local del intervalo: `"YYYY-MM-DD HH"` por hora o `"YYYY-MM-DD"` por día. La serie trae todos los intervalos del periodo, con 0 donde no hubo registros.
+
+### Qué fecha usa cada métrica
+
+| Métrica | Fecha | Filtro |
+| --- | --- | --- |
+| Reservas | `reservations.createdAt`: cuando se confirmó la reserva (al aprobar una solicitud o al crearla en el CRM, siempre en `CONFIRMED`) | Sin las `CANCELLED` |
+| Solicitudes | `reservation_requests.createdAt` | Todos los estados |
+| Respuestas de Samanta | `createdAt` del mensaje saliente del borrador (`outboundMessageId`) | Borradores con mensaje enviado |
+| Solicitudes generadas por Samanta | `createdAt` de la solicitud | Solicitudes con borrador de Samanta (`samantaProposal`, M8.2) |
+| Derivadas a una persona | `conversations.assistantPausedAt` | `assistantPauseReason = SAMANTA_HANDOFF` |
+
+La fecha de la reserva (`reservationAt`, el día del servicio) no se usa en estas métricas.
+
+### `GET /statistics/reservations`
+
+```json
+{
+  "period": "month",
+  "timeZone": "America/Lima",
+  "unit": "day",
+  "from": "2026-11-01T05:00:00.000Z",
+  "to": "2026-12-01T05:00:00.000Z",
+  "previousFrom": "2026-10-01T05:00:00.000Z",
+  "previousTo": "2026-11-01T05:00:00.000Z",
+  "reservations": {
+    "total": 12,
+    "previousTotal": 10,
+    "series": [{ "key": "2026-11-01", "start": "2026-11-01T05:00:00.000Z", "count": 0 }],
+    "byChannel": [{ "channel": "WHATSAPP", "count": 6 }, { "channel": "WEBSITE", "count": 6 }]
+  },
+  "requests": {
+    "total": 20,
+    "previousTotal": 15,
+    "approvals": { "accepted": 12, "rejected": 3, "pending": 4, "modificationRequested": 1, "cancelled": 1 },
+    "services": {
+      "top": [{ "commercialItemId": "…", "name": "Cena", "count": 9 }],
+      "withService": 12,
+      "withoutService": 8
+    }
+  }
+}
+```
+
+- **Canal de una reserva:** el `sourceChannel` de su solicitud. Si se creó en el CRM sin solicitud, el `sourceChannel` del cliente. `byChannel` solo trae canales con reservas, de mayor a menor, y su suma es `reservations.total`.
+- **Aprobaciones:** `accepted + rejected + pending + cancelled = requests.total`. `pending` cuenta las solicitudes sin decisión final: `INCOMPLETE_DATA`, `READY_TO_SEND`, `SENT_TO_OWNER`, `WAITING_RESPONSE`, `RENEGOTIATING` y `MODIFICATION_REQUESTED`. Las de cambio propuesto también se informan aparte en `modificationRequested`. El estado es el actual de las solicitudes creadas en el periodo.
+- **Servicios:** los 5 servicios con más solicitudes del periodo, de mayor a menor. `name` es `nameEs` o, si no hay, `nameEn`; null si el servicio no tiene nombre. `withService` es la base de los porcentajes. Las solicitudes sin servicio se cuentan en `withoutService` y nunca se asignan a un servicio.
+
+### `GET /statistics/samanta`
+
+```json
+{
+  "period": "month",
+  "…": "mismos campos del periodo",
+  "replies": { "total": 40, "previousTotal": 20, "series": [] },
+  "conversations": { "total": 9, "previousTotal": 9, "byChannel": [{ "channel": "WHATSAPP", "count": 9 }] },
+  "generatedRequests": { "total": 4, "previousTotal": 0 },
+  "handoffs": { "total": 2, "previousTotal": 1 },
+  "resolvedWithoutHuman": null
+}
+```
+
+- `replies`: respuestas de Samanta enviadas, sean automáticas o aprobadas por el equipo.
+- `conversations`: conversaciones distintas con al menos una respuesta de Samanta en el periodo. `byChannel` suma `conversations.total`.
+- `handoffs`: conversaciones que Samanta pasó al equipo en el periodo y que **siguen** pausadas por ese motivo. El backend no guarda el historial de pausas, así que no cuenta las que ya se devolvieron a Samanta.
+- `resolvedWithoutHuman`: siempre `null`. Todavía no hay un registro fiable de las conversaciones resueltas sin una persona. Muestra «Dato aún no disponible», no un porcentaje.
+
+### Variación respecto del periodo anterior
+
+Cada bloque trae `total` y `previousTotal`. La variación es `(total − previousTotal) / previousTotal`. Si `previousTotal` es 0, no hay porcentaje válido: muestra que no hay registros en el periodo anterior.
+
+La de `pending` no se calcula: el estado de las solicitudes de un periodo anterior cambió desde entonces y no es comparable.
+

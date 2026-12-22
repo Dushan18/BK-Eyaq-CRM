@@ -1,8 +1,8 @@
 # API de bk-crm para el frontend
 
-> **Estado:** 3 de noviembre de 2026.
-> - bk-crm: rama `main`, commit `9538556` («Messenger»), más los cambios del 3/11 que aún no tienen commit (ver [Cambios recientes del backend](#cambios-recientes-del-backend-3112026)). El modo automático de Samanta (8/11) está en [Cambios del backend del 8/11/2026](#cambios-del-backend-del-8112026-samanta-automática), y las reservas de la web por correo (9/11), en [Cambios del backend del 9/11/2026](#cambios-del-backend-del-9112026-reservas-de-la-web-y-plantillas-de-whatsapp). La conversación vinculada y el historial de estados de las solicitudes (10/11) están en [Cambios del backend del 10/11/2026](#cambios-del-backend-del-10112026-conversación-e-historial-de-las-solicitudes), y las solicitudes que registra Samanta (M8.2), en [Cambios del backend del 10/11/2026 (M8.2)](#cambios-del-backend-del-10112026-m82-samanta-registra-solicitudes). La aprobación manual de solicitudes está en [Cambios del backend del 10/11/2026: aprobación manual](#cambios-del-backend-del-10112026-aprobación-manual-de-solicitudes), el envío al WhatsApp del propietario (M9.1), en [Cambios del backend del 10/11/2026 (M9.1)](#cambios-del-backend-del-10112026-m91-envío-de-solicitudes-al-whatsapp-del-propietario), sus respuestas (M9.2), en [Cambios del backend del 10/11/2026 (M9.2)](#cambios-del-backend-del-10112026-m92-respuestas-del-propietario-por-whatsapp), y el aviso al cliente de la decisión (M9.3), en [Cambios del backend del 10/11/2026 (M9.3)](#cambios-del-backend-del-10112026-m93-aviso-al-cliente-de-la-decisión-del-propietario). El envío por Instagram, que bk-crm tiene desde el 4/11 (commit `eca059b`), se corrigió en esta carpeta el 8/11: ver [Correcciones respecto de la versión anterior](#correcciones-respecto-de-la-versión-anterior).
-> - ft-crm: rama `main`, commit `aaeb85e`, más los ajustes del BFF que aún no tienen commit (ver [Ya ajustado en ft-crm](#ya-ajustado-en-ft-crm-pendiente-de-commit)).
+> **Estado (9 de diciembre de 2026):** el contenido cubre la API hasta M9.3 (aprobación del propietario por WhatsApp y aviso al cliente) y M12 (estadísticas, [06-estadisticas.md](06-estadisticas.md)). Corresponde a bk-crm `086fd27` y ft-crm `fc03cc4` (rama `main`); los cambios que versiones anteriores de esta cabecera daban como «pendientes de commit» ya están incluidos en esos commits. Desde el 15/12/2026 incluye también las fotos del catálogo y su envío por Samanta, pendientes de commit ([Cambios del backend del 15/12/2026](#cambios-del-backend-del-15122026-fotos-del-catálogo-y-envío-por-samanta)). El historial por fecha sigue en las secciones «Cambios del backend del …» de este archivo, desde [Cambios recientes del backend](#cambios-recientes-del-backend-3112026).
+>
+> La documentación técnica del código fuente (arquitectura, módulos, modelo de datos y flujos) está en [docs/codigo](../codigo/README.md).
 >
 > Esta referencia se generó a partir del código fuente del backend y se verificó ruta por ruta contra ese código: roles, validaciones, mensajes de error y forma de las respuestas. Lo que dice de ft-crm se verificó contra su código actual. El plan para pasar ft-crm a modo live está en [05-implementacion-ft-crm.md](05-implementacion-ft-crm.md).
 >
@@ -314,7 +314,8 @@ Resumen de los `@Roles` de todos los controladores de `src`. Un `@Roles` declara
 | Configuración del restaurante: ver (`GET /restaurant-config`) | Sí | Sí | Sí | No |
 | Configuración del restaurante: guardar (`PUT /restaurant-config`) | Sí | No | No | No |
 | Catálogo: ver (`GET /commercial-categories`, `GET /commercial-items` y sus detalles) | Sí | Sí | Sí | No |
-| Catálogo: crear, editar, cambiar estado y aprobar ítems | Sí | No | No | No |
+| Catálogo: crear, editar, cambiar estado y aprobar ítems, y subir, borrar o elegir la principal de sus fotos | Sí | No | No | No |
+| Fotos del catálogo: ver (`GET /media/catalog/:file`) | Público | Público | Público | Público |
 | Clientes: ver (`GET /customers`, `GET /customers/:id`) | Sí | Sí | Sí | No |
 | Clientes: crear, editar, cambiar estado y gestionar intereses | Sí | No | Sí | No |
 | Solicitudes de reserva: ver | Sí | Sí | Sí | No |
@@ -335,6 +336,7 @@ Resumen de los `@Roles` de todos los controladores de `src`. Un `@Roles` declara
   - Un OPERATOR solo puede tomar o liberar su propia asignación en reservas y conversaciones.
   - Un OPERATOR no puede operar borradores de Samanta de una conversación asignada a otro usuario.
 - `GET/POST /webhooks/whatsapp` y `GET/POST /webhooks/messenger` son públicos y están pensados para Meta. El frontend no los usa.
+- `GET /media/catalog/:file` es público (sin token): es la `url` de las fotos subidas al catálogo. El navegador la carga directamente, sin pasar por el BFF.
 
 ### Rate limiting
 
@@ -443,6 +445,10 @@ Columnas:
 | PATCH | `/commercial-items/:id` | ADMIN | 200 | `/api/backend` | `catalogApi.update` (nueva) | [Editar elemento comercial](02-configuracion-catalogo.md#editar-elemento-comercial) |
 | PATCH | `/commercial-items/:id/status` | ADMIN | 200 | `/api/backend` | `catalogApi.setActive` | [Activar o desactivar un elemento comercial](02-configuracion-catalogo.md#activar-o-desactivar-un-elemento-comercial) |
 | PATCH | `/commercial-items/:id/approval` | ADMIN | 200 | `/api/backend` | `catalogApi.setApproval` | [Cambiar la aprobación de un elemento comercial](02-configuracion-catalogo.md#cambiar-la-aprobación-de-un-elemento-comercial) |
+| POST | `/commercial-items/:id/images` | ADMIN (`multipart/form-data`) | 200 | `/api/backend` (el BFF reenvía el multipart sin tocarlo) | `catalogApi.uploadImage` (nueva) | [Subir una foto](02-configuracion-catalogo.md#subir-una-foto) |
+| DELETE | `/commercial-items/:id/images/:imageId` | ADMIN | 200 | `/api/backend` | `catalogApi.deleteImage` (nueva) | [Borrar una foto](02-configuracion-catalogo.md#borrar-una-foto) |
+| PATCH | `/commercial-items/:id/images/:imageId/primary` | ADMIN | 200 | `/api/backend` | `catalogApi.setPrimaryImage` (nueva) | [Marcar una foto como principal](02-configuracion-catalogo.md#marcar-una-foto-como-principal) |
+| GET | `/media/catalog/:file` | Público | 200 | Directa: es `images[].url` (`<img src>`) | — | [Ver una foto (pública)](02-configuracion-catalogo.md#ver-una-foto-pública) |
 
 ### Clientes, solicitudes y reservas — [03-clientes-reservas.md](03-clientes-reservas.md)
 
@@ -686,6 +692,18 @@ Hoy funcionan, pero hacen varias llamadas por fila o calculan en el navegador. S
 - Estadísticas (hasta 20 páginas de 100 por fuente);
 - pestaña Esperando (una lectura por estado, de hasta 5 páginas cada una, porque `status` acepta un solo valor);
 - etiqueta «Samanta» de los mensajes salientes (cruzar con los borradores aprobados, porque el mensaje no dice que salió de un borrador).
+
+## Cambios del backend del 15/12/2026: fotos del catálogo y envío por Samanta
+
+Todavía sin commit. Requiere la migración `20261215000000_samanta_draft_images` (aditiva) y, en producción, el volumen `/app/uploads` y el path `/media` publicado ([despliegue-dokploy.md](../despliegue-dokploy.md), sección 2). Los contratos existentes no cambian; los campos nuevos son compatibles.
+
+1. **Subir fotos** ([02 › Fotos del catálogo](02-configuracion-catalogo.md#fotos-del-catálogo)): `POST /commercial-items/:id/images` (ADMIN, `multipart/form-data` con `file` y, opcionales, `altTextEs` e `isPrimary` `"true"`/`"false"`). Solo JPEG o PNG (se comprueban los bytes), 5 MB como máximo y 5 fotos por elemento (409 `Máximo 5 fotos por servicio`). La primera foto queda principal. Responde 200 con el `CommercialItem` completo, igual que el detalle.
+2. **Borrar y elegir la principal:** `DELETE /commercial-items/:id/images/:imageId` y `PATCH /commercial-items/:id/images/:imageId/primary` (sin body). Las dos responden 200 con el `CommercialItem` completo. Al borrar la principal, pasa a principal la siguiente.
+3. **Ver la foto:** `GET /media/catalog/<uuid>.jpg|png`, **público**. Es la `url` que queda en `images[]` (`<MEDIA_PUBLIC_BASE_URL>/catalog/…`): úsala en `<img>` sin pasar por el BFF. Cambiar fotos no devuelve el elemento a `DRAFT`.
+4. **BFF:** el proxy `/api/backend/[...path]` debe reenviar el `multipart/form-data` tal cual (body binario y `Content-Type` con su `boundary`), y `apiFetch` no debe serializar un `FormData` a JSON.
+5. **Borradores de Samanta:** todos los objetos de borrador (`/conversations/:id/assistant-drafts`, lista, detalle, generar, editar, aprobar y rechazar) traen `imageItemIds` y `images: { itemId: string; name: string; url: string }[]` (vacío si no hay). Samanta propone hasta 3 fotos solo cuando el cliente pide ver fotos, la carta o un plato concreto; el backend valida cada id. Muestra las miniaturas en el panel. Al aprobar se envían el texto y después las fotos. `promptVersion` pasa a `samanta-v6`.
+6. **Mensajes `IMAGE` salientes:** en `GET /conversations/:id/messages`, `type: "IMAGE"`, `content` = pie de foto o `null`, `attachments[0]` con `type: "IMAGE"`, `url` y `mimeType`. Mismos estados y errores que un texto. Detalle en [04 › Fotos en los borradores](04-bandeja-samanta.md#fotos-en-los-borradores-de-samanta).
+7. **`PATCH /commercial-items/:id` con `images`** acepta ahora URLs sin dominio de nivel superior (p. ej. `http://localhost:3000/media/…`, las fotos subidas en desarrollo), y si quita una foto subida, el backend borra su archivo.
 
 ## Cambios del backend del 11/11/2026: fotos de perfil de Instagram y Messenger
 

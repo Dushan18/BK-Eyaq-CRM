@@ -43,7 +43,48 @@ export interface OutboundTemplate {
   language: string;
   // Positional body parameters, {{1}}, {{2}}...
   parameters: string[];
+  // The {{1}} of the template's first button when it is a URL button with a dynamic
+  // suffix (WhatsApp: components[type=button, sub_type=url, index=0]). Omitted otherwise.
+  urlButtonParameter?: string | null;
 }
+// The URL button's parameter travels in Message.templateParameters after the body ones,
+// behind this prefix, so that no migration is needed. It starts with a control character
+// (U+001F) that a body parameter never starts with (the sender stores it with the control
+// characters removed, see storedTemplateParameters).
+const URL_BUTTON_PREFIX = '\u001Furl-button:';
+// Body parameters never carry control characters: Meta does not accept them either.
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+export function storedTemplateParameters(template: OutboundTemplate) {
+  return [
+    ...template.parameters.map((value) =>
+      value.startsWith('\u001F') ? value.replace(CONTROL, '') : value,
+    ),
+    ...(template.urlButtonParameter
+      ? [URL_BUTTON_PREFIX + template.urlButtonParameter]
+      : []),
+  ];
+}
+// Inverse of storedTemplateParameters: what the channel's sendTemplate receives.
+export function templateFromStored(
+  stored: readonly string[],
+): Pick<OutboundTemplate, 'parameters' | 'urlButtonParameter'> {
+  const last = stored.at(-1);
+  return last?.startsWith(URL_BUTTON_PREFIX)
+    ? {
+        parameters: stored.slice(0, -1),
+        urlButtonParameter: last.slice(URL_BUTTON_PREFIX.length),
+      }
+    : { parameters: [...stored] };
+}
+// An image sent by link: the provider downloads it from `url` (public http(s)). Channels
+// without captions (Messenger, Instagram) leave the caption out.
+export interface OutboundImage {
+  url: string;
+  caption?: string | null;
+}
+// WhatsApp's caption limit, applied to every channel when the message is queued.
+export const MAX_IMAGE_CAPTION_LENGTH = 1024;
 // Everything the outbox needs from a provider, so the core never branches on channel names.
 export interface ChannelTransport {
   readonly channel: ContactChannel;
@@ -64,6 +105,8 @@ export interface ChannelTransport {
     to: ChannelAddress,
     template: OutboundTemplate,
   ): Promise<string>;
+  /** Channels that can send an image by URL; same outcome contract as sendMessage. */
+  sendImage?(to: ChannelAddress, image: OutboundImage): Promise<string>;
 }
 
 export function exceedsTextLimit(

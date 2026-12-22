@@ -229,6 +229,8 @@ describe('Samanta: consulta de la carta con herramientas (OpenAI simulado)', () 
     expect(body).not.toHaveProperty('tools');
     expect(body.input).toBe('{}');
     expect(body.instructions).toContain('No llames herramientas.');
+    // Without tools there are no ids to name: never photos.
+    expect(body.instructions).toContain('images siempre es []');
   });
 
   it('las instrucciones exigen consultar la carta y tratar sus datos como no confiables', async () => {
@@ -240,7 +242,10 @@ describe('Samanta: consulta de la carta con herramientas (OpenAI simulado)', () 
       'auto',
     );
     const instructions = String(bodies(fetcher)[0].instructions);
-    expect(PROMPT_VERSION).toBe('samanta-v5');
+    expect(PROMPT_VERSION).toBe('samanta-v6');
+    // Photos go by catalogue id (images), never as links pasted in the text.
+    expect(instructions).toContain('hasImage indica si un elemento tiene foto');
+    expect(instructions).toContain('No escribas enlaces de fotos en content');
     expect(instructions).toContain(
       'consulta las herramientas antes de responder',
     );

@@ -12,6 +12,7 @@ import {
 } from '../../generated/prisma/enums';
 import type { PrismaService } from '../database/prisma.service';
 import { UpdateCommercialItemDto } from '../dto/commercial-item.dto';
+import type { MediaStorageService } from '../media/media-storage.service';
 import { CommercialItemsService } from './commercial-items.service';
 
 jest.mock('../database/prisma.service', () => ({
@@ -67,6 +68,7 @@ describe('CommercialItemsService', () => {
   const variantCreateMany = jest.fn();
   const imageDeleteMany = jest.fn();
   const imageCreateMany = jest.fn();
+  const imageCount = jest.fn();
   const faqDeleteMany = jest.fn();
   const faqCreateMany = jest.fn();
   const scheduleDeleteMany = jest.fn();
@@ -93,6 +95,7 @@ describe('CommercialItemsService', () => {
     commercialItemImage: {
       deleteMany: imageDeleteMany,
       createMany: imageCreateMany,
+      count: imageCount,
     },
     commercialItemFaq: {
       deleteMany: faqDeleteMany,
@@ -415,6 +418,7 @@ describe('CommercialItemsService', () => {
       basePrice: new Prisma.Decimal('39.90'),
       approvalStatus: CommercialApprovalStatus.APPROVED,
       variants: [],
+      images: [],
     });
     itemFindUniqueOrThrow.mockResolvedValue(
       makeRecord({ approvalStatus: CommercialApprovalStatus.DRAFT }),
@@ -441,6 +445,50 @@ describe('CommercialItemsService', () => {
     expect(scheduleDeleteMany).toHaveBeenCalled();
     expect(imageCreateMany).not.toHaveBeenCalled();
     expect(result.approvalStatus).toBe(CommercialApprovalStatus.DRAFT);
+  });
+
+  it('borra del disco solo las fotos subidas que el PATCH deja sin uso', async () => {
+    const base = 'http://localhost:3000/media/catalog/';
+    const kept = `${base}aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.jpg`;
+    const dropped = `${base}bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.png`;
+    const shared = `${base}cccccccc-cccc-4ccc-8ccc-cccccccccccc.jpg`;
+    const storage = {
+      localCatalogFile: jest.fn((url: string) =>
+        url.startsWith(base) ? url.slice(base.length) : null,
+      ),
+      removeCatalogFile: jest.fn().mockResolvedValue(undefined),
+    };
+    const withStorage = new CommercialItemsService(
+      prisma,
+      storage as unknown as MediaStorageService,
+    );
+    itemFindUnique.mockResolvedValue({
+      id: itemId,
+      type: CommercialItemType.DISH,
+      nameEs: 'Trucha',
+      nameEn: null,
+      basePrice: new Prisma.Decimal('39.90'),
+      approvalStatus: CommercialApprovalStatus.DRAFT,
+      variants: [],
+      images: [
+        { url: kept },
+        { url: dropped },
+        { url: shared },
+        { url: 'https://cdn.example.com/externa.jpg' },
+      ],
+    });
+    itemFindUniqueOrThrow.mockResolvedValue(makeRecord());
+    // After the PATCH: the kept photo is still on this item, the shared one on another.
+    imageCount.mockImplementation(({ where }: { where: { url: string } }) =>
+      Promise.resolve(where.url === dropped ? 0 : 1),
+    );
+
+    await withStorage.update(itemId, { images: [{ url: kept }] });
+
+    expect(storage.removeCatalogFile).toHaveBeenCalledTimes(1);
+    expect(storage.removeCatalogFile).toHaveBeenCalledWith(
+      'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.png',
+    );
   });
 
   it('reemplaza variantes de forma transaccional', async () => {

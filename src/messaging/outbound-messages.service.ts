@@ -21,6 +21,9 @@ import {
   ChannelTransports,
   exceedsTextLimit,
   isRetryableSendError,
+  MAX_IMAGE_CAPTION_LENGTH,
+  storedTemplateParameters,
+  templateFromStored,
   type ChannelAddress,
   type ChannelTransport,
   type OutboundTemplate,
@@ -34,6 +37,19 @@ export const SERVICE_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const TEMPLATE_TTL_MS = 6 * 60 * 60 * 1000;
 const hasAddress = (address: ChannelAddress) =>
   !!address.recipientPhone || !!address.recipientExternalId;
+const IMAGE_URL = /^https?:\/\/\S+$/i;
+export interface OutboundImageMessage {
+  url: string;
+  caption?: string | null;
+  mimeType?: string | null;
+}
+// The link an IMAGE message sends: its first image attachment with an http(s) URL.
+function imageLink(
+  attachments: { type: string; url: string | null }[],
+): string | null {
+  const url = attachments.find((item) => item.type === 'IMAGE')?.url;
+  return url && url.length <= 2048 && IMAGE_URL.test(url) ? url : null;
+}
 @Injectable()
 export class OutboundMessagesService {
   private readonly logger = new Logger(OutboundMessagesService.name);
@@ -122,6 +138,101 @@ export class OutboundMessagesService {
       ? enqueue(transaction)
       : this.transactions.run(enqueue, true);
   }
+  // An image the customer receives by link (a catalogue photo), with the same idempotency
+  // key rules, 24-hour window and outbox as a text. `content` keeps the caption (or null)
+  // and the URL goes in the message's single IMAGE attachment. `delayMs` holds it back in
+  // the outbox so that it usually arrives after a text queued just before (best effort:
+  // the workers send in parallel).
+  async queueImageMessage(
+    conversationId: string,
+    authorUserId: string,
+    key: string,
+    image: OutboundImageMessage,
+    transaction?: Prisma.TransactionClient,
+    options: { delayMs?: number } = {},
+  ) {
+    if (!/^[a-zA-Z0-9_-]{16,80}$/.test(key))
+      throw new BadRequestException(
+        'Idempotency-Key debe contener 16 a 80 caracteres alfanuméricos, guion o guion bajo',
+      );
+    const url = image.url.trim();
+    if (url.length > 2048 || !IMAGE_URL.test(url))
+      throw new BadRequestException('La imagen necesita una URL http(s)');
+    const caption = image.caption?.trim() || null;
+    if (caption && caption.length > MAX_IMAGE_CAPTION_LENGTH)
+      throw new BadRequestException(
+        `El pie de foto admite hasta ${MAX_IMAGE_CAPTION_LENGTH} caracteres`,
+      );
+    const enqueue = async (tx: Prisma.TransactionClient) => {
+      const existing = await tx.message.findUnique({
+        where: {
+          conversationId_idempotencyKey: {
+            conversationId,
+            idempotencyKey: key,
+          },
+        },
+        select: messageSelect,
+      });
+      if (existing) {
+        if (
+          existing.authorUserId !== authorUserId ||
+          existing.type !== 'IMAGE' ||
+          existing.content !== caption ||
+          existing.attachments[0]?.url !== url
+        )
+          throw new ConflictException(
+            'Idempotency-Key ya utilizada con otros datos',
+          );
+        return existing;
+      }
+      // Every check runs before the first write: a caller can catch the exception and
+      // keep using its transaction.
+      const { transport, recipient } = await this.replyTarget(
+        tx,
+        conversationId,
+      );
+      if (!transport.sendImage)
+        throw new BadRequestException(`${transport.label} no admite imágenes`);
+      const current = await tx.conversation.update({
+        where: { id: conversationId },
+        data: { lastSequence: { increment: 1 }, lastMessageAt: new Date() },
+      });
+      return tx.message.create({
+        data: {
+          conversationId,
+          channel: transport.channel,
+          sequence: current.lastSequence,
+          direction: 'OUTBOUND',
+          status: 'QUEUED',
+          type: 'IMAGE',
+          content: caption,
+          authorUserId,
+          idempotencyKey: key,
+          recipientPhone: recipient.recipientPhone,
+          recipientExternalId: recipient.recipientExternalId,
+          providerAccountId: transport.providerAccountId,
+          attachments: {
+            create: [
+              {
+                type: 'IMAGE',
+                url,
+                mimeType: image.mimeType ?? null,
+              },
+            ],
+          },
+          outbox: {
+            create: options.delayMs
+              ? { availableAt: new Date(Date.now() + options.delayMs) }
+              : {},
+          },
+        },
+        select: messageSelect,
+      });
+    };
+    return transaction
+      ? enqueue(transaction)
+      : this.transactions.run(enqueue, true);
+  }
   // Whether a template could be queued on this channel right now.
   canSendTemplates(channel: ContactChannel) {
     const transport = this.transports.find(channel);
@@ -141,6 +252,8 @@ export class OutboundMessagesService {
       throw new BadRequestException(
         'Idempotency-Key debe contener 16 a 80 caracteres alfanuméricos, guion o guion bajo',
       );
+    // The body parameters, then the URL button's if there is one.
+    const parameters = storedTemplateParameters(template);
     const enqueue = async (tx: Prisma.TransactionClient) => {
       const existing = await tx.message.findUnique({
         where: {
@@ -156,8 +269,7 @@ export class OutboundMessagesService {
         if (
           existing.authorUserId !== authorUserId ||
           existing.templateName !== template.name ||
-          templateParameters.join('\u0000') !==
-            template.parameters.join('\u0000')
+          templateParameters.join('\u0000') !== parameters.join('\u0000')
         )
           throw new ConflictException(
             'Idempotency-Key ya utilizada con otros datos',
@@ -214,7 +326,7 @@ export class OutboundMessagesService {
           content: template.content,
           templateName: template.name,
           templateLanguage: template.language,
-          templateParameters: template.parameters,
+          templateParameters: parameters,
           authorUserId,
           idempotencyKey: key,
           recipientPhone: recipient.recipientPhone,
@@ -353,7 +465,7 @@ export class OutboundMessagesService {
       await tx.$queryRaw`SELECT id FROM messages WHERE id = ${messageId} FOR UPDATE`;
       const message = await tx.message.findUnique({
         where: { id: messageId },
-        include: { outbox: true },
+        include: { outbox: true, attachments: true },
       });
       if (
         !message ||
@@ -381,13 +493,22 @@ export class OutboundMessagesService {
         recipientExternalId: message.recipientExternalId,
       };
       const isTemplate = message.templateName !== null;
+      // A text needs its content within the channel's limits; an image, its link and a
+      // channel that can send images (the caption is optional).
+      const invalidBody =
+        message.type === 'IMAGE'
+          ? !imageLink(message.attachments) ||
+            !transport?.sendImage ||
+            isTemplate ||
+            (message.content?.length ?? 0) > MAX_IMAGE_CAPTION_LENGTH
+          : message.type !== 'TEXT' ||
+            !message.content ||
+            (!!transport && exceedsTextLimit(transport, message.content));
       if (
         !transport ||
         message.processingAttempts >= MESSAGE_ATTEMPTS ||
-        message.type !== 'TEXT' ||
-        !message.content ||
+        invalidBody ||
         !hasAddress(recipient) ||
-        exceedsTextLimit(transport, message.content) ||
         message.providerAccountId !== transport.providerAccountId ||
         (isTemplate && (!transport.sendTemplate || !message.templateLanguage))
       ) {
@@ -427,6 +548,7 @@ export class OutboundMessagesService {
           processingUntil: new Date(Date.now() + MESSAGE_LEASE_MS),
           processingAttempts: { increment: 1 },
         },
+        include: { attachments: true },
       });
     });
     if (typeof claimed === 'string') return claimed;
@@ -442,13 +564,18 @@ export class OutboundMessagesService {
     };
     try {
       externalMessageId =
-        claimed.templateName !== null && transport.sendTemplate
-          ? await transport.sendTemplate(address, {
-              name: claimed.templateName,
-              language: claimed.templateLanguage!,
-              parameters: claimed.templateParameters,
+        claimed.type === 'IMAGE'
+          ? await transport.sendImage!(address, {
+              url: imageLink(claimed.attachments)!,
+              caption: claimed.content,
             })
-          : await transport.sendMessage(address, claimed.content!);
+          : claimed.templateName !== null && transport.sendTemplate
+            ? await transport.sendTemplate(address, {
+                name: claimed.templateName,
+                language: claimed.templateLanguage!,
+                ...templateFromStored(claimed.templateParameters),
+              })
+            : await transport.sendMessage(address, claimed.content!);
     } catch (error) {
       failure =
         error instanceof ChannelSendError
